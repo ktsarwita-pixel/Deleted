@@ -1578,23 +1578,23 @@ function forestBackdrop(c: CanvasRenderingContext2D) {
   for (const run of trailRuns) {
     for (let i = 0; i < run.length; i++) {
       const [tx, ty, tw] = run[i];
-      const hw = Math.max(5, tw * 0.56 + Math.sin(i * 0.17 + tw * 0.6) * 1.2);
-      R(c, Math.round(tx - hw), Math.round(ty - 5), Math.round(hw * 2), 10, '#66523a');
+      const hw = Math.max(8, tw * 0.94 + Math.sin(i * 0.17 + tw * 0.6) * 1.4);
+      R(c, Math.round(tx - hw), Math.round(ty - 7), Math.round(hw * 2), 14, '#66523a');
     }
   }
   for (const run of trailRuns) {
     for (let i = 0; i < run.length; i++) {
       const [tx, ty, tw] = run[i];
-      const hw = Math.max(3, tw * 0.38);
-      R(c, Math.round(tx - hw), Math.round(ty - 3), Math.round(hw * 2), 6, '#8a7048');
+      const hw = Math.max(6, tw * 0.64);
+      R(c, Math.round(tx - hw), Math.round(ty - 4), Math.round(hw * 2), 9, '#8a7048');
     }
   }
   // worn centre patches, spaced far apart so they never line up into rungs
   for (const run of trailRuns) {
     for (let i = 3; i < run.length; i += 8) {
       const [tx, ty] = run[i];
-      const w = 3 + Math.round(hash(i, 61) * 4);
-      R(c, Math.round(tx - w), Math.round(ty - 1 + (i % 3)), w * 2, 2, '#ae9166');
+      const w = 4 + Math.round(hash(i, 61) * 5);
+      R(c, Math.round(tx - w), Math.round(ty - 1 + (i % 3)), w * 2, 3, '#ae9166');
     }
   }
   // grit, pebbles and root tips scattered along the edges
@@ -1608,15 +1608,15 @@ function forestBackdrop(c: CanvasRenderingContext2D) {
   }
   // soft junctions: a round worn patch where two runs meet, so forks never seam
   for (const [fx, fy] of [[1054, 326], [1734, 295], [2384, 341], [2030, 356]] as [number, number][]) {
-    drawPixelBlob(c, fx, fy, 17, 9, '#66523a');
-    drawPixelBlob(c, fx, fy - 1, 12, 6, '#8a7048');
-    drawPixelBlob(c, fx, fy - 1, 6, 3, '#ae9166');
+    drawPixelBlob(c, fx, fy, 25, 14, '#66523a');
+    drawPixelBlob(c, fx, fy - 1, 18, 9, '#8a7048');
+    drawPixelBlob(c, fx, fy - 1, 10, 5, '#ae9166');
   }
   // trails are swept: keep leaf litter, ferns and kindling off the track
   const trailCells = new Set<number>();
   for (const run of trailRuns) {
     for (const [tx, ty, tw] of run) {
-      const rx = Math.ceil(tw * 0.62) + 3;
+      const rx = Math.ceil(tw * 0.98) + 4;
       for (let dx = -rx; dx <= rx; dx += 6) {
         for (let dy = -10; dy <= 10; dy += 6) {
           trailCells.add(((Math.round(tx) + dx) >> 3) * 8192 + ((Math.round(ty) + dy) >> 3));
