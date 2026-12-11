@@ -1377,24 +1377,13 @@ function drawSuakaGambutStream(c: CanvasRenderingContext2D) {
     R(c, SX0 + 25, dy + 2, 5, 2, '#d8f5f2');
   }
 
-  // 5. Scooping bay on the west bank: a stilted dip deck with a pail and coiled haul rope
-  // walkway linking the dip deck back onto the ranger trail
-  for (let wx = 2178; wx < 2216; wx += 7) {
-    R(c, wx, 288, 6, 20, wx % 14 === 4 ? '#9e7745' : '#ad8652');
-    R(c, wx, 288, 2, 20, '#cfa974');
-    R(c, wx + 5, 288, 1, 20, '#6b4a2b');
-  }
-  R(c, 2178, 287, 38, 3, '#6e4e30'); R(c, 2178, 287, 38, 1, '#d4b27a');
-  R(c, 2178, 306, 38, 3, '#6e4e30');
-  for (const px of [2180, 2206]) { R(c, px, 308, 5, 9, '#543b24'); R(c, px, 308, 5, 2, '#d6b47e'); }
-  R(c, 2214, 282, 46, 6, '#4a3a26');
-  for (let px = 2214; px < 2260; px += 7) {
-    R(c, px, 282, 6, 32, px % 14 === 4 ? '#a67f4b' : '#b58d57');
-    R(c, px, 282, 2, 32, '#cfa974');
-    R(c, px + 5, 282, 1, 32, '#573d26');
-  }
-  R(c, 2214, 280, 46, 3, '#6e4e30');
-  R(c, 2214, 280, 46, 1, '#d4b27a');
+  // 5. Scooping bay on the west bank: a low timber dip pad, pail and coiled haul rope.
+  // One shallow pad only - no plank walls standing up in the grass.
+  R(c, 2212, 296, 52, 5, '#1f1a1288');
+  R(c, 2212, 282, 52, 16, '#8f7448');
+  R(c, 2212, 282, 52, 3, '#a4885a');
+  R(c, 2212, 294, 52, 4, '#5b4128');
+  for (let px = 2216; px < 2262; px += 7) R(c, px, 285, 1, 8, '#6b4a2b');
   for (const [px, py] of [[2216, 310], [2252, 310]] as [number, number][]) {
     R(c, px, py, 5, 12, '#543b24'); R(c, px, py, 5, 2, '#d6b47e');
     R(c, px, py + 10, 7, 2, '#3f2d1c');
@@ -1410,47 +1399,37 @@ function drawSuakaGambutStream(c: CanvasRenderingContext2D) {
   R(c, 2237, 275, 8, 1, '#5c4526'); R(c, 2238, 272, 1, 10, '#b9935c');
   R(c, 2234, 269, 14, 2, '#6b5334');
 
-  // 6. Kayu ulin patrol bridge: deck y=330..376, x=2258..2342, matching the Sekat Bakar crossing style
+  // 6. Kayu ulin patrol bridge: the worn trail carries straight on over the channel,
+  // kerbed by two dark timber rails, with piles standing in the water.
   const BX0 = 2258, BX1 = 2342, BY0 = 330, BY1 = 376;
-  // stone/timber abutments seating the deck into both banks
-  R(c, BX0 - 14, BY0 - 2, 14, BY1 - BY0 + 6, '#665b49');
-  R(c, BX0 - 12, BY0, 10, BY1 - BY0 + 2, '#8f826b');
-  R(c, BX1, BY0 - 2, 14, BY1 - BY0 + 6, '#665b49');
-  R(c, BX1 + 2, BY0, 10, BY1 - BY0 + 2, '#8f826b');
-  // deep shadow cast onto the water directly under the deck
-  R(c, BX0 - 4, BY1 + 2, BX1 - BX0 + 8, 12, '#0d1d1fcc');
-  // support piles standing in the channel
-  for (const px of [2268, 2298, 2326]) {
-    R(c, px, BY1 - 2, 6, 26, '#2b1f14');
-    R(c, px, BY1 - 2, 2, 26, '#6b4f33');
-    R(c, px - 1, BY1 + 22, 8, 3, '#12262a');
+  // shadow the deck throws on the water
+  R(c, BX0 - 8, BY0 + 6, BX1 - BX0 + 16, BY1 - BY0 + 10, '#0b1a1ccc');
+  // support piles
+  for (const px of [2272, 2300, 2328]) {
+    R(c, px, BY1 - 12, 6, 32, '#241a11');
+    R(c, px, BY1 - 12, 2, 32, '#6b4f33');
+    R(c, px - 1, BY1 + 18, 9, 3, '#0e2124');
   }
-  // under-deck stringers + planks running across the channel
-  R(c, BX0, BY0 + 2, BX1 - BX0, BY1 - BY0 - 2, '#3d2c1d');
-  for (let bx = BX0; bx < BX1; bx += 7) {
-    const sh = ((bx / 7) | 0) % 3;
-    R(c, bx, BY0 + 2, 6, BY1 - BY0 - 4, sh === 0 ? '#ad8652' : sh === 1 ? '#9e7745' : '#b8915c');
-    R(c, bx, BY0 + 2, 2, BY1 - BY0 - 4, '#cfa974');
-    R(c, bx + 5, BY0 + 2, 1, BY1 - BY0 - 4, '#6b4a2b');
-    R(c, bx + 2, BY0 + 6, 2, 2, '#3b2919');
-    R(c, bx + 2, BY1 - 8, 2, 2, '#3b2919');
+  // deck: the trail's own packed earth, running on past both banks
+  R(c, BX0 - 12, BY0, BX1 - BX0 + 24, BY1 - BY0, '#7c6339');
+  R(c, BX0 - 11, BY0 + 4, BX1 - BX0 + 22, BY1 - BY0 - 8, '#9c8153');
+  for (let yy = BY0 + 8; yy < BY1 - 8; yy += 7) {
+    for (let xx = BX0 - 8; xx < BX1 + 6; xx += 17) {
+      const t = hash(xx, yy);
+      if (t > 0.5) R(c, xx, yy, 6 + Math.round(t * 8), 2, '#b29663');
+      else if (t < 0.3) R(c, xx + 3, yy + 3, 5, 1, '#8a6f45');
+    }
   }
-  // worn sandy aprons grading the forest trail onto the deck
-  for (let ax = 0; ax < 22; ax += 3) {
-    const wob = Math.round(hash(ax, 71) * 3);
-    R(c, BX0 - 36 + ax, BY0 + 3 + wob, 4, BY1 - BY0 - 8, ax % 6 === 0 ? '#a4885a' : '#8f7448');
-    R(c, BX1 + ax - 2, BY0 + 3 + (wob % 2), 4, BY1 - BY0 - 8, ax % 6 === 0 ? '#a4885a' : '#8f7448');
+  // dark timber kerbs along both long edges, so the deck reads as a crossing
+  R(c, BX0 - 15, BY0 - 1, BX1 - BX0 + 30, 5, '#3f2c1b');
+  R(c, BX0 - 15, BY0 - 1, BX1 - BX0 + 30, 2, '#8a663c');
+  R(c, BX0 - 15, BY1 - 4, BX1 - BX0 + 30, 5, '#3f2c1b');
+  R(c, BX0 - 15, BY1 - 4, BX1 - BX0 + 30, 2, '#8a663c');
+  // corner bollards
+  for (const px of [BX0 - 7, BX1 + 1]) {
+    R(c, px, BY0 - 3, 6, 10, '#543b24'); R(c, px, BY0 - 3, 6, 2, '#d6b47e');
+    R(c, px, BY1 - 7, 6, 10, '#543b24'); R(c, px, BY1 - 7, 6, 2, '#d6b47e');
   }
-  // low timber side curbs, matching the canal bridge, with corner bollards
-  for (const [rx, rw] of [[BX0 - 10, 30], [BX1 - 20, 30]] as [number, number][]) {
-    R(c, rx, BY0, rw, 4, '#6e4e30'); R(c, rx, BY0, rw, 1, '#d4b27a');
-    R(c, rx, BY1 - 4, rw, 4, '#6e4e30'); R(c, rx, BY1 - 4, rw, 1, '#d4b27a');
-  }
-  for (const [px, py] of [[BX0 - 10, BY0 - 3], [BX1 + 4, BY0 - 3], [BX0 - 10, BY1 - 4], [BX1 + 4, BY1 - 4]] as [number, number][]) {
-    R(c, px, py, 6, 7, '#543b24'); R(c, px, py, 6, 2, '#d6b47e');
-  }
-  // brass number plate on the near curb
-  R(c, BX0 + 26, BY0 + 1, 9, 2, '#b9903f'); R(c, BX0 + 28, BY0 + 1, 5, 1, '#f0d78d');
 
   // 7. Shallow gravel bar and swirl lines where the channel narrows under the deck
   drawPixelBlob(c, 2300, 396, 20, 5, '#2f4f4c');
@@ -1713,6 +1692,7 @@ function forestBackdrop(c: CanvasRenderingContext2D) {
     const x = 938 + hash(i, 61) * (FW - 976), y = 80 + hash(i, 67) * 886;
     if (x > 1336 && x < 1428 && y > 388 && y < 626) continue;
     if (onTrail(x, y)) continue;
+    if (x > 2205 && x < 2360 && y > 274 && y < 392) continue;
     const t = hash(i, 71);
     R(c, x, y, 3 + t * 8, 2, t > 0.76 ? '#705c3c' : t > 0.42 ? '#342c1f' : '#4f6537');
   }
@@ -1721,6 +1701,7 @@ function forestBackdrop(c: CanvasRenderingContext2D) {
     const fy = Math.round(92 + hash(i, 89) * 862);
     if (fx > 1332 && fx < 1434 && fy > 382 && fy < 632) continue;
     if (onTrail(fx, fy)) continue;
+    if (fx > 2205 && fx < 2360 && fy > 274 && fy < 392) continue;
     drawForestFern(c, fx, fy, fx > 1480 && i % 3 === 0 ? 2 : 1);
     if (i % 4 === 0) {
       // Scarlet Kalimantan torch-ginger (kecombrang) or golden forest orchid!
