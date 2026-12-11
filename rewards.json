@@ -19,13 +19,14 @@
     "PROPS-001": {
       "context": "PROPS",
       "maturity": "candidate",
-      "score": -2.0,
-      "passes": 1,
+      "score": -1.0,
+      "passes": 2,
       "fails": 1,
       "recurrences": 0,
       "retention_passes": 0,
       "rounds": [
-        6
+        6,
+        8
       ],
       "registered_round": 6,
       "rule": "When adding a structure -> add its footprint to every scatter exclusion list -> verify by rendering the footprint and checking no prop pixels land on it"
@@ -61,13 +62,14 @@
     "ROADS-001": {
       "context": "PIXELART",
       "maturity": "candidate",
-      "score": -2.0,
-      "passes": 1,
+      "score": -1.0,
+      "passes": 2,
       "fails": 1,
       "recurrences": 0,
       "retention_passes": 0,
       "rounds": [
-        7
+        7,
+        8
       ],
       "registered_round": 7,
       "rule": "When marking trail wear -> fan flat shallow spans along the branches with stepped ends and vary the scuff stride -> verify at 2x that no circle or repeat pattern is visible"
@@ -85,6 +87,20 @@
       ],
       "registered_round": 7,
       "rule": "When adding a sign -> use a post with rooflet, emblem, two-line label and an arrow matching the track -> verify the sprite at 1.4x and keep engine.ts anchors in sync"
+    },
+    "SCENE-001": {
+      "context": "SCENE",
+      "maturity": "candidate",
+      "score": -2.0,
+      "passes": 1,
+      "fails": 1,
+      "recurrences": 0,
+      "retention_passes": 0,
+      "rounds": [
+        8
+      ],
+      "registered_round": 8,
+      "rule": "When adding an area -> ship floor light, understory scatter and one inhabited prop cluster before calling it done -> verify a gameplay-scale render has depth and a focal point, not flat fill"
     }
   },
   "events": [
@@ -231,6 +247,54 @@
       "multiplier": 1.0,
       "delta": 1.0,
       "probe": "bridge deck still reads as a surface after the trail widening; BG-east.png"
+    },
+    {
+      "ts": "2026-12-11T05:53:22",
+      "rule": "SCENE-001",
+      "round": 8,
+      "kind": "application",
+      "outcome": "fail",
+      "evidence": "verified",
+      "weight": -3.0,
+      "multiplier": 1.0,
+      "delta": -3.0,
+      "probe": "BG-east.png pre-pass: flat #3a4f2c fill, sparse trees, no focal prop"
+    },
+    {
+      "ts": "2026-12-11T05:53:22",
+      "rule": "SCENE-001",
+      "round": 8,
+      "kind": "application",
+      "outcome": "pass",
+      "evidence": "verified",
+      "weight": 1.0,
+      "multiplier": 1.0,
+      "delta": 1.0,
+      "probe": "45ea682: 3-layer shade polys, 430 understory items, ranger camp obstacle; C-wide.png and C-play.png show depth and a focal point"
+    },
+    {
+      "ts": "2026-12-11T05:53:22",
+      "rule": "ROADS-001",
+      "round": 8,
+      "kind": "application",
+      "outcome": "pass",
+      "evidence": "verified",
+      "weight": 1.0,
+      "multiplier": 1.0,
+      "delta": 1.0,
+      "probe": "forks still fan-shaped after the floor pass; no disc under the new shade"
+    },
+    {
+      "ts": "2026-12-11T05:53:22",
+      "rule": "PROPS-001",
+      "round": 8,
+      "kind": "application",
+      "outcome": "pass",
+      "evidence": "verified",
+      "weight": 1.0,
+      "multiplier": 1.0,
+      "delta": 1.0,
+      "probe": "undergrowth filtered by onTrail + 7 exclusion rects incl. stream, bridge, tower, camp"
     }
   ],
   "rounds": [
@@ -245,6 +309,12 @@
       "context": "PIXELART",
       "passed": 6,
       "total": 8
+    },
+    {
+      "round": 8,
+      "context": "SCENE",
+      "passed": 5,
+      "total": 6
     }
   ],
   "archived": []

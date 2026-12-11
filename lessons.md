@@ -41,3 +41,10 @@
 - **Observed Failure**: The sanctuary direction signs were single-line boards with no readable arrow, too small next to the village signs and pointing nowhere useful
 - **Root Cause**: New sign defs were added with board kind, no sub-label and a default arrow, while the anchors in engine.ts were left at the old spot
 - **Changed Rule**: When adding a sign -> use a post with rooflet, emblem, two-line label and an arrow matching the track -> verify the sprite at 1.4x and keep engine.ts anchors in sync
+
+## [SCENE] Round 8 | candidate | verified
+- **Rule ID**: SCENE-001
+- **Trigger**: Shipping a new playable area
+- **Observed Failure**: Suaka Gambut went live as a flat green lawn with scattered trees and one thin trail - nothing that made it a place
+- **Root Cause**: The pass drew terrain polys, a stream and a trail, then stopped: no floor light, no understory scatter, no inhabited prop cluster to anchor the space
+- **Changed Rule**: When adding an area -> ship floor light, understory scatter and one inhabited prop cluster before calling it done -> verify a gameplay-scale render has depth and a focal point, not flat fill
