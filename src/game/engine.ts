@@ -7,7 +7,7 @@ import { warmupTrees } from '../canvas/trees';
 import type { Direction, PlayerState, ShopItem } from '../types/gameTypes';
 import { formatRupiah } from '../utils/formatRupiah';
 import { findPath } from './pathfinding';
-import { SHOP_ITEMS, type Destination, type GameSnapshot, type GameWorld, type Interaction, type Panel, type Point, type Viewport } from './model';
+import { FILL_DURATION, SHOP_ITEMS, type Destination, type GameSnapshot, type GameWorld, type Interaction, type Panel, type Point, type Viewport } from './model';
 
 const SAVE_KEY = 'karhutla-wira-v3';
 export const WALK_SPEED = 225;
@@ -161,7 +161,7 @@ export class GameEngine {
     }
     if (w.action) {
       w.action.age += dt;
-      const dur = w.action.type === 'fill' ? .64 : .60;
+      const dur = w.action.type === 'fill' ? FILL_DURATION : .60;
       if (w.action.age >= dur) {
         const doneType = w.action.type;
         w.action = null;
@@ -263,7 +263,8 @@ export class GameEngine {
       ? [{ id: 'exit', x: 351, y: 511 }, { id: 'radio', x: 640, y: 250 }]
       : [{ id: 'home', x: 210, y: 144 }, { id: 'shop', x: 565, y: 111 },
         { id: 'shop', x: 491, y: 174 }, { id: 'chief', x: 825, y: 171 },
-        { id: 'lake', x: 522, y: 454 }, { id: 'canal', x: 1326, y: 446 }, { id: 'fire', x: 884, y: 362 }];
+        { id: 'lake', x: 522, y: 454 }, { id: 'canal', x: 1252, y: 452 }, { id: 'stream', x: 2234, y: 268 },
+        { id: 'fire', x: 884, y: 362 }];
     const signRadius = touch ? 58 : 42;
     const sign = !clicked ? signAnchors.find(s => Math.hypot(s.x - point.x, s.y - point.y) < signRadius) : null;
     if (sign?.id === 'fire' && this.progress === 100) {
@@ -307,6 +308,32 @@ export class GameEngine {
   };
   skipCutscene = () => { this.world.cutscene = -1; this.world.dialogue = null; this.clearKeys(); this.publish(true); };
 
+  /**
+   * Where the bucket actually meets water, and which way Wira faces.
+   * Shared by every scoop site: lake shore/jetty, sekat bakar canal, and the eastern stream.
+   */
+  private fillRig(target: Interaction): { dir: Direction; target: Point; label: string } {
+    const p = this.world.player;
+    const clamp = (v: number, lo: number, hi: number) => Math.max(lo, Math.min(hi, v));
+    if (target.id === 'stream') {
+      const y = clamp(p.y - 2, 168, 856);
+      if (p.x < 2270) return { dir: 'right', target: { x: 2296, y }, label: 'sungai gambut' };
+      if (p.x > 2330) return { dir: 'left', target: { x: 2304, y }, label: 'sungai gambut' };
+      // standing on the patrol deck: scoop just clear of the planks, never a long rope throw
+      const off = p.y <= 353 ? 318 : 388;
+      return { dir: p.y <= 353 ? 'up' : 'down', target: { x: 2300, y: off }, label: 'sungai gambut' };
+    }
+    if (target.id === 'canal' || p.x > 1100) {
+      const up = p.y <= 500;
+      return { dir: up ? 'up' : 'down', target: { x: 1382, y: up ? 452 : 548 }, label: 'kanal sekat bakar' };
+    }
+    if (p.y >= 546 && p.x >= 405 && p.x <= 479) {
+      if (p.y >= 604) return { dir: 'down', target: { x: p.x, y: 652 }, label: 'danau' };
+      return { dir: p.x <= 442 ? 'left' : 'right', target: { x: p.x <= 442 ? 386 : 498, y: p.y + 10 }, label: 'danau' };
+    }
+    return { dir: 'down', target: { x: clamp(p.x, 230, 620), y: Math.max(564, p.y + 34) }, label: 'danau' };
+  }
+
   interact = (id?: string) => {
     if (this.world.dialogue) { this.advanceDialogue(); return; }
     if (this.world.panel || this.world.action) return;
@@ -334,23 +361,13 @@ export class GameEngine {
     } else if (target.kind === 'lake') {
       if (p.bucketType==='none') { this.notify('Beli ember di Warung Budi terlebih dahulu.', 'error'); return; }
       if (p.waterUnits===p.maxWaterUnits) { this.notify('Ember sudah penuh. Saatnya menuju titik api.', 'info'); return; }
-      // Face open water naturally: off pier end if at tip, otherwise nearest left/right side of pier or south shore
-      let tx = p.x, ty = p.y + 38;
-      const isCanal = target.id === 'canal' || p.x > 1100;
-      if (isCanal) {
-        if (p.y <= 500) { p.dir = 'up'; tx = 1382; ty = 452; }
-        else { p.dir = 'down'; tx = 1382; ty = 548; }
-      } else if (p.y >= 546 && p.x >= 405 && p.x <= 479) {
-        if (p.y >= 604) { p.dir = 'down'; tx = p.x; ty = 652; }
-        else if (p.x <= 442) { p.dir = 'left'; tx = 386; ty = p.y + 10; }
-        else { p.dir = 'right'; tx = 498; ty = p.y + 10; }
-      } else {
-        p.dir = 'down'; tx = Math.max(230, Math.min(620, p.x)); ty = Math.max(564, p.y + 34);
-      }
+      const rig = this.fillRig(target);
+      p.dir = rig.dir;
+      // The scoop is credited at once (mission flow stays snappy); the choreography is cosmetic.
       p.waterUnits = p.maxWaterUnits;
-      w.action={type:'fill',age:0,target:{x:tx,y:ty}};
+      w.action={type:'fill',age:0,target:rig.target};
       soundEngine.playWaterFill();
-      this.notify(`Menimba air ${isCanal ? 'kanal sekat bakar' : 'danau'}: ${p.maxWaterUnits} takar penuh!`, 'success');
+      this.notify(`Menimba air ${rig.label}: ${p.maxWaterUnits} takar penuh!`, 'success');
     } else if (target.kind === 'fire') {
       if (p.bucketType==='none') { this.notify('Kamu memerlukan ember dari Warung Budi.', 'error'); return; }
       if (p.waterUnits===0) { this.notify('Air habis. Isi kembali ember di danau.', 'error'); return; }

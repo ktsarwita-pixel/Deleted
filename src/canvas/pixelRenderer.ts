@@ -1,4 +1,4 @@
-import type { GameWorld, Viewport } from '../game/model';
+import { FILL_DURATION, type GameWorld, type Viewport } from '../game/model';
 import type { CollectibleItem, Direction, FireHotspot, PlayerState, SceneType } from '../types/gameTypes';
 import { getBackground, hash, poly, R, text } from './backgrounds';
 import { createDoorRig, drawHouseBackDoors, drawHouseFrontDoor, drawVillageDoors, updateDoors, type DoorRig } from './doors';
@@ -11,7 +11,7 @@ import { canopyCenter, drawProp, drawTree } from './trees';
 import { FxSystem } from './fx';
 import { canStand, INITIAL_FIRE_HOTSPOTS } from './worldData';
 import { DropletField, Pendulum, RippleField, Spring, windAt, type Wind } from './physics';
-import { drawPierFoam, drawPierReflections, fishJumpStaysInWater, isWater, onPier, pierRippleSpots, PIER } from './water';
+import { drawPierFoam, drawPierReflections, fishJumpStaysInWater, isStreamWater, isWater, onPier, pierRippleSpots, PIER, STREAM, STREAM_BRIDGE } from './water';
 import { drawFireGround, drawFirePit, fireLightRadius } from './fire';
 import { drawScreenAtmosphere, drawWorldCanopySmoke, drawWorldGroundFog } from './fog';
 import { bumpSign, drawSign, type SignStyle } from './signs';
@@ -32,10 +32,30 @@ const VILLAGE_TREES: [number, number, number][] = [
   [1586, 148, 1.26], [1718, 152, 1.34], [1874, 178, 1.28], [1564, 318, 1.12], [1868, 328, 1.32],
   [1546, 518, 1.22], [1748, 488, 1.28], [1882, 496, 1.35], [1638, 648, 1.16], [1884, 686, 1.3],
   [1594, 846, 1.26], [1738, 858, 1.32], [1872, 892, 1.36],
+  // Suaka Gambut sanctuary: a walkable clearing threaded by the long trail (x 1960-2680)
+  [1994, 232, 1.24], [2080, 128, 1.3], [2116, 214, 1.16], [2244, 138, 1.3],
+  [2424, 148, 1.26], [2472, 112, 1.34], [2578, 208, 1.22], [2640, 300, 1.3],
+  [1998, 452, 1.2], [2088, 566, 1.24], [2192, 632, 1.18], [2412, 556, 1.2],
+  [2432, 542, 1.26], [2540, 470, 1.22], [2642, 528, 1.34],
+  [2012, 700, 1.28], [2104, 884, 1.3], [2200, 900, 1.2], [2352, 848, 1.28],
+  [2464, 892, 1.34], [2576, 828, 1.26], [2650, 912, 1.3], [2392, 676, 1.14],
 ];
 const LAKE = { x0: 210, x1: 640, y0: 556, y1: 728 };
 const clamp01 = (v: number) => Math.max(0, Math.min(1, v));
 const snap = (v: number) => Math.round(v / 2) * 2;
+/** Crisp 2px pixel ellipse ring, drawn without antialiased paths. */
+function pixelEllipse(c: CanvasRenderingContext2D, cx: number, cy: number, rx: number, ry: number, color: string, alpha: number) {
+  if (alpha <= 0.01) return;
+  const prev = c.globalAlpha;
+  c.globalAlpha = prev * alpha;
+  c.fillStyle = color;
+  const steps = Math.max(12, Math.round(rx * 2.4));
+  for (let i = 0; i < steps; i++) {
+    const a = (i / steps) * Math.PI * 2;
+    c.fillRect(snap(cx + Math.cos(a) * rx), snap(cy + Math.sin(a) * ry), 2, 2);
+  }
+  c.globalAlpha = prev;
+}
 // A relaxed walking pace: one planted footstep about every 58 world pixels.
 const STEP_DISTANCE = 58;
 const GAIT_DISTANCE = 104;
@@ -50,7 +70,10 @@ const VILLAGE_SIGNS: SignDef[] = [
   { id: 'home', x: 210, y: 144, depth: 174, style: { label: 'RUMAH WIRA', kind: 'board', icon: 'home', w: 82, h: 19, paint: '#6e4429', ink: '#fff2cf', scale: 1.38 } },
   { id: 'lake', x: 522, y: 500, depth: 500, style: { label: 'DANAU', sub: 'ISI AIR', kind: 'post', posts: 2, icon: 'drop', dirArrow: 'down', w: 68, h: 29, paint: '#274f57', ink: '#effcf5', scale: 1.38 } },
   { id: 'forest', x: 884, y: 410, depth: 410, style: { label: 'HUTAN', sub: 'AWAS API', kind: 'post', posts: 1, icon: 'flame', dirArrow: 'right', warn: true, w: 78, h: 29, paint: '#523822', ink: '#fff2c7', scale: 1.42 } },
-  { id: 'canal', x: 1326, y: 446, depth: 446, style: { label: 'KANAL', sub: 'ISI AIR', kind: 'post', posts: 1, icon: 'drop', dirArrow: 'right', w: 68, h: 29, paint: '#274f57', ink: '#effcf5', scale: 1.36 } },
+  { id: 'canal', x: 1252, y: 452, depth: 452, style: { label: 'KANAL', sub: 'ISI AIR', kind: 'post', posts: 1, icon: 'drop', dirArrow: 'right', w: 78, h: 29, paint: '#274f57', ink: '#effcf5', scale: 1.36 } },
+  { id: 'suaka', x: 1968, y: 300, depth: 306, style: { label: 'SUAKA GAMBUT', kind: 'board', icon: 'shield', w: 96, h: 19, paint: '#3a5130', ink: '#f2f7d8', scale: 1.3 } },
+  { id: 'stream', x: 2234, y: 268, depth: 268, style: { label: 'SUNGAI', sub: 'ISI AIR', kind: 'post', posts: 1, icon: 'drop', dirArrow: 'right', w: 68, h: 29, paint: '#27515a', ink: '#eefcf5', scale: 1.34 } },
+  { id: 'menara', x: 2446, y: 646, depth: 646, style: { label: 'JALUR RIMBA', kind: 'post', posts: 1, icon: 'flame', dirArrow: 'right', warn: true, w: 84, h: 26, paint: '#4c3520', ink: '#ffedbe', scale: 1.3 } },
 ];
 const HOUSE_SIGNS: SignDef[] = [
   { id: 'exit', x: 351, y: 511, depth: 534, style: { label: 'KELUAR', kind: 'board', icon: 'exit', w: 56, h: 19, paint: '#634729', ink: '#fff2c9', scale: 1.32 } },
@@ -66,7 +89,7 @@ interface Mem {
   ripples: RippleField; droplets: DropletField; pourNext: number; splashNext: number; steamNext: number;
   bumped: Map<string, number>; catTail: Spring; wind: Wind; lastX: number; lastY: number;
   propBurn: Map<number, number>; wasPierInWater: boolean;
-  fillSplashAt: number; fillBubbleNext: number; fillDripNext: number;
+  fillSplashAt: number; fillBubbleNext: number; fillDripNext: number; fillRippleNext: number; fillOverflowAt: number; fillSettleAt: number;
   doors: DoorRig;
   patrols: Record<'bu_sari' | 'manggala', { u: number; forward: boolean; dwell: number; dist: number; nearHold: boolean }>;
   jumpShadows: { ox: number; oy: number; tx: number; dir: -1 | 1; dySwim: number; t0: number; tJump: number; tLand: number; tEnd: number; seed: number; jumped: boolean; landed: boolean }[];
@@ -153,7 +176,7 @@ function freshMem(w: GameWorld, prevDoors?: DoorRig): Mem {
     pourNext: 0, splashNext: 0, steamNext: 0, bumped: new Map(), catTail: new Spring(190, 7),
     wind: windAt(w.player.x, w.player.y, w.time), lastX: w.player.x, lastY: w.player.y, propBurn: new Map(),
     wasPierInWater: false,
-    fillSplashAt: -1, fillBubbleNext: 0, fillDripNext: 0, jumpShadows: [],
+    fillSplashAt: -1, fillBubbleNext: 0, fillDripNext: 0, fillRippleNext: 0, fillOverflowAt: -1, fillSettleAt: -1, jumpShadows: [],
     doors,
     patrols: {
       bu_sari: { u: 0.25, forward: true, dwell: 0, dist: 0, nearHold: false },
@@ -190,10 +213,12 @@ function getForestProps() {
   if (forestProps) return forestProps;
   forestProps = [];
   const kinds: PropKind[] = ['fern', 'bush', 'sapling', 'fern', 'banana', 'bush'];
-  for (let i = 0; forestProps.length < 96 && i < 1600; i++) {
-    const x = 954 + hash(i, 3.3) * 944, y = 104 + hash(i, 7.7) * 844;
+  for (let i = 0; forestProps.length < 128 && i < 2200; i++) {
+    const x = 954 + hash(i, 3.3) * 1706, y = 104 + hash(i, 7.7) * 844;
     if (INITIAL_FIRE_HOTSPOTS.some(f => Math.hypot(f.x - x, f.y - y) < 38)) continue;
     if (x > 1324 && x < 1438 && y > 378 && y < 636) continue; // keep Sekat Bakar canal & bridge clear
+    if (x > 2244 && x < 2360 && y > 116 && y < 906) continue; // keep the Suaka stream, deck and bay clear
+    if (x > 2216 && x < 2384 && y > 292 && y < 392) continue; // keep the trail crossing clear
     forestProps.push({ x: snap(x), y: snap(y), kind: kinds[i % kinds.length], scale: 0.85 + hash(i, 11) * 0.58 });
   }
   for (const [x, y] of [
@@ -357,6 +382,11 @@ function spawnAmbient(w: GameWorld, m: Mem, dt: number, view: Viewport) {
     if (rnd() < dt * 0.9) {
       const x = LAKE.x0 + rnd() * (LAKE.x1 - LAKE.x0), y = LAKE.y0 + rnd() * (LAKE.y1 - LAKE.y0);
       if (isWater(x, y)) m.ripples.add(x, y, 0.5 + rnd() * 0.4, 16 + rnd() * 10);
+    }
+    if (rnd() < dt * 1.1) {
+      const sx = STREAM.x0 + 6 + rnd() * (STREAM.x1 - STREAM.x0 - 12);
+      const sy = STREAM.y0 + 60 + rnd() * (STREAM.y1 - STREAM.y0 - 130);
+      if (isStreamWater(sx, sy)) m.ripples.add(sx, sy, 0.32 + rnd() * 0.3, 13 + rnd() * 8);
     }
     if (w.time > m.nextFish) {
       m.nextFish = w.time + 2.6 + rnd() * 2.6;
@@ -582,11 +612,13 @@ function bucketPose(w: GameWorld, spec: FrameSpec, m: Mem | null) {
   const hp = handPoint(spec);
   const handX = p.x + hp.x, handY = p.y + hp.y;
   let x = handX, y = handY;
-  const angle = a?.type === 'pour' ? 0 : (m ? m.pend.angle * 0.62 : 0);
+  // A brim-full bucket damps the pendulum: heavy water barely swings, an empty one rings freely.
+  const angle = a?.type === 'pour' ? 0 : (m ? m.pend.angle * 0.62 * (1 - 0.38 * (p.waterUnits / Math.max(1, p.maxWaterUnits))) : 0);
   const side = spec.dir === 'left' ? -1 : 1;
   let pourAngle = angle;
   let submerge = 0; // 0 = in air, 1 = deep underwater
   let fillRatio = p.waterUnits / Math.max(1, p.maxWaterUnits);
+  let phase = 0; // 0..1 through the fill choreography
   let rope: { x: number; y: number; taut: number } | null = null;
   let waterY = y + 999;
 
@@ -602,41 +634,55 @@ function bucketPose(w: GameWorld, spec: FrameSpec, m: Mem | null) {
   } else if (a?.type === 'fill') {
     const tgt = fillTarget(p, a);
     waterY = tgt.y;
-    const k = clamp01(a.age / 0.64);
-    // Stage 1 (0..0.24): cast bucket smoothly from hands out over pier edge into water
-    // Stage 2 (0.24..0.58): tilt on side to scoop water, sink under surface, glug-glug fill to 100%
-    // Stage 3 (0.58..1.00): haul heavy full bucket straight up to Wira's hands with taut rope
-    if (k < 0.24) {
-      const u = k / 0.24;
+    phase = clamp01(a.age / FILL_DURATION);
+    const sideSign = tgt.x >= handX ? 1 : -1;
+    // 0.00-0.18 anticipation + cast: the bucket leaves the hand on a slack rope
+    // 0.18-0.30 breaking the surface: tips over, plunges in, first splash
+    // 0.30-0.58 scoop: sinks, rights itself, water glugs in with visible gulps
+    // 0.58-1.00 heavy haul: brim-full bucket drags up, shedding runoff, rope snaps taut
+    if (phase < 0.18) {
+      const u = phase / 0.18;
       const ease = u * u * (3 - 2 * u);
       x = handX + (tgt.x - handX) * ease;
-      y = handY + (waterY - 12 - handY) * ease - Math.sin(u * Math.PI) * 14;
-      pourAngle = (tgt.x >= handX ? 1 : -1) * u * 0.75;
-      submerge = Math.max(0, (u - 0.72) / 0.28) * 0.45;
+      y = handY + (waterY - 28 - handY) * ease - Math.sin(u * Math.PI) * 16;
+      pourAngle = sideSign * u * 0.55;
+      submerge = 0;
       fillRatio = 0;
-      rope = { x: handX, y: handY, taut: 0.25 + u * 0.35 };
-    } else if (k < 0.58) {
-      const u = (k - 0.24) / 0.34;
-      x = tgt.x + Math.sin(u * Math.PI * 2) * 2;
-      const dip = Math.sin(u * Math.PI);
-      y = waterY - 8 + dip * 11;
-      // Bucket tips onto its side first so water rushes into the mouth, then rights itself as it fills!
-      pourAngle = (tgt.x >= handX ? 1 : -1) * (0.85 * (1 - u) - 0.08 * Math.sin(u * Math.PI * 3));
-      submerge = 0.45 + dip * 0.52;
-      fillRatio = clamp01(u * 1.15);
-      rope = { x: handX, y: handY, taut: 0.7 + dip * 0.25 };
+      rope = { x: handX, y: handY, taut: 0.2 + u * 0.3 };
+    } else if (phase < 0.30) {
+      const u = (phase - 0.18) / 0.12;
+      const ease = u * u;
+      x = tgt.x + Math.sin(u * Math.PI) * 1.5;
+      // rim travels from just above the surface down onto it; the body stays hidden by cropRows
+      y = (waterY - 28) + 26 * ease;
+      pourAngle = sideSign * (0.55 + u * 0.5);
+      submerge = 0.12 + u * 0.8;
+      fillRatio = 0;
+      rope = { x: handX, y: handY, taut: 0.5 + u * 0.3 };
+    } else if (phase < 0.58) {
+      const u = (phase - 0.30) / 0.28;
+      const dip = Math.sin(Math.min(1, u * 1.15) * Math.PI);
+      x = tgt.x + Math.sin(u * Math.PI * 1.5 + 0.4) * 2;
+      y = waterY - 6 + dip * 3;
+      // the mouth tips toward the current, then rights itself as it fills
+      pourAngle = sideSign * (1.02 * (1 - u * 0.62) - 0.07 * Math.sin(u * Math.PI * 4));
+      submerge = Math.min(1, 0.86 + dip * 0.22);
+      // three thirsty gulps, not a linear meter
+      fillRatio = u < 0.34 ? u * 1.25 : u < 0.62 ? 0.43 + (u - 0.34) * 0.42 : clamp01(0.55 + (u - 0.62) * 2.3);
+      rope = { x: handX, y: handY, taut: 0.64 + dip * 0.28 };
     } else {
-      const u = (k - 0.58) / 0.42;
-      const ease = 1 - Math.pow(1 - u, 2.2);
-      x = tgt.x + (handX - tgt.x) * ease;
-      y = (waterY - 6) + (handY - (waterY - 6)) * ease;
-      pourAngle = Math.sin(u * Math.PI * 2) * 0.12 * (1 - u);
-      submerge = Math.max(0, (1 - u * 3.2)) * 0.4;
+      const u = (phase - 0.58) / 0.42;
+      const ease = 1 - Math.pow(1 - u, 2.1);
+      // a full bucket is heavy: it lags, sways on the rope and settles late
+      x = tgt.x + (handX - tgt.x) * ease + Math.sin(u * Math.PI * 3.2) * (1 - u) * 2.4;
+      y = (waterY - 13) + (handY - (waterY - 13)) * ease - Math.sin(u * Math.PI) * 4;
+      pourAngle = Math.sin(u * Math.PI * 2) * 0.15 * (1 - u) + sideSign * 0.05 * (1 - u);
+      submerge = Math.max(0, 1 - u * 3.4) * 0.5;
       fillRatio = 1;
-      rope = u < 0.92 ? { x: handX, y: handY, taut: 1 } : null;
+      rope = u < 0.94 ? { x: handX, y: handY, taut: 1 } : null;
     }
   }
-  return { x, y, angle: pourAngle, rope, side, submerge, fillRatio, waterY };
+  return { x, y, angle: pourAngle, rope, side, submerge, fillRatio, waterY, phase };
 }
 
 function drawPlayer(c: CanvasRenderingContext2D, w: GameWorld, spec: FrameSpec, m: Mem | null, t: number, wind: Wind) {
@@ -669,19 +715,74 @@ function drawPlayer(c: CanvasRenderingContext2D, w: GameWorld, spec: FrameSpec, 
         R(c, rx, ry, 2, 2, i % 2 ? '#dfc58c' : '#9c7f4c');
       }
     }
+    const fillPhase = w.action?.type === 'fill' ? bp.phase : 0;
+    const live = !w.reducedMotion;
     if (w.action?.type === 'fill' && bp.submerge > 0.02) {
       const surfY = snap(bp.waterY);
-      const cropRows = Math.max(1, Math.min(10, Math.round(bp.submerge * 9)));
-      c.globalAlpha = 0.35;
+      const cropRows = Math.max(1, Math.min(9, Math.round(bp.submerge * 6) + 1));
+      const mouthY = snap(bp.y) + (big ? 8 : 7);
+
+      // 1. Surface depression + concentric pressure rings: the lake visibly makes room for the bucket.
+      if (live) {
+        pixelEllipse(c, bp.x, surfY + 2, big ? 16 : 13, 4.5, '#102b30', 0.30);
+        for (let i = 0; i < 3; i++) {
+          const u = (t * 1.35 + i / 3) % 1;
+          pixelEllipse(c, bp.x, surfY, (big ? 13 : 10) + u * (big ? 20 : 16), 3 + u * 4.6, '#dff8f2', 0.34 * (1 - u) * (0.4 + bp.submerge * 0.6));
+        }
+      } else {
+        pixelEllipse(c, bp.x, surfY, big ? 14 : 11, 3.6, '#dff8f2', 0.3);
+      }
+
+      // 2. Bucket under the surface (soft ghost) then the cropped, real bucket breaking the waterline.
+      c.globalAlpha = 0.32;
       drawBucketLive(c, snap(bp.x), snap(bp.y), big, bp.fillRatio, 0, t, 2, bp.angle, 0);
       c.globalAlpha = 1;
       drawBucketLive(c, snap(bp.x), snap(bp.y), big, bp.fillRatio, 0, t, 2, bp.angle, cropRows);
-      const collarW = (big ? 28 : 22) + (Math.round(Math.sin(t * 14)) * 2);
-      R(c, snap(bp.x - collarW / 2), surfY - 2, collarW, 2, '#e8fbf6');
-      R(c, snap(bp.x - collarW / 2 - 4), surfY, collarW + 8, 2, '#9ad8d2');
-      for (let b = 0; b < 3; b++) {
-        const bph = ((t * 4.5 + b * 0.33) % 1);
-        R(c, snap(bp.x + (b - 1) * 6), snap(surfY - 2 - bph * 8), b === 1 ? 4 : 2, 2, '#f2fffb');
+      const collarW = (big ? 22 : 18) + (Math.round(Math.sin(t * 14)) * 2);
+      c.globalAlpha = 0.55;
+      R(c, snap(bp.x - collarW / 2), surfY - 1, collarW, 2, '#cdeee7');
+      R(c, snap(bp.x - collarW / 2 - 3), surfY + 1, collarW + 6, 1, '#7fbdb6');
+      c.globalAlpha = 1;
+      R(c, snap(bp.x - collarW / 2 + 4), surfY - 3, Math.max(4, collarW - 8), 1, '#eafaf5');
+
+      // 3. Glug bubbles climbing the mouth, popping as they reach the surface.
+      if (live && bp.phase >= 0.26 && bp.phase < 0.66) {
+        const rise = Math.max(8, surfY - mouthY);
+        for (let b = 0; b < 4; b++) {
+          const cyc = (t * 2.4 + b * 0.29) % 1;
+          const by = surfY - 2 - cyc * rise;
+          if (by < mouthY - 2) continue;
+          const bx = bp.x + Math.sin(cyc * 6.4 + b * 1.7) * (big ? 7 : 5) + (b - 1.5) * 1.6;
+          R(c, snap(bx), snap(by), 2, 2, '#eafaf7');
+          R(c, snap(bx), snap(by), 2, 1, '#ffffff');
+          if (cyc > 0.9) pixelEllipse(c, bx, surfY, 4.6, 1.5, '#e8fbf6', 0.55);
+        }
+      }
+
+      // 4. Brim-full bucket slops over its lip just before the haul.
+      if (live && bp.fillRatio > 0.965 && bp.phase < 0.62) {
+        const lipX = bp.x + (bp.angle >= 0 ? (big ? 11 : 9) : -(big ? 11 : 9));
+        for (let i = 0; i < 3; i++) {
+          const ph = (t * 3.6 + i * 0.33) % 1;
+          R(c, snap(lipX + Math.sin(ph * 5) * 3), snap(surfY - 3 + ph * 6), 2, 2, i === 1 ? '#f2fffb' : '#bfe7e2');
+        }
+      }
+    } else if (fillPhase >= 0.58) {
+      // 5. The haul: runoff pours off the dripping bucket all the way up, with a widening splash ring below.
+      drawBucketLive(c, snap(bp.x), snap(bp.y), big, bp.fillRatio, m?.slosh ?? 0, t, 2, bp.angle, 0);
+      const surfY = snap(bp.waterY);
+      const rimY = snap(bp.y) - 2;
+      if (live && rimY < surfY - 6) {
+        const span = surfY - rimY;
+        // a thin thread of runoff, never a bright curtain
+        for (let i = 0; i < 6; i++) {
+          const u = (i + 1) / 7;
+          c.globalAlpha = 0.2 + 0.16 * Math.sin(t * 14 + i * 1.4);
+          R(c, snap(bp.x + Math.sin(u * 4 + t * 4) * 1.2), snap(rimY + u * span), 1, 2, i % 2 ? '#e8fbf6' : '#bfe7e2');
+        }
+        c.globalAlpha = 1;
+        const widen = (t * 1.2) % 1;
+        pixelEllipse(c, bp.x, surfY, 4 + widen * 5, 1.2 + widen * 1.3, '#cdeee7', 0.2 * (1 - widen));
       }
     } else {
       drawBucketLive(c, snap(bp.x), snap(bp.y), big, bp.fillRatio, m?.slosh ?? 0, t, 2, bp.angle, 0);
@@ -1169,6 +1270,27 @@ function drawVillageGround(c: CanvasRenderingContext2D, w: GameWorld, m: Mem, vi
     c.globalAlpha = 1;
     m.ripples.draw(c, snap, '#bceee6', (rx, ry) => rx >= 1350 && rx <= 1414 && ry >= 394 && ry <= 620 && (ry < 476 || ry > 524));
   }
+  // Live shimmer, drifting foam and clipped ripples on the Suaka Gambut stream
+  if (vRight > STREAM.x0 - 60 && vLeft < STREAM.x1 + 60 && vBot > STREAM.y0 && vTop < STREAM.y1) {
+    for (let i = 0; i < 24; i++) {
+      const span = STREAM.y1 - STREAM.y0 - 24;
+      const cy = STREAM.y0 + 12 + ((i * 37 + Math.floor(t * 9)) % span);
+      if (cy > STREAM_BRIDGE.y0 - 8 && cy < STREAM_BRIDGE.y1 + 8) continue;
+      const cx = STREAM.x0 + 6 + Math.round(hash(i, 23) * (STREAM.x1 - STREAM.x0 - 12));
+      c.globalAlpha = 0.24 + 0.2 * Math.sin(t * 2.2 + i * 1.3);
+      R(c, snap(cx), snap(cy), 4, 6, i % 2 ? '#8ed4d0' : '#c6f2ec');
+    }
+    c.globalAlpha = 0.5;
+    for (let i = 0; i < 9; i++) {
+      const yy = STREAM.y0 + 26 + i * 84;
+      if (yy > STREAM.y1 - 20 || (yy > STREAM_BRIDGE.y0 - 10 && yy < STREAM_BRIDGE.y1 + 10)) continue;
+      const drift = Math.round(Math.sin(t * 1.6 + i) * 2) * 2;
+      R(c, STREAM.x0 + 8 + drift, yy, 12, 2, '#dff8f0');
+      R(c, STREAM.x1 - 22 - drift, yy + 34, 10, 2, '#dff8f0');
+    }
+    c.globalAlpha = 1;
+    m.ripples.draw(c, snap, '#ccf9f0', isStreamWater);
+  }
   // damp boards at the water end of the jetty, with a slow travelling sheen
   for (let i = 0; i < 4; i++) {
     const yy = PIER.y1 - 6 - i * 9;
@@ -1253,39 +1375,69 @@ export function renderGameWorld(c: CanvasRenderingContext2D, world: GameWorld, v
         const sloshTarget = Math.max(-1, Math.min(1, -m.pend.vel * 0.3));
         m.slosh += (sloshTarget - m.slosh) * Math.min(1, dt * 7);
       }
-      // Realistic lake dipping splash, underwater bubbles & dripping haul during 'fill'
+      // Scoop choreography, keyed to the same 0..1 phase the bucket body uses.
       const a = world.action;
       if (a?.type === 'fill' && motion) {
         const tgt = fillTarget(p, a);
-        // Entry plunge splash at k ~ 0.22 (age ~ 0.17s)
-        if (a.age >= 0.16 && a.age < 0.30 && m.fillSplashAt < 0) {
+        const k = Math.min(1, a.age / FILL_DURATION);
+        // Retire rings of the previous beat before adding the next, otherwise a dozen
+        // concentric rings fuse into a solid white disc over the scoop point.
+        const rings = m.ripples;
+        const addFillRipple = (x: number, y: number, strength: number, speed: number, clear = 26) => {
+          rings.list = rings.list.filter(r => Math.hypot(r.x - x, r.y - y) > clear);
+          rings.add(x, y, strength, speed);
+        };
+        // 0.21 break the surface: plunge splash, two pressure rings, a shove through the body
+        if (k >= 0.21 && m.fillSplashAt < 0) {
           m.fillSplashAt = world.time;
-          m.ripples.add(tgt.x, tgt.y, 1.35, 44);
-          m.ripples.add(tgt.x, tgt.y, 0.85, 26);
-          for (let i = 0; i < 14; i++) {
-            const ang = -Math.PI * (0.15 + Math.random() * 0.7);
-            const sp = 65 + Math.random() * 95;
-            m.droplets.add(tgt.x + (Math.random() - 0.5) * 12, tgt.y - 2, Math.cos(ang) * sp, Math.sin(ang) * sp, 2.5, 0.52);
+          m.ripples.add(tgt.x, tgt.y, 0.9, 46);
+          m.ripples.add(tgt.x, tgt.y, 0.55, 24);
+          for (let i = 0; i < 18; i++) {
+            const ang = -Math.PI * (0.1 + Math.random() * 0.8);
+            const sp = 70 + Math.random() * 105;
+            m.droplets.add(tgt.x + (Math.random() - 0.5) * 12, tgt.y - 2, Math.cos(ang) * sp, Math.sin(ang) * sp, 2.5, 0.54);
           }
           bumpNearby(world, m, p.x, p.y, 1.1);
         }
-        // Continuous concentric rings while bucket scoops & agitates the lake
-        if (a.age >= 0.24 && a.age < 0.50 && world.time > m.fillBubbleNext) {
-          m.fillBubbleNext = world.time + 0.11;
-          m.ripples.add(tgt.x + (Math.random() - 0.5) * 10, tgt.y, 0.65, 28);
+        // 0.30-0.62 three gulps: rings from the mouth plus bubbles that climb and pop
+        if (k >= 0.30 && k < 0.62 && world.time > m.fillBubbleNext) {
+          m.fillBubbleNext = world.time + 0.10;
+          addFillRipple(tgt.x + (Math.random() - 0.5) * 10, tgt.y, 0.62, 27);
+          for (let i = 0; i < 2; i++) fx.add({
+            kind: 'px', x: tgt.x + (Math.random() - 0.5) * 12, y: tgt.y + 2,
+            vx: (Math.random() - 0.5) * 8, vy: -18 - Math.random() * 16, ay: -26, drag: 0.6,
+            life: 0.34 + Math.random() * 0.2, size: 2, color: i ? '#eafaf7' : '#a8e0da',
+          });
         }
-        // Heavy water droplets streaming back into the lake as the full bucket is hauled up!
-        if (a.age >= 0.38 && a.age < 0.62 && world.time > m.fillDripNext) {
-          m.fillDripNext = world.time + 0.09;
+        // 0.52 brim-full slop over the lip
+        if (k >= 0.52 && m.fillOverflowAt < 0) {
+          m.fillOverflowAt = world.time;
+          for (let i = 0; i < 8; i++) {
+            const dirX = tgt.x > p.x ? 1 : -1;
+            m.droplets.add(tgt.x + (Math.random() - 0.5) * 14, tgt.y - 12, dirX * (20 + Math.random() * 38), -8 - Math.random() * 26, 2, 0.5);
+          }
+          addFillRipple(tgt.x + (Math.random() - 0.5) * 8, tgt.y, 0.72, 30);
+        }
+        // 0.62-0.94 the haul sheds a steady thread of runoff back into the channel
+        if (k >= 0.62 && k < 0.94 && world.time > m.fillDripNext) {
+          m.fillDripNext = world.time + 0.045;
           const spec = playerSpec(world, m, t);
           const bp = bucketPose(world, spec, m);
           for (let i = 0; i < 2; i++) {
-            m.droplets.add(bp.x + (Math.random() - 0.5) * 14, bp.y + 18, (Math.random() - 0.5) * 24, 25 + Math.random() * 40, 2, 0.34);
+            m.droplets.add(bp.x + (Math.random() - 0.5) * 12, bp.y + 16, (Math.random() - 0.5) * 16, 55 + Math.random() * 55, 2, 0.3);
           }
-          if (Math.random() < 0.5) m.ripples.add(tgt.x + (Math.random() - 0.5) * 12, tgt.y, 0.42, 22);
+          if (world.time > m.fillRippleNext) {
+            m.fillRippleNext = world.time + 0.3;
+            addFillRipple(tgt.x + (Math.random() - 0.5) * 18, tgt.y + 1, 0.22, 42, 30);
+          }
+        }
+        // 0.96 the last drops land as the bucket reaches Wira's hand
+        if (k >= 0.96 && m.fillSettleAt < 0) {
+          m.fillSettleAt = world.time;
+          addFillRipple(tgt.x, tgt.y, 0.5, 20, 16);
         }
       } else if (a?.type !== 'fill') {
-        m.fillSplashAt = -1;
+        m.fillSplashAt = -1; m.fillOverflowAt = -1; m.fillSettleAt = -1;
       }
       // poured water follows a ballistic arc and splashes on impact
       if (a?.type === 'pour' && motion) {
@@ -1615,6 +1767,7 @@ export function renderGameWorld(c: CanvasRenderingContext2D, world: GameWorld, v
     const dragonflies: [number, number, number, string][] = [
       [278, 608, 22, '#6cf0e8'], [574, 616, 20, '#88f5b8'], [348, 706, 18, '#6cf0e8'],
       [1374, 438, 14, '#7cf2ea'], [1388, 568, 15, '#96f7ba'],
+      [2296, 452, 15, '#6cf0e8'], [2288, 742, 14, '#88f5b8'],
     ];
     dragonflies.forEach(([ox, oy, rad, col], i) => {
       if (ox < aLeft || ox > aRight || oy < aTop || oy > aBot) return;

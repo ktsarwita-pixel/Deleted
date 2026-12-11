@@ -8,6 +8,10 @@ export const PIER_WALK = { x0: 418, x1: 467, y1: 625 };
 export const WATER = { x0: 202, x1: 650, y0: 549, y1: 734 };
 export const CANAL = { x0: 1350, x1: 1414, y0: 394, y1: 620 };
 export const CANAL_BRIDGE = { x0: 1340, x1: 1424, y0: 476, y1: 524 };
+/** Eastern Suaka Gambut stream (Sungai Sebuku): the far side of the expanded map. */
+export const STREAM = { x0: 2270, x1: 2330, y0: 128, y1: 892 };
+/** Kayu ulin patrol footbridge. The deck is walkable; the water under it is not. */
+export const STREAM_BRIDGE = { x0: 2250, x1: 2350, y0: 326, y1: 380 };
 /** Pilings driven into the lake bed: ripples radiate from these, not the deck. */
 export const PIER_POSTS: [number, number][] = [
   [406, 552], [478, 552], [406, 586], [478, 586], [406, 620], [478, 620],
@@ -15,7 +19,8 @@ export const PIER_POSTS: [number, number][] = [
 
 export const onPier = (x: number, y: number) =>
   (x > PIER_WALK.x0 - 14 && x < PIER_WALK.x1 + 14 && y > PIER.y0 - 4 && y < PIER_WALK.y1 + 10) ||
-  (x >= CANAL_BRIDGE.x0 && x <= CANAL_BRIDGE.x1 && y >= CANAL_BRIDGE.y0 && y <= CANAL_BRIDGE.y1);
+  (x >= CANAL_BRIDGE.x0 && x <= CANAL_BRIDGE.x1 && y >= CANAL_BRIDGE.y0 && y <= CANAL_BRIDGE.y1) ||
+  (x >= STREAM_BRIDGE.x0 && x <= STREAM_BRIDGE.x1 && y >= STREAM_BRIDGE.y0 && y <= STREAM_BRIDGE.y1);
 
 export const inDeck = (x: number, y: number) =>
   x >= PIER.x0 - 2 && x <= PIER.x1 + 2 && y >= PIER.y0 - 2 && y <= PIER.y1 + 2;
@@ -27,8 +32,16 @@ export function isCanalWater(x: number, y: number) {
   return true;
 }
 
+export function isStreamWater(x: number, y: number) {
+  if (x < STREAM.x0 || x > STREAM.x1 || y < STREAM.y0 || y > STREAM.y1) return false;
+  // the deck spans the full channel, so nothing under the bridge counts as open water
+  if (y >= STREAM_BRIDGE.y0 - 2 && y <= STREAM_BRIDGE.y1 + 2) return false;
+  return true;
+}
+
 export function isWater(x: number, y: number) {
   if (isCanalWater(x, y)) return true;
+  if (isStreamWater(x, y)) return true;
   if (x < WATER.x0 || x > WATER.x1 || y < WATER.y0 || y > WATER.y1) return false;
   // the shoreline steps in at the corners
   if (y < WATER.y0 + 12 && (x < WATER.x0 + 18 || x > WATER.x1 - 20)) return false;

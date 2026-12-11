@@ -2,7 +2,7 @@ import { useEffect, useRef, useState, useSyncExternalStore } from 'react';
 import { createPortal } from 'react-dom';
 import { GameEngine } from './game/engine';
 import type { Destination, GameSnapshot } from './game/model';
-import { CUTSCENE } from './canvas/worldData';
+import { CUTSCENE, VILLAGE_SIZE } from './canvas/worldData';
 import { renderGameWorld, warmupWorldAssets } from './canvas/pixelRenderer';
 import { warmupSprites } from './canvas/sprites';
 import { warmupTrees } from './canvas/trees';
@@ -55,7 +55,15 @@ function currentMission(s: GameSnapshot): { number: string; title: string; descr
   if(!s.discovered) return { number:'01',title:'Ada sesuatu di luar...',description:'Wira mencium bau asap. Jelajahi rumah, lalu periksa keadaan di luar.',button:'Keluar rumah',destination:'exit',icon:'home' };
   if(s.scene==='house') return { number:'02',title:'Desa membutuhkanmu.',description:'Kembali ke luar dan lanjutkan perjalanan untuk menyelamatkan hutan.',button:'Keluar rumah',destination:'exit',icon:'home' };
   if(s.player.bucketType==='none') return { number:'02',title:'Siapkan perlengkapan.',description:'Kunjungi Warung Budi dan beli ember untuk mengambil air dari danau.',button:'Menuju Warung Budi',destination:'shop',icon:'bag' };
-  if(!s.player.waterUnits) { const nearCanal = s.scene==='village' && s.player.x > 920; return { number:'03',title:'Setiap tetes berarti.',description:nearCanal?'Embermu kosong. Isi ulang cepat di kanal sekat bakar hutan.':'Embermu kosong. Berjalanlah ke dermaga dan isi air dari danau.',button:nearCanal?'Menuju kanal gambut':'Menuju danau',destination:nearCanal?'canal':'lake',icon:'drop' }; }
+  if(!s.player.waterUnits) {
+    const x = s.scene==='village' ? s.player.x : 0;
+    const source: { destination: Destination; button: string; where: string } = x > 2000
+      ? { destination: 'stream', button: 'Menuju sungai gambut', where: 'sungai gambut di suaka timur' }
+      : x > 920
+        ? { destination: 'canal', button: 'Menuju kanal gambut', where: 'kanal sekat bakar hutan' }
+        : { destination: 'lake', button: 'Menuju danau', where: 'dermaga danau desa' };
+    return { number:'03',title:'Setiap tetes berarti.',description:`Embermu kosong. Isi ulang cepat di ${source.where}.`,button:source.button,destination:source.destination,icon:'drop' };
+  }
   return { number:'04',title:'Bawa harapan ke hutan.',description:'Air sudah siap. Dekati titik api dan siram hingga seluruh api padam.',button:'Menuju titik api',destination:'fire',icon:'shield' };
 }
 
@@ -87,17 +95,19 @@ function VillageMap({ engine,state }: {engine:GameEngine;state:GameSnapshot}) {
   useEffect(()=>{
     const ctx=ref.current!.getContext('2d')!;
     const world={...engine.world,scene:'village' as const,prompt:null,path:[],destination:null,effects:[],action:null,transition:0,reducedMotion:true,player:{...engine.world.player,x:state.scene==='house'?210:engine.world.player.x,y:state.scene==='house'?300:engine.world.player.y}};
-    renderGameWorld(ctx,world,{x:980,y:510,width:745,height:388,scale:.38},{preview:true});
+    // The world is now 2680 wide: fit all of it into the panel instead of cropping the east.
+    renderGameWorld(ctx,world,{x:VILLAGE_SIZE.width/2,y:VILLAGE_SIZE.height/2,width:745,height:284,scale:745/VILLAGE_SIZE.width},{preview:true});
   },[engine,state.scene,state.progress]);
   return <><p className="modal-description">{state.scene==='house'?'Kamu masih di dalam rumah. Keluar dahulu untuk menjelajahi desa.':'Pilih tujuan di Desa Rantau atau Hutan Gambut. Wira akan otomatis mencari jalan.'}</p>
-    <div className="village-map"><canvas ref={ref} width={745} height={388} aria-label="Peta Desa Rantau dengan rumah, Warung Budi, danau, kanal sekat bakar, dan hutan gambut"/>
+    <div className="village-map"><canvas ref={ref} width={745} height={284} aria-label="Peta Desa Rantau dengan rumah, Warung Budi, danau, kanal sekat bakar, sungai gambut, dan suaka hutan gambut"/>
       {([
-        {id:'home',label:'Rumah Wira',x:11,y:28,icon:'home'},
-        {id:'shop',label:'Warung Budi',x:29,y:27,icon:'bag'},
-        {id:'chief',label:'Posko RT',x:43,y:29,icon:'shield'},
-        {id:'lake',label:'Danau',x:23,y:62,icon:'drop'},
-        {id:'canal',label:'Kanal Gambut',x:70,y:49,icon:'drop'},
-        {id:'fire',label:state.progress===100?'Hutan aman':'Titik api',x:86,y:38,icon:'leaf'},
+        {id:'home',label:'Rumah Wira',x:8,y:29,icon:'home'},
+        {id:'shop',label:'Warung Budi',x:21,y:22,icon:'bag'},
+        {id:'chief',label:'Posko RT',x:31,y:26,icon:'shield'},
+        {id:'lake',label:'Danau',x:16,y:64,icon:'drop'},
+        {id:'canal',label:'Kanal Gambut',x:52,y:49,icon:'drop'},
+        {id:'stream',label:'Sungai Gambut',x:86,y:30,icon:'drop'},
+        {id:'fire',label:state.progress===100?'Hutan aman':'Titik api',x:63,y:46,icon:'leaf'},
       ] as {id:Destination;label:string;x:number;y:number;icon:IconName}[]).map(p=><button key={p.id} className="map-marker" style={{left:`${p.x}%`,top:`${p.y}%`}} disabled={state.scene==='house'||!!state.dialogue||(p.id==='fire'&&state.progress===100)} onClick={()=>engine.go(p.id)}><Icon name={p.icon} size={14}/>{p.label}</button>)}
     </div>
     {state.scene==='house'&&<button className="button button-primary map-exit" onClick={()=>engine.go('exit')}>Keluar rumah<Icon name="arrow" size={17}/></button>}

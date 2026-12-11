@@ -531,3 +531,56 @@ test('pixel fire has layered heat, flickers, and scales down with its remaining 
   expect(fire.out.alpha).toBe(0);
   expect(fire.full.alpha).not.toBe(fire.flicker.alpha);
 });
+
+test('eastern Suaka Gambut stream is reachable, blocks the channel, and fills the bucket', async ({ page }) => {
+  await page.goto('/');
+  const result = await page.evaluate(async () => {
+    const { GameEngine } = await import('/src/game/engine.ts');
+    const { canStand, VILLAGE_SIZE } = await import('/src/canvas/worldData.ts');
+    const { STREAM, STREAM_BRIDGE } = await import('/src/canvas/water.ts');
+    const engine = new GameEngine();
+    if (!engine.world.muted) engine.toggleMute();
+    engine.world.scene = 'village'; engine.world.discovered = true; engine.world.cutscene = -1;
+    engine.world.dialogue = null; engine.world.panel = null;
+    engine.world.fires.forEach(f => { f.intensity = 0; });
+
+    const out: Record<string, unknown> = { width: VILLAGE_SIZE.width };
+    // the water is solid, the deck is walkable, both banks are walkable
+    out.farBankWalkable = canStand('village', 2400, 320);
+    out.deckWalkable = canStand('village', 2300, 352);
+    out.channelBlockedNorth = !canStand('village', 2290, 200);
+    out.channelBlockedSouth = !canStand('village', 2290, 700);
+
+    // auto-walk from the forest reaches the scoop point and offers the prompt
+    engine.world.player.x = 1900; engine.world.player.y = 340;
+    engine.world.player.bucketType = 'big'; engine.world.player.ownsBigBucket = true;
+    engine.world.player.maxWaterUnits = 2; engine.world.player.waterUnits = 0;
+    engine.go('stream');
+    let frames = 0;
+    while ((engine.world.destination || engine.world.path.length) && frames < 2400) { engine.update(1 / 60); frames++; }
+    out.walked = frames;
+    out.prompt = engine.world.prompt?.id ?? null;
+
+    engine.interact();
+    const action = engine.world.action;
+    const target = action?.target;
+    out.actionType = action?.type ?? null;
+    out.targetInChannel = !!target && target.x >= STREAM.x0 && target.x <= STREAM.x1 && target.y >= STREAM.y0 && target.y <= STREAM.y1
+      && !(target.y >= STREAM_BRIDGE.y0 && target.y <= STREAM_BRIDGE.y1);
+    out.units = engine.world.player.waterUnits;
+    for (let i = 0; i < 70; i++) engine.update(1 / 60);
+    out.actionCleared = engine.world.action === null;
+    return out;
+  });
+  expect(result.width).toBe(2680);
+  expect(result.farBankWalkable).toBe(true);
+  expect(result.deckWalkable).toBe(true);
+  expect(result.channelBlockedNorth).toBe(true);
+  expect(result.channelBlockedSouth).toBe(true);
+  expect(result.walked).toBeLessThan(2400);
+  expect(result.prompt).toBe('stream');
+  expect(result.actionType).toBe('fill');
+  expect(result.targetInChannel).toBe(true);
+  expect(result.units).toBe(2);
+  expect(result.actionCleared).toBe(true);
+});

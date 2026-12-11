@@ -3,7 +3,14 @@ import type { ActiveEmote, EmoteId } from '../canvas/emotes';
 
 export interface Point { x: number; y: number }
 export type Panel = 'shop' | 'map' | 'help' | 'pause' | 'victory' | null;
-export type Destination = 'exit' | 'savings' | 'wallet' | 'radio' | 'window' | 'home' | 'shop' | 'lake' | 'canal' | 'fire' | 'chief';
+export type Destination = 'exit' | 'savings' | 'wallet' | 'radio' | 'window' | 'home' | 'shop' | 'lake' | 'canal' | 'stream' | 'fire' | 'chief';
+
+/**
+ * One scoop of water, from first splash to full bucket back in Wira's hands.
+ * Shared by the engine (action lifetime) and the renderer (choreography beats)
+ * so the animation can never drift out of sync with the state machine.
+ */
+export const FILL_DURATION = 0.82;
 export interface Interaction extends Point {
   id: string;
   label: string;
