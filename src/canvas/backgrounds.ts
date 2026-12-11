@@ -1440,6 +1440,169 @@ function drawSuakaGambutStream(c: CanvasRenderingContext2D) {
   R(c, 2288, 420, 8, 2, '#47726c');
 }
 
+/**
+ * Suaka Gambut canopy light: broad shade pads with sun pooling through the crowns,
+ * painted over the whole grove so the sanctuary floor stops reading as a lawn.
+ */
+function drawSuakaCanopyLight(c: CanvasRenderingContext2D) {
+  // Organic jittered polygons, never rectangles: a rect edge reads as a pasted tile.
+  const patch = (cx: number, cy: number, rx: number, ry: number, fill: string, seed: number, lobes = 9) => {
+    const pts: [number, number][] = [];
+    for (let i = 0; i < lobes; i++) {
+      const a = (i / lobes) * Math.PI * 2;
+      const wob = 0.66 + hash(seed + i, 37) * 0.5;
+      pts.push([Math.round(cx + Math.cos(a) * rx * wob), Math.round(cy + Math.sin(a) * ry * wob)]);
+    }
+    poly(c, pts, fill);
+  };
+  const keep = (x: number, y: number) =>
+    x > 2000 && x < VILLAGE_SIZE.width - 10 && y > 104 && y < VILLAGE_SIZE.height - 48;
+
+  // 1. leaf shade: soft irregular pools of darkness under the crowns
+  for (let i = 0; i < 84; i++) {
+    const x = 2010 + hash(i, 401) * 650;
+    const y = 108 + hash(i, 409) * 860;
+    if (!keep(x, y)) continue;
+    patch(x, y, 26 + hash(i, 419) * 44, 14 + hash(i, 421) * 22, 'rgba(38,56,34,0.55)', i * 7 + 3);
+    if (hash(i, 423) > 0.5) patch(x + 16, y + 9, 16 + hash(i, 427) * 24, 9 + hash(i, 429) * 12, 'rgba(31,47,30,0.45)', i * 11 + 5, 7);
+  }
+  // 2. sun pools: warm sage light falling between the shadows
+  for (let i = 0; i < 62; i++) {
+    const x = 2016 + hash(i, 441) * 636;
+    const y = 112 + hash(i, 449) * 850;
+    if (!keep(x, y)) continue;
+    patch(x, y, 14 + hash(i, 457) * 26, 8 + hash(i, 461) * 14, 'rgba(104,134,72,0.42)', i * 13 + 7, 8);
+    if (hash(i, 463) > 0.62) patch(x - 8, y + 5, 9 + hash(i, 467) * 12, 5 + hash(i, 469) * 8, 'rgba(120,150,80,0.3)', i * 17 + 11, 7);
+  }
+  // 2b. three broad crown shadows, so the floor has real depth instead of an even mottle
+  for (const [cx, cy, rx, ry, sd] of [[2110, 250, 92, 54, 61], [2408, 520, 104, 60, 67], [2190, 760, 96, 52, 71]] as [number, number, number, number, number][]) {
+    patch(cx, cy, rx, ry, 'rgba(30,45,28,0.5)', sd, 11);
+    patch(cx + 20, cy + 14, rx * 0.5, ry * 0.5, 'rgba(26,39,25,0.45)', sd + 3, 9);
+  }
+  // 3. canopy shadow bars: long soft smears cast by the dipterocarp crowns
+  for (let i = 0; i < 26; i++) {
+    const x = 2024 + hash(i, 471) * 620;
+    const y = 130 + hash(i, 479) * 800;
+    if (!keep(x, y)) continue;
+    patch(x, y, 30 + hash(i, 481) * 52, 8 + hash(i, 487) * 12, 'rgba(33,49,32,0.34)', i * 19 + 13, 11);
+  }
+}
+
+/** Ferns, ginger, moss and fallen seed litter packed through the sanctuary floor. */
+function drawSuakaUndergrowth(c: CanvasRenderingContext2D, onTrail: (x: number, y: number) => boolean) {
+  const blocked: [number, number, number, number][] = [
+    [2242, 108, 128, 900], // stream channel
+    [2196, 258, 168, 148], // dip pad, bridge and both banks
+    [2436, 140, 92, 78],   // fire tower
+    [2536, 380, 76, 44],   // boundary glade
+    [2428, 596, 118, 104], // supply crates
+    [2340, 650, 100, 76],  // ranger camp
+    [2586, 718, 72, 46],   // boulder
+  ];
+  const clear = (x: number, y: number) =>
+    !onTrail(x, y) && !blocked.some(([bx, by, bw, bh]) => x > bx && x < bx + bw && y > by && y < by + bh);
+  // ferns: denser toward the deep grove, with torch ginger every fourth clump
+  for (let i = 0; i < 150; i++) {
+    const x = Math.round(1996 + hash(i, 501) * 668);
+    const y = Math.round(96 + hash(i, 509) * 890);
+    if (!clear(x, y)) continue;
+    drawForestFern(c, x, y, hash(i, 513) > 0.72 ? 2 : 1);
+    if (i % 4 === 0) {
+      const orchid = i % 8 === 0;
+      R(c, x + 5, y - 4, 2, 3, orchid ? '#d99b26' : '#d44b38');
+      R(c, x + 5, y - 5, 2, 1, orchid ? '#fff2a6' : '#ff9c6b');
+    }
+  }
+  // low moss cushions and pale fungus, the damp-peat floor detail
+  for (let i = 0; i < 120; i++) {
+    const x = Math.round(2000 + hash(i, 521) * 660);
+    const y = Math.round(100 + hash(i, 523) * 880);
+    if (!clear(x, y)) continue;
+    const w = 5 + Math.round(hash(i, 527) * 9);
+    R(c, x, y, w, 2, hash(i, 529) > 0.5 ? '#4d6a38' : '#42592f');
+    if (hash(i, 531) > 0.86) {
+      R(c, x + 2, y - 2, 2, 2, '#d9cba0');
+      R(c, x + 3, y - 3, 1, 1, '#f4ecd0');
+    }
+  }
+  // fallen dipterocarp winged seeds and twig litter along the dark lanes
+  for (let i = 0; i < 160; i++) {
+    const x = Math.round(1998 + hash(i, 541) * 664);
+    const y = Math.round(98 + hash(i, 547) * 884);
+    if (!clear(x, y)) continue;
+    const t = hash(i, 557);
+    R(c, x, y, 3 + Math.round(t * 6), 1, t > 0.7 ? '#7d6742' : '#3b3020');
+  }
+}
+
+/** Ranger camp: lean-to under a tarp, bedroll, fire ring with a kettle, log seat and lantern. */
+function drawRangerCamp(c: CanvasRenderingContext2D) {
+  const bx = 2352, by = 712;
+  // trodden clearing, stepped so it reads as packed earth rather than a disc
+  R(c, bx - 10, by - 3, 96, 11, '#54452c');
+  R(c, bx - 6, by - 8, 88, 15, '#64502f');
+  R(c, bx + 1, by - 6, 74, 9, '#755d38');
+  R(c, bx + 8, by - 4, 52, 5, '#6a5332');
+  // A-frame bivouac tent: two canvas panels, a dark opening and a rolled flap.
+  // Read at a glance as shelter, no louvred roof band.
+  R(c, bx - 4, by - 2, 54, 7, '#241d1488');
+  poly(c, [[bx + 2, by - 1], [bx + 2, by - 30], [bx + 23, by - 35], [bx + 23, by - 1]], '#5b6339');
+  poly(c, [[bx + 4, by - 2], [bx + 4, by - 29], [bx + 22, by - 33], [bx + 22, by - 2]], '#727a4c');
+  poly(c, [[bx + 25, by - 1], [bx + 25, by - 35], [bx + 46, by - 30], [bx + 46, by - 1]], '#4d5531');
+  poly(c, [[bx + 27, by - 2], [bx + 27, by - 33], [bx + 44, by - 29], [bx + 44, by - 2]], '#646c42');
+  poly(c, [[bx + 21, by - 1], [bx + 22, by - 34], [bx + 27, by - 34], [bx + 28, by - 1]], '#232818');
+  poly(c, [[bx + 23, by - 2], [bx + 23, by - 8], [bx + 27, by - 8], [bx + 27, by - 2]], '#3c4227');
+  R(c, bx + 22, by - 36, 3, 35, '#3f4726');
+  R(c, bx + 22, by - 36, 3, 2, '#8b9560');
+  for (let i = 0; i < 3; i++) {
+    R(c, bx + 8 + i * 5, by - 26 + i * 3, 1, 22 - i * 3, '#5d6539');
+    R(c, bx + 31 + i * 5, by - 28 + i * 3, 1, 24 - i * 3, '#4a5230');
+  }
+  R(c, bx + 14, by - 12, 14, 4, '#8b9560');   // rolled flap
+  R(c, bx + 14, by - 12, 14, 1, '#a7b076');
+  R(c, bx + 23, by - 9, 4, 5, '#c9b98d');      // bedroll visible through the opening
+  R(c, bx - 2, by - 30, 8, 2, '#c9ad7c'); R(c, bx - 4, by - 29, 3, 6, '#54402a');
+  R(c, bx + 46, by - 29, 8, 2, '#c9ad7c'); R(c, bx + 53, by - 28, 3, 6, '#54402a');
+  // fire ring: eight stones round a bed of embers and ash
+  for (let i = 0; i < 8; i++) {
+    const a = (i / 8) * Math.PI * 2;
+    const sx = Math.round(bx + 34 + Math.cos(a) * 12);
+    const sy = Math.round(by + 2 + Math.sin(a) * 5);
+    R(c, sx - 2, sy - 2, 5, 4, '#5b564a');
+    R(c, sx - 2, sy - 2, 4, 1, '#8b8577');
+  }
+  R(c, bx + 28, by + 1, 13, 4, '#2f2116');
+  R(c, bx + 30, by + 2, 9, 2, '#b8522a');
+  R(c, bx + 32, by + 2, 5, 1, '#ffb066');
+  // tripod and a small iron kettle hung over the embers
+  R(c, bx + 32, by - 16, 2, 16, '#54402a'); R(c, bx + 36, by - 14, 2, 14, '#5d472c');
+  R(c, bx + 24, by - 18, 20, 2, '#6b5334');
+  R(c, bx + 33, by - 14, 1, 4, '#2b2118');
+  R(c, bx + 30, by - 10, 8, 6, '#39424a');
+  R(c, bx + 31, by - 9, 6, 4, '#4d5a64');
+  R(c, bx + 31, by - 10, 6, 2, '#6d7d88');
+  R(c, bx + 37, by - 8, 4, 2, '#2b333b');
+  // log seat, firewood stack and an axe left standing in the log
+  R(c, bx + 60, by - 2, 32, 8, '#2b2116');
+  R(c, bx + 61, by - 8, 30, 8, '#6b4f31');
+  R(c, bx + 61, by - 8, 30, 2, '#96794f');
+  R(c, bx + 88, by - 6, 5, 6, '#8d6c45');
+  for (let i = 0; i < 3; i++) R(c, bx + 6 + i * 6, by - 6 - i, 7, 3, i % 2 ? '#5b4128' : '#7d5b38');
+  R(c, bx + 74, by - 19, 2, 11, '#6b4f31');
+  R(c, bx + 71, by - 24, 7, 6, '#8e979c');
+  R(c, bx + 72, by - 24, 5, 4, '#bcc4c8');
+  R(c, bx + 71, by - 24, 2, 6, '#6b4f31');
+  // lantern on a stake at the clearing edge
+  R(c, bx - 12, by - 28, 2, 28, '#4a3320');
+  R(c, bx - 17, by - 33, 11, 6, '#8a663c');
+  R(c, bx - 16, by - 32, 9, 4, '#c94838');
+  R(c, bx - 13, by - 28, 4, 4, '#f2cf7e');
+  R(c, bx - 13, by - 27, 2, 2, '#fff6c8');
+  // boots parked by the bedroll
+  R(c, bx + 46, by - 12, 6, 5, '#3a2b1c'); R(c, bx + 54, by - 11, 6, 5, '#3a2b1c');
+  R(c, bx + 46, by - 7, 8, 1, '#241a12'); R(c, bx + 54, by - 6, 8, 1, '#241a12');
+}
+
 function forestBackdrop(c: CanvasRenderingContext2D) {
   const FW = VILLAGE_SIZE.width, FH = VILLAGE_SIZE.height;
   // 1. Feathered mossy meadow-to-rainforest transition (#647b49 -> #4e673a -> #3b512e)
@@ -1660,8 +1823,11 @@ function forestBackdrop(c: CanvasRenderingContext2D) {
 
   // 5b. Sekat Bakar Peat Canal, Suaka Gambut stream and their timber crossings
   drawSekatBakarCanal(c);
+  drawSuakaCanopyLight(c);
   drawSuakaGambutStream(c);
+  drawSuakaUndergrowth(c, onTrail);
   drawSanctuaryGroundProps(c);
+  drawRangerCamp(c);
   drawSanctuaryLandmarks(c);
 
   // 5c. Natural dry-peat depressions & sun-cracked kindling beds beneath every Karhutla hotspot
