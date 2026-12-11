@@ -15,6 +15,38 @@ export function poly(c: CanvasRenderingContext2D, points: number[][], color: str
   c.fillStyle = color; c.beginPath();
   points.forEach(([x, y], i) => i ? c.lineTo(x, y) : c.moveTo(x, y)); c.closePath(); c.fill();
 }
+/**
+ * Sweeps a closed, wobbling ribbon along a centreline. Trails and footpaths are drawn this
+ * way rather than as a stack of rects: stacked rects step by whole pixels at every sample,
+ * which reads as a ladder of planks on any run that is not exactly horizontal.
+ */
+export function ribbon(c: CanvasRenderingContext2D, pts: [number, number, number][], color: string, opts: { halfWidth?: (i: number, w: number) => number; y0?: number; y1?: number } = {}) {
+  if (pts.length < 2) return;
+  const half = opts.halfWidth ?? ((_i: number, w: number) => Math.max(3, w * 0.5));
+  const y0 = opts.y0 ?? 0, y1 = opts.y1 ?? 0;
+  const n = pts.length, top: number[][] = [], bottom: number[][] = [];
+  for (let i = 0; i < n; i++) {
+    const [x, y, w] = pts[i];
+    const a = pts[Math.max(0, i - 1)], b = pts[Math.min(n - 1, i + 1)];
+    let nx = -(b[1] - a[1]), ny = b[0] - a[0];
+    const len = Math.hypot(nx, ny) || 1;
+    nx /= len; ny /= len;
+    const h = half(i, w);
+    top.push([x + nx * (h + y0), y + ny * (h + y0)]);
+    bottom.push([x - nx * (h + y1), y - ny * (h + y1)]);
+  }
+  c.fillStyle = color;
+  c.beginPath();
+  top.forEach(([x, y], i) => i ? c.lineTo(x, y) : c.moveTo(x, y));
+  for (let i = bottom.length - 1; i >= 0; i--) c.lineTo(bottom[i][0], bottom[i][1]);
+  c.closePath(); c.fill();
+  // round off both ends so a trail never shows a cut face (each cap uses its own width)
+  for (const [i, end] of [[0, pts[0]], [n - 1, pts[n - 1]]] as [number, [number, number, number]][]) {
+    c.beginPath();
+    c.arc(end[0], end[1], Math.max(1, half(i, end[2])), 0, Math.PI * 2);
+    c.fill();
+  }
+}
 export function text(c: CanvasRenderingContext2D, label: string, x: number, y: number, color = '#f4e3bd', size = 11) {
   c.font = `500 ${size}px "IBM Plex Mono", monospace`; c.fillStyle = color;
   c.textAlign = 'center'; c.textBaseline = 'middle'; c.fillText(label, x, y);
@@ -1272,24 +1304,24 @@ function drawSanctuaryLandmarks(c: CanvasRenderingContext2D) {
 function drawSuakaGambutStream(c: CanvasRenderingContext2D) {
   const SX0 = 2270, SX1 = 2330, SY0 = 128, SY1 = 892;
 
-  // 1. Mossy peat banks. Two passes: an outer turf collar, then damp peat spilling over the lip.
-  for (let y = SY0 - 14; y < SY1 + 16; y += 9) {
-    const jl = hash(y, 71) * 8, jr = hash(y, 73) * 8;
-    drawPixelBlob(c, SX0 - 14 - jl, y, 17 + jl * 0.8, 7, '#475d35');
-    drawPixelBlob(c, SX1 + 14 + jr, y, 17 + jr * 0.8, 7, '#475d35');
-    if (hash(y, 211) > 0.52) drawPixelBlob(c, SX0 - 5 - jl * 0.6, y + 2, 4 + jl * 4, 3 + (y % 3), '#6d5839');
-    if (hash(y, 213) > 0.5) drawPixelBlob(c, SX1 + 5 + jr * 0.6, y + 3, 4 + jr * 4, 3 + (y % 2), '#6d5839');
-    if (y % 36 === 12) {
-      drawPixelBlob(c, SX0 - 18 - jl, y + 4, 9, 4, '#3f5330');
-      drawPixelBlob(c, SX1 + 18 + jr, y + 2, 9, 4, '#3f5330');
-    }
+  // 1. Mossy peat banks.
+  // Bank detail is scattered, never periodic. Stepping `y` by a fixed 9px and gating blades
+  // on `y % 12` drew a signal-bead row of identical marks straight down both banks: at map
+  // scale it reads as evenly spaced brown rungs on a ladder of green dashes.
+  for (let k = 0; k < 210; k++) {
+    const y = SY0 - 14 + hash(k, 71) * (SY1 - SY0 + 30);
+    const side = k % 2 ? -1 : 1;
+    const edge = side < 0 ? SX0 : SX1;
+    const s = hash(k, 73);
+    const x = edge + side * (3 + s * 15);
+    drawPixelBlob(c, x, y, 5 + s * 6, 3 + s * 2, s > 0.5 ? '#475d35' : '#3f5330');
+    if (hash(k, 211) > 0.55) drawPixelBlob(c, edge + side * (2 + s * 5), y + 2, 1 + s * 2, 2, '#5b4a30');
     // feathered grass blades so the bank never reads as a hedge
-    if (y % 12 === 3) {
-      const gx = SX0 - 24 - jl, gxr = SX1 + 18 + jr;
-      R(c, gx, y, 2, 5 + Math.round(jl * 4), '#6f8a45');
-      R(c, gx + 3, y + 2, 2, 4, '#5b7840');
-      R(c, gxr, y + 1, 2, 5 + Math.round(jr * 4), '#6f8a45');
-      R(c, gxr + 3, y + 3, 2, 4, '#5b7840');
+    if (hash(k, 213) > 0.42) {
+      const hgt = 4 + Math.round(s * 5);
+      R(c, Math.round(edge + side * (5 + s * 12)), Math.round(y + 1), 2, hgt, '#6f8a45');
+      R(c, Math.round(edge + side * (8 + s * 12)), Math.round(y + 3), 2, hgt - 1, '#5b7840');
+      if (hash(k, 217) > 0.7) R(c, Math.round(edge + side * (3 + s * 9)), Math.round(y - 2), 1, 3, '#8aa35a');
     }
   }
 
@@ -1308,8 +1340,9 @@ function drawSuakaGambutStream(c: CanvasRenderingContext2D) {
   // 2c. Irregular waterline: turf and peat nudge back into the channel
   for (let y = SY0; y < SY1; y += 8) {
     const jl = hash(y, 131), jr = hash(y, 137);
-    if (jl > 0.52) drawPixelBlob(c, SX0 - 1, y + 3, 4 + jl * 5, 4, '#4a5f36');
-    if (jr > 0.46) drawPixelBlob(c, SX1 + 1, y + 5, 4 + jr * 5, 4, '#4a5f36');
+    // Small, low-contrast scallops. Big pale blobs here scalloped the whole bank visibly.
+    if (jl > 0.52) drawPixelBlob(c, SX0 - 1, y + 4, 2 + jl * 2, 2, '#43573a');
+    if (jr > 0.46) drawPixelBlob(c, SX1 + 1, y + 6, 2 + jr * 2, 2, '#43573a');
     if (jl > 0.8) drawPixelBlob(c, SX0 + 1, y + 2, 3, 3, '#6d5839');
     if (jr > 0.78) drawPixelBlob(c, SX1 - 1, y + 4, 3, 3, '#6d5839');
   }
@@ -1343,20 +1376,60 @@ function drawSuakaGambutStream(c: CanvasRenderingContext2D) {
     R(c, rx, y + 16, 2, 12, '#6f8a45'); R(c, rx - 4, y + 20, 7, 2, '#87a557');
     R(c, rx + 1, y + 22, 5, 2, '#5f7a3c');
   }
-  for (const [lx, ly] of [[2286, 196], [2314, 244], [2292, 470], [2318, 706], [2284, 826]] as [number, number][]) {
-    R(c, lx - 5, ly - 3, 11, 6, '#477842'); R(c, lx - 3, ly - 2, 6, 3, '#6aa158');
-    R(c, lx + 2, ly - 1, 3, 2, '#8ec06c');
+  // Lily pads are pooled against the banks. Placed mid-channel they read as green litter
+  // floating in the middle of the stream.
+  for (const [lx, ly, side] of [[2280, 196, 1], [2320, 250, -1], [2281, 470, 1], [2319, 706, -1], [2282, 826, 1], [2320, 552, -1]] as [number, number, number][]) {
+    R(c, lx - 5, ly - 3, 9, 5, '#477842'); R(c, lx - 3, ly - 2, 5, 3, '#6aa158');
+    R(c, lx + side, ly - 1, 3, 2, '#8ec06c');
+    if (side > 0) R(c, lx + 4, ly, 4, 3, '#3f6b3a');
   }
   drawPitcherPlant(c, SX0 - 8, 352);
   drawPitcherPlant(c, SX1 + 6, 618);
-  // Half-sunken log with moss cushion and a broken branch
-  R(c, SX0 - 6, 604, SX1 - SX0 + 12, 15, '#221a12');
-  R(c, SX0 - 4, 601, SX1 - SX0 + 8, 12, '#4d3a26');
-  R(c, SX0 - 4, 601, SX1 - SX0 + 8, 4, '#75593a');
-  R(c, SX0 - 4, 601, 8, 12, '#8d6c45');
-  R(c, SX0 + 4, 603, 10, 3, '#537a3b'); R(c, SX0 + 18, 604, 8, 2, '#699149');
-  R(c, SX1 - 10, 597, 5, 8, '#5b4128');
-  R(c, SX0 + 6, 613, 12, 2, '#7fb0a8');
+  // Fallen dipterocarp lodged against the east bank and half-awash at its tip. It is drawn on
+  // a diagonal: a trunk lying straight across a 60px channel always reads as a plank laid over
+  // the water, and it also gave the channel a third horizontal bar to climb like a ladder.
+  {
+    const x1 = SX1 + 42, y1 = 646, x0 = SX0 + 6, y0 = 596; // beached root end -> submerged tip
+    const steps = Math.round(Math.hypot(x1 - x0, y1 - y0));
+    for (let i = 0; i <= steps; i++) {
+      const t = i / steps;
+      const x = Math.round(x0 + (x1 - x0) * t), y = Math.round(y0 + (y1 - y0) * t);
+      const r = Math.round(8 - t * 5 + (hash(i, 113) > 0.7 ? 1 : 0));
+      R(c, x, y - r, 2, r * 2, '#3a2b1c');            // shaded flank
+      R(c, x, y - r + 1, 2, r + 1, '#5c4529');        // trunk body
+      R(c, x, y - r + 1, 2, 2, '#96794f');            // lit crown
+      R(c, x, y + r - 2, 2, 2, '#2f2317');            // waterline shadow
+      if (i % 7 === 3) R(c, x, y - 1, 2, 2, '#2b1f14'); // bark knot
+      if (hash(i, 127) > 0.72) R(c, x, y - r - 1, 2, 2, '#537a3b'); // moss on the crown
+      if (hash(i, 131) > 0.55) R(c, x - 1, y + r + 1, 3, 1, '#6fa39b'); // churned foam
+    }
+    // Root fan: separate splayed roots radiating from the beached end. A filled disc here
+    // just read as a brown boulder stuck on the end of a stick.
+    // Short, thick buttress flanges with a dark ground shadow. Long thin roots read as
+    // spider legs; a dipterocarp root plate is a low wall of broad flares.
+    for (let k = 0; k < 4; k++) {
+      const a = -0.75 + k * 0.5;
+      const dx = Math.cos(a), dy = Math.sin(a);
+      const len = 13 - k * 1.5, wide = 5;
+      poly(c, [
+        [x1 - 3, y1 - 1], [x1 + dx * len, y1 + dy * len + 4],
+        [x1 + dx * len + dy * wide, y1 + dy * len - dx * wide + 2], [x1 + dy * wide * 0.6, y1 - dx * wide * 0.6],
+      ], '#3a2b1c');
+      poly(c, [
+        [x1 - 2, y1 - 1], [x1 + dx * (len - 3), y1 + dy * (len - 3) + 3],
+        [x1 + dx * (len - 3) + dy * 3, y1 + dy * (len - 3) - dx * 3 + 1], [x1 + dy * 2, y1 - dx * 2],
+      ], '#4a3522');
+    }
+    // ground shadow pooling under the plate, then moss creeping over it
+    drawPixelBlob(c, x1 + 4, y1 + 8, 16, 5, '#2b3a24');
+    R(c, Math.round(x1 + 1), y1 - 6, 10, 2, '#537a3b');
+    R(c, Math.round(x1 + 6), y1 + 4, 7, 2, '#699149');
+    // snapped branch stub on the crown, shelf fungus growing off the flank
+    const stubX = Math.round(x0 + (x1 - x0) * 0.22), stubY = Math.round(y0 + (y1 - y0) * 0.22);
+    R(c, stubX, stubY - 12, 3, 9, '#4a3522'); R(c, stubX - 1, stubY - 13, 5, 2, '#7d5b38');
+    const funX = Math.round(x0 + (x1 - x0) * 0.44), funY = Math.round(y0 + (y1 - y0) * 0.44);
+    R(c, funX, funY + 3, 6, 3, '#c99a3a'); R(c, funX + 1, funY + 2, 4, 2, '#e8bf68');
+  }
   // mossy boulders breaking the surface
   for (const [bx, by] of [[2278, 516], [2322, 812], [2288, 300]] as [number, number][]) {
     R(c, bx - 7, by - 4, 15, 8, '#1a2c2c');
@@ -1366,49 +1439,80 @@ function drawSuakaGambutStream(c: CanvasRenderingContext2D) {
     R(c, bx - 8, by + 3, 17, 2, '#2f4c48');
   }
 
-  // 4. Two low log check-dams (sekat) that keep the peat channel wet
-  for (const dy of [560, 762]) {
-    R(c, SX0 - 2, dy, SX1 - SX0 + 4, 6, '#463122');
-    R(c, SX0 - 2, dy, SX1 - SX0 + 4, 2, '#8a6740');
-    for (let px = SX0 + 2; px < SX1 - 4; px += 9) {
-      R(c, px, dy - 3, 4, 10, '#5b4128'); R(c, px, dy - 3, 2, 3, '#c49b66');
+  // 4. Two low log check-dams (sekat) that keep the peat channel wet.
+  // Built as stacked logs with visible end grain and a churned foam lip: the old version was
+  // two flat brown bars with a lone cyan chip floating in the middle.
+  // One dam only: two identical dams ~200px apart reset the channel into a repeating
+  // horizontal rhythm, which is what made the stream read as a ladder.
+  for (const [dy, lean] of [[558, 1]] as [number, number][]) {
+    // foam piled against the upstream face and a shadow line on the downstream face
+    for (let px = SX0 + 1; px < SX1 - 1; px += 7) {
+      const t = hash(px, 191);
+      if (t > 0.35) R(c, px, dy - 5, 5, 2, t > 0.7 ? '#8fc7c0' : '#5d8c86');
+      if (t > 0.55) R(c, px + 2, dy + 6, 4, 2, '#dfe9e0');
     }
-    R(c, SX0 + 22, dy + 1, 10, 4, '#7dc2c2');
-    R(c, SX0 + 25, dy + 2, 5, 2, '#d8f5f2');
+    // three stacked logs, each nudged so the dam looks lashed together, not printed
+    for (let row = 0; row < 3; row++) {
+      const y = dy - 3 + row * 4, off = row * 2 + lean;
+      R(c, SX0 - 2 + off, y, SX1 - SX0 + 2 - off, 4, '#3a2a1c');
+      R(c, SX0 - 1 + off, y, SX1 - SX0 + 1 - off, 3, row % 2 ? '#5b4128' : '#6a4c2e');
+      R(c, SX0 - 1 + off, y, SX1 - SX0 + 1 - off, 1, '#c49b66');
+      // cut end grain on both banks
+      R(c, SX0 - 2 + off, y, 3, 3, '#8a6a45'); R(c, SX1 - 1 - off, y, 3, 3, '#8a6a45');
+      // bark knots
+      for (let px = SX0 + 8; px < SX1 - 8; px += 13) if (hash(px, row * 7 + 3) > 0.5) R(c, px, y + 1, 2, 2, '#2f2115');
+    }
+    // a lashing stake through the dam and the rope tied off on the near end
+    R(c, SX0 + 16, dy - 8, 3, 18, '#4a3520'); R(c, SX0 + 16, dy - 8, 1, 18, '#9b7748');
+    R(c, SX1 - 20, dy - 7, 3, 16, '#4a3520'); R(c, SX1 - 20, dy - 7, 1, 16, '#9b7748');
+    R(c, SX0 + 10, dy - 9, 8, 2, '#c9ad7c'); R(c, SX1 - 26, dy - 8, 8, 2, '#c9ad7c');
   }
 
-  // 5. Scooping bay on the west bank: a stilted dip deck with a pail and coiled haul rope
-  // walkway linking the dip deck back onto the ranger trail
-  for (let wx = 2178; wx < 2216; wx += 7) {
-    R(c, wx, 288, 6, 20, wx % 14 === 4 ? '#9e7745' : '#ad8652');
-    R(c, wx, 288, 2, 20, '#cfa974');
-    R(c, wx + 5, 288, 1, 20, '#6b4a2b');
+  // 5. Scooping bay on the west bank: one continuous timber landing that actually reaches
+  // the waterline. The deck used to stop ~14px short of the channel, so Wira scooped bare
+  // grass and the landing read as a raft parked inland.
+  {
+    const DX0 = 2170, DX1 = SX0, DY0 = 284, DY1 = 320;   // walkway onto the bank
+    const BY0 = 276, BY1 = 326, BX0 = 2216, BX1 = SX0 + 6; // main dip deck, seated on the lip
+    // gravel apron so the deck is set into the ground, not dropped on the grass
+    drawPixelBlob(c, (DX0 + DX1) / 2, DY1 - 2, (DX1 - DX0) / 2 + 6, 11, '#8f7d58');
+    drawPixelBlob(c, (BX0 + BX1) / 2, BY1 - 2, (BX1 - BX0) / 2 + 7, 13, '#8f7d58');
+    // walkway planks
+    R(c, DX0, DY0 - 3, DX1 - DX0, DY1 - DY0 + 3, '#4a3a26');
+    for (let wx = DX0; wx < DX1; wx += 7) {
+      R(c, wx, DY0 - 2, 6, DY1 - DY0, wx % 14 === 4 ? '#9e7745' : '#ad8652');
+      R(c, wx, DY0 - 2, 2, DY1 - DY0, '#cfa974');
+      R(c, wx + 5, DY0 - 2, 1, DY1 - DY0, '#6b4a2b');
+    }
+    R(c, DX0, DY0 - 4, DX1 - DX0, 3, '#6e4e30'); R(c, DX0, DY0 - 4, DX1 - DX0, 1, '#d4b27a');
+    R(c, DX0, DY1 - 3, DX1 - DX0, 3, '#6e4e30');
+    for (const px of [DX0 + 2, DX1 - 12]) { R(c, px, DY1 - 3, 5, 10, '#543b24'); R(c, px, DY1 - 3, 5, 2, '#d6b47e'); }
+    // main dip deck, planks running across the channel so it reads as a scaffold, not a plank raft
+    R(c, BX0, BY0, BX1 - BX0, BY1 - BY0, '#4a3a26');
+    for (let px = BX0; px < BX1; px += 7) {
+      R(c, px, BY0 + 2, 6, BY1 - BY0 - 4, px % 14 === 4 ? '#a67f4b' : '#b58d57');
+      R(c, px, BY0 + 2, 2, BY1 - BY0 - 4, '#cfa974');
+      R(c, px + 5, BY0 + 2, 1, BY1 - BY0 - 4, '#573d26');
+    }
+    R(c, BX0, BY0, BX1 - BX0, 3, '#6e4e30'); R(c, BX0, BY0, BX1 - BX0, 1, '#d4b27a');
+    R(c, BX0, BY1 - 3, BX1 - BX0, 3, '#6e4e30');
+    // piles in the water and on the bank lip
+    for (const [px, py] of [[BX0 + 3, BY1], [BX1 - 10, BY1], [BX0 + 3, BY0 - 9], [BX1 - 10, BY0 - 9]] as [number, number][]) {
+      R(c, px, py, 5, 12, '#543b24'); R(c, px, py, 5, 2, '#d6b47e');
+      R(c, px, py + 10, 7, 2, '#3f2d1c');
+    }
+    // stone steps sunk into the bank between walkway and deck
+    for (let st = 0; st < 3; st++) {
+      R(c, 2206 + st * 4, 292 + st * 4, 7, 4, st % 2 ? '#8f826b' : '#7c7059');
+      R(c, 2206 + st * 4, 292 + st * 4, 7, 1, '#b3a68c');
+    }
+    // coiled haul rope, a bucket hook and the parked wooden pail
+    R(c, 2222, 266, 9, 6, '#d2be8e'); R(c, 2224, 267, 5, 4, '#968258');
+    R(c, 2232, 264, 2, 9, '#8f7a4e');
+    R(c, 2236, 272, 10, 10, '#8a6a3f'); R(c, 2236, 271, 10, 2, '#c9a86c');
+    R(c, 2237, 275, 8, 1, '#5c4526'); R(c, 2238, 272, 1, 10, '#b9935c');
+    R(c, 2234, 269, 14, 2, '#6b5334');
   }
-  R(c, 2178, 287, 38, 3, '#6e4e30'); R(c, 2178, 287, 38, 1, '#d4b27a');
-  R(c, 2178, 306, 38, 3, '#6e4e30');
-  for (const px of [2180, 2206]) { R(c, px, 308, 5, 9, '#543b24'); R(c, px, 308, 5, 2, '#d6b47e'); }
-  R(c, 2214, 282, 46, 6, '#4a3a26');
-  for (let px = 2214; px < 2260; px += 7) {
-    R(c, px, 282, 6, 32, px % 14 === 4 ? '#a67f4b' : '#b58d57');
-    R(c, px, 282, 2, 32, '#cfa974');
-    R(c, px + 5, 282, 1, 32, '#573d26');
-  }
-  R(c, 2214, 280, 46, 3, '#6e4e30');
-  R(c, 2214, 280, 46, 1, '#d4b27a');
-  for (const [px, py] of [[2216, 310], [2252, 310]] as [number, number][]) {
-    R(c, px, py, 5, 12, '#543b24'); R(c, px, py, 5, 2, '#d6b47e');
-    R(c, px, py + 10, 7, 2, '#3f2d1c');
-  }
-  for (let st = 0; st < 4; st++) {
-    R(c, 2258 + st * 4, 292 + st * 3, 7, 4, st % 2 ? '#8f826b' : '#7c7059');
-    R(c, 2258 + st * 4, 292 + st * 3, 7, 1, '#b3a68c');
-  }
-  R(c, 2222, 266, 9, 6, '#d2be8e'); R(c, 2224, 267, 5, 4, '#968258');
-  R(c, 2232, 264, 2, 9, '#8f7a4e');
-  // wooden pail parked on the deck
-  R(c, 2236, 272, 10, 10, '#8a6a3f'); R(c, 2236, 271, 10, 2, '#c9a86c');
-  R(c, 2237, 275, 8, 1, '#5c4526'); R(c, 2238, 272, 1, 10, '#b9935c');
-  R(c, 2234, 269, 14, 2, '#6b5334');
 
   // 6. Kayu ulin patrol bridge: deck y=330..376, x=2258..2342, matching the Sekat Bakar crossing style
   const BX0 = 2258, BX1 = 2342, BY0 = 330, BY1 = 376;
@@ -1456,6 +1560,24 @@ function drawSuakaGambutStream(c: CanvasRenderingContext2D) {
   drawPixelBlob(c, 2300, 396, 20, 5, '#2f4f4c');
   R(c, 2276, 404, 14, 2, '#7fb0a8'); R(c, 2312, 410, 12, 2, '#5d8c86');
   R(c, 2288, 420, 8, 2, '#47726c');
+
+  // 8. The channel ends in a shallow tannin seep, not a cut face. Without this the water
+  //    stops on a hard line and a thin dark line trails on into the meadow below it.
+  for (const [cy, span, col] of [
+    [SY1 - 6, 1, '#1b3435'], [SY1 + 2, 0.86, '#254443'], [SY1 + 10, 0.66, '#2f5250'],
+    [SY1 + 18, 0.44, '#3a615c'], [SY1 + 25, 0.24, '#466e66'],
+  ] as [number, number, string][]) {
+    const cx = (SX0 + SX1) / 2;
+    drawPixelBlob(c, cx, cy, (SX1 - SX0) * 0.5 * span, 4, col);
+    R(c, Math.round(cx - (SX1 - SX0) * 0.42 * span), cy + 3, Math.round((SX1 - SX0) * 0.84 * span), 2, col);
+  }
+  // the bank collars close around the seep so the turf never floats over water
+  for (let y = SY1 - 10; y < SY1 + 30; y += 7) {
+    const k = Math.max(0, (y - (SY1 - 10)) / 40);
+    const xl = SX0 + Math.round(k * 9), xr = SX1 - Math.round(k * 9);
+    drawPixelBlob(c, xl - 4, y, 6 - k * 3, 4, '#475d35');
+    drawPixelBlob(c, xr + 4, y, 6 - k * 3, 4, '#475d35');
+  }
 }
 
 function forestBackdrop(c: CanvasRenderingContext2D) {
@@ -1594,21 +1716,20 @@ function forestBackdrop(c: CanvasRenderingContext2D) {
     return out;
   };
   const trailRuns = trailBranches.map(densify);
-  // Flat spans, not stamped blobs: overlapping rounded blobs every few pixels read as a
-  // corduroy plank road. A continuous span with soft edges reads as packed peat instead.
+  // Continuous swept ribbons, not stacked rects: the stacked version stepped by whole
+  // pixels at every sample, so any diagonal run (the whole ranger network) read as a
+  // ladder of planks. A ribbon keeps smooth, wobbling edges the way packed peat reads.
+  // Low-frequency edge noise only: per-sample noise scallops the edge every 8px and reads
+  // as evenly spaced ticks, which is the same ladder artefact in a milder form.
+  const wobble = (i: number) =>
+    Math.sin(i * 0.11) * 1.3 + Math.sin(i * 0.037 + 1.3) * 0.9 + (hash(i >> 2, 53) - 0.5) * 0.7;
   for (const run of trailRuns) {
-    for (let i = 0; i < run.length; i++) {
-      const [tx, ty, tw] = run[i];
-      const hw = Math.max(5, tw * 0.56 + Math.sin(i * 0.17 + tw * 0.6) * 1.2);
-      R(c, Math.round(tx - hw), Math.round(ty - 5), Math.round(hw * 2), 10, '#66523a');
-    }
+    ribbon(c, run, '#66523a', {
+      halfWidth: (i, tw) => Math.max(5, tw * 0.56 + Math.sin(i * 0.17 + tw * 0.6) * 1.2) + wobble(i),
+    });
   }
   for (const run of trailRuns) {
-    for (let i = 0; i < run.length; i++) {
-      const [tx, ty, tw] = run[i];
-      const hw = Math.max(3, tw * 0.38);
-      R(c, Math.round(tx - hw), Math.round(ty - 3), Math.round(hw * 2), 6, '#8a7048');
-    }
+    ribbon(c, run, '#8a7048', { halfWidth: (i, tw) => Math.max(3, tw * 0.38) + wobble(i) * 0.4 });
   }
   // worn centre patches, spaced far apart so they never line up into rungs
   for (const run of trailRuns) {
@@ -1712,6 +1833,9 @@ function forestBackdrop(c: CanvasRenderingContext2D) {
   for (let i = 0; i < 540; i++) {
     const x = 938 + hash(i, 61) * (FW - 976), y = 80 + hash(i, 67) * 886;
     if (x > 1336 && x < 1428 && y > 388 && y < 626) continue;
+    // The Suaka Gambut stream, its scoop deck and the trail crossing are cleared ground:
+    // litter scattered over them reads as debris floating on the water.
+    if (x > 2244 && x < 2360 && y > 116 && y < 906) continue;
     if (onTrail(x, y)) continue;
     const t = hash(i, 71);
     R(c, x, y, 3 + t * 8, 2, t > 0.76 ? '#705c3c' : t > 0.42 ? '#342c1f' : '#4f6537');
@@ -1720,6 +1844,7 @@ function forestBackdrop(c: CanvasRenderingContext2D) {
     const fx = Math.round(942 + hash(i, 83) * (FW - 984));
     const fy = Math.round(92 + hash(i, 89) * 862);
     if (fx > 1332 && fx < 1434 && fy > 382 && fy < 632) continue;
+    if (fx > 2244 && fx < 2360 && fy > 116 && fy < 906) continue; // Suaka stream and deck
     if (onTrail(fx, fy)) continue;
     drawForestFern(c, fx, fy, fx > 1480 && i % 3 === 0 ? 2 : 1);
     if (i % 4 === 0) {
@@ -2252,8 +2377,11 @@ function villageBackground(c: CanvasRenderingContext2D) {
     [512, 245, 108, 72], // Warung Budi apron -> merges straight into Main Road center (y=317)
     [780, 247, 88, 70],  // Posko Siaga apron -> merges straight into Main Road center (y=317)
   ];
+  // Denser samples than the old 20px blobs: three stamped pads with grass showing between
+  // them read as stepping stones, not as the road narrowing into the ranger trail.
   const eastTrailJoin: [number, number, number][] = [
-    [976, 315, 38], [994, 312, 31], [1014, 307, 25], [1034, 302, 21], [1054, 299, 18],
+    [958, 323, 46], [968, 320, 40], [978, 317, 32], [988, 314, 25],
+    [996, 312, 20],
   ];
 
   for (const [ins, col] of roadLayers) {
@@ -2282,11 +2410,12 @@ function villageBackground(c: CanvasRenderingContext2D) {
     }
 
     // 3. Seamless Eastern Ranger Trail Mouth (bridges village road into forest trail with zero seam)
-    for (const [tx, ty, tw] of eastTrailJoin) {
-      const rx = Math.max(0, tw * 0.56 - ins * 0.85);
-      const ry = Math.max(0, 11 - ins * 0.58);
-      if (rx > 2 && ry > 1.5) drawPixelBlob(c, tx, ty, rx, ry, col);
-    }
+    // A swept taper instead of stamped pads, so every layer stays continuous from the road
+    // crown into the packed-peat trail head.
+    if (ins === -3) continue;
+    ribbon(c, eastTrailJoin, col, {
+      halfWidth: (_i, tw) => Math.max(0.6, tw * 0.5 - ins * 0.62),
+    });
 
     // 4. South Lake Road (x=409..478, y=314..506) + True Circular 3-Way T-Junction Fillets!
     // Starts at y=314 (center of Main Road) so every inner roadbed/crown pass overwrites earlier outer passes cleanly!
@@ -2365,14 +2494,19 @@ function villageBackground(c: CanvasRenderingContext2D) {
     R(c, cx, cy, cw, 3, '#cbb68c');
     R(c, cx + 1, cy, cw - 3, 1, '#e3d5b5');
   }
-  for (let py = 470; py <= 498; py += 7) {
-    const pw = 46 + ((py % 14 === 0) ? 2 : -2);
+  // Lake approach steps: shallow risers with a light tread lip, a shadow cast by each tread
+  // and ironwood pegs. The old sleepers were flat dark slats floating on the road with no
+  // riser or shadow, so they read as stray bars rather than a staircase down to the jetty.
+  for (let py = 470, i = 0; py <= 498; py += 7, i++) {
+    const pw = 46 + (i % 2 === 0 ? 2 : -2);
     const px0 = 443 - Math.floor(pw / 2);
-    R(c, px0 - 1, py + 1, pw + 2, 5, '#3b2c1d');
-    R(c, px0, py, pw, 4, '#8a653e');
-    R(c, px0 + 1, py, pw - 2, 1, '#b88d5d');
-    R(c, px0 + 2, py + 1, 2, 2, '#4a3522'); // ironwood peg left
-    R(c, px0 + pw - 4, py + 1, 2, 2, '#4a3522'); // ironwood peg right
+    R(c, px0 - 2, py + 4, pw + 4, 4, '#4b3a26aa');       // shadow under the tread
+    R(c, px0 - 1, py + 1, pw + 2, 5, '#5c4529');         // riser
+    R(c, px0, py, pw, 4, '#8a653e');                     // tread
+    R(c, px0 + 1, py, pw - 2, 1, '#c39a68');             // sunlit tread lip
+    R(c, px0 + 1, py + 3, pw - 2, 1, '#6b4a2b');         // tread edge
+    R(c, px0 + 2, py + 1, 2, 2, '#3b2c1d');              // ironwood peg left
+    R(c, px0 + pw - 4, py + 1, 2, 2, '#3b2c1d');         // ironwood peg right
   }
 
   // F) Fine Gravel, Pebbles, Roadside Stepping Stones & Overhanging Grass/Clover Tufts
