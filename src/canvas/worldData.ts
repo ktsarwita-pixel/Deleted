@@ -2,7 +2,8 @@ import type { CollectibleItem, DialogueMessage, FireHotspot, SceneType } from '.
 import type { Interaction, Point } from '../game/model';
 
 export const HOUSE_SIZE = { width: 880, height: 620 };
-export const VILLAGE_SIZE = { width: 1960, height: 1020 };
+/** Village + peat forest + the eastern Suaka Gambut sanctuary (widened 1960 -> 2680). */
+export const VILLAGE_SIZE = { width: 2680, height: 1020 };
 
 export const INITIAL_COLLECTIBLES: CollectibleItem[] = [
   { id: 'savings', scene: 'house', x: 660, y: 356, name: 'Tabungan di meja', rupiahValue: 12000, collected: false, description: 'Tabungan Wira', iconType: 'celengan' },
@@ -30,6 +31,7 @@ export const VILLAGE_INTERACTIONS: Interaction[] = [
   { id: 'shop', kind: 'shop', x: 565, y: 230, stand: { x: 565, y: 281 }, radius: 93, label: 'Buka Warung Budi' },
   { id: 'lake', kind: 'lake', x: 442, y: 598, stand: { x: 442, y: 610 }, radius: 96, label: 'Timba air danau' },
   { id: 'canal', kind: 'lake', x: 1382, y: 500, stand: { x: 1382, y: 500 }, radius: 84, label: 'Timba air kanal sekat bakar' },
+  { id: 'stream', kind: 'lake', x: 2250, y: 300, stand: { x: 2246, y: 300 }, radius: 88, label: 'Timba air sungai gambut' },
   { id: 'chief', kind: 'chief', x: 825, y: 269, stand: { x: 825, y: 312 }, radius: 68, label: 'Bicara dengan Pak RT' },
 ];
 
@@ -63,6 +65,12 @@ const VILLAGE_OBSTACLES = [
   { x: 268, y: 486, w: 60, h: 15 }, // northern lakeside kayu ulin bench
   { x: 252, y: 798, w: 60, h: 16 }, // southern lakeside kayu ulin bench
   { x: 704, y: 618, w: 76, h: 36 }, // saung tepi danau lakeside pavilion
+  // --- Suaka Gambut sanctuary (eastern map expansion) ---
+  { x: 2086, y: 742, w: 150, h: 30 }, // fallen dipterocarp giant, straddling the sanctuary trail
+  { x: 2440, y: 620, w: 86, h: 58 }, // ranger supply crates & rain barrel
+  { x: 2532, y: 306, w: 58, h: 30 }, // granite outcrop at the eastern rim
+  { x: 2158, y: 512, w: 34, h: 26 }, // carved patrol marker stones (solid)
+  { x: 2594, y: 726, w: 52, h: 28 }, // mossy boulder on the far bank of the trail
 ];
 
 export function canStand(scene: SceneType, x: number, y: number): boolean {
@@ -70,10 +78,12 @@ export function canStand(scene: SceneType, x: number, y: number): boolean {
     if (x < 129 || x > 751 || y < 194 || y > 523) return false;
     return !HOUSE_OBSTACLES.some(r => x > r.x - 9 && x < r.x + r.w + 9 && y > r.y - 5 && y < r.y + r.h + 7);
   }
-  if (x < 34 || x > 1922 || y < 68 || y > 982) return false;
+  if (x < 34 || x > VILLAGE_SIZE.width - 38 || y < 68 || y > 982) return false;
   // Danau Rantau open water (pier walkable)
   if (x > 174 && x < 684 && y > 532 && y < 766 && !(x > 418 && x < 467 && y < 625)) return false;
   // Forest Sekat Bakar peat canal (ironwood footbridge at y=476..524 walkable!)
   if (x > 1344 && x < 1420 && y > 388 && y < 626 && !(y >= 476 && y <= 524)) return false;
+  // Suaka Gambut stream (patrol footbridge at y=326..380 walkable!)
+  if (x > 2266 && x < 2334 && y > 124 && y < 896 && !(y >= 324 && y <= 382)) return false;
   return !VILLAGE_OBSTACLES.some(r => x > r.x - 8 && x < r.x + r.w + 8 && y > r.y && y < r.y + r.h + 10);
 }
