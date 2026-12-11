@@ -13,6 +13,8 @@ const POIS = {
   'camp crates': [2444, 700],
   'far east bank': [2500, 400],
   'south branch mid': [2118, 642],
+  'meadow path south link': [896, 832],
+  'hollow loop east': [1906, 702],
 };
 const start = { x: 900, y: 316 };
 let failures = 0;

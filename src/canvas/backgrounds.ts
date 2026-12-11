@@ -1670,7 +1670,7 @@ function forestBackdrop(c: CanvasRenderingContext2D) {
     [
       [1054, 326, 18], [1062, 358, 17], [1068, 392, 16], [1072, 430, 16], [1078, 470, 16],
       [1082, 514, 16], [1076, 560, 16], [1062, 608, 16], [1044, 656, 16], [1024, 704, 16],
-      [996, 752, 17], [962, 794, 18], [924, 824, 18],
+      [996, 752, 17], [962, 794, 18], [932, 818, 18], [908, 830, 17], [896, 832, 16],
     ],
     // East of Canal Bridge -> Northeast Dipterocarp Trail
     [
@@ -1683,6 +1683,11 @@ function forestBackdrop(c: CanvasRenderingContext2D) {
       [1454, 504, 19], [1474, 534, 18], [1490, 568, 17], [1502, 606, 17], [1508, 646, 17],
       [1524, 682, 17], [1556, 702, 16], [1594, 700, 16], [1634, 684, 16], [1674, 664, 16],
       [1712, 648, 16],
+      // keeps going instead of stopping in open peat: swings south of the eastern fire bed
+      // and rejoins the southern lookout branch, closing the sanctuary loop
+      [1748, 668, 16], [1786, 690, 16], [1826, 702, 16], [1866, 706, 16], [1906, 702, 16],
+      [1946, 692, 16], [1982, 676, 16], [2016, 660, 16], [2052, 650, 15], [2086, 644, 15],
+      [2118, 642, 15],
     ],
     // Northeast Trail -> Suaka Gambut sanctuary long trail (over the stream footbridge)
     [
@@ -1749,7 +1754,7 @@ function forestBackdrop(c: CanvasRenderingContext2D) {
     }
   }
   // soft junctions: a round worn patch where two runs meet, so forks never seam
-  for (const [fx, fy] of [[1054, 326], [1734, 295], [2384, 341], [2030, 356]] as [number, number][]) {
+  for (const [fx, fy] of [[1054, 326], [1734, 295], [2384, 341], [2030, 356], [896, 832], [2118, 642]] as [number, number][]) {
     drawPixelBlob(c, fx, fy, 17, 9, '#66523a');
     drawPixelBlob(c, fx, fy - 1, 12, 6, '#8a7048');
     drawPixelBlob(c, fx, fy - 1, 6, 3, '#ae9166');
