@@ -71,9 +71,9 @@ const VILLAGE_SIGNS: SignDef[] = [
   { id: 'lake', x: 522, y: 500, depth: 500, style: { label: 'DANAU', sub: 'ISI AIR', kind: 'post', posts: 2, icon: 'drop', dirArrow: 'down', w: 68, h: 29, paint: '#274f57', ink: '#effcf5', scale: 1.38 } },
   { id: 'forest', x: 884, y: 410, depth: 410, style: { label: 'HUTAN', sub: 'AWAS API', kind: 'post', posts: 1, icon: 'flame', dirArrow: 'right', warn: true, w: 78, h: 29, paint: '#523822', ink: '#fff2c7', scale: 1.42 } },
   { id: 'canal', x: 1252, y: 452, depth: 452, style: { label: 'KANAL', sub: 'ISI AIR', kind: 'post', posts: 1, icon: 'drop', dirArrow: 'right', w: 78, h: 29, paint: '#274f57', ink: '#effcf5', scale: 1.36 } },
-  { id: 'suaka', x: 1968, y: 300, depth: 306, style: { label: 'SUAKA GAMBUT', kind: 'board', icon: 'shield', w: 96, h: 19, paint: '#3a5130', ink: '#f2f7d8', scale: 1.3 } },
-  { id: 'stream', x: 2234, y: 268, depth: 268, style: { label: 'SUNGAI', sub: 'ISI AIR', kind: 'post', posts: 1, icon: 'drop', dirArrow: 'right', w: 68, h: 29, paint: '#27515a', ink: '#eefcf5', scale: 1.34 } },
-  { id: 'menara', x: 2088, y: 486, depth: 492, style: { label: 'JALUR RIMBA', kind: 'post', posts: 1, icon: 'flame', dirArrow: 'down', warn: true, w: 84, h: 26, paint: '#4c3520', ink: '#ffedbe', scale: 1.3 } },
+  { id: 'suaka', x: 1966, y: 298, depth: 306, style: { label: 'SUAKA', sub: 'GAMBUT', kind: 'post', posts: 1, icon: 'shield', dirArrow: 'right', w: 70, h: 29, paint: '#3a5130', ink: '#f2f7d8', scale: 1.45 } },
+  { id: 'stream', x: 2230, y: 262, depth: 268, style: { label: 'SUNGAI', sub: 'ISI AIR', kind: 'post', posts: 1, icon: 'drop', dirArrow: 'down', w: 72, h: 29, paint: '#27515a', ink: '#eefcf5', scale: 1.45 } },
+  { id: 'menara', x: 2086, y: 484, depth: 492, style: { label: 'JALUR RIMBA', sub: 'AWAS API', kind: 'post', posts: 1, icon: 'flame', dirArrow: 'right', warn: true, w: 88, h: 29, paint: '#4c3520', ink: '#ffedbe', scale: 1.4 } },
 ];
 const HOUSE_SIGNS: SignDef[] = [
   { id: 'exit', x: 351, y: 511, depth: 534, style: { label: 'KELUAR', kind: 'board', icon: 'exit', w: 56, h: 19, paint: '#634729', ink: '#fff2c9', scale: 1.32 } },

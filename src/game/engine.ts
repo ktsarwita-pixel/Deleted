@@ -263,7 +263,7 @@ export class GameEngine {
       ? [{ id: 'exit', x: 351, y: 511 }, { id: 'radio', x: 640, y: 250 }]
       : [{ id: 'home', x: 210, y: 144 }, { id: 'shop', x: 565, y: 111 },
         { id: 'shop', x: 491, y: 174 }, { id: 'chief', x: 825, y: 171 },
-        { id: 'lake', x: 522, y: 454 }, { id: 'canal', x: 1252, y: 452 }, { id: 'stream', x: 2234, y: 268 }, { id: 'menara', x: 2088, y: 486 },
+        { id: 'lake', x: 522, y: 454 }, { id: 'canal', x: 1252, y: 452 }, { id: 'stream', x: 2230, y: 262 }, { id: 'menara', x: 2086, y: 484 },
         { id: 'fire', x: 884, y: 362 }];
     const signRadius = touch ? 58 : 42;
     const sign = !clicked ? signAnchors.find(s => Math.hypot(s.x - point.x, s.y - point.y) < signRadius) : null;

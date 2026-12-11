@@ -1258,10 +1258,13 @@ function drawSanctuaryLandmarks(c: CanvasRenderingContext2D) {
     R(c, px + 1, py - 25, 4, 9, '#f2e6c4');
     R(c, px + 2, py - 22, 2, 1, '#5c4526');
     R(c, px + 2, py - 19, 2, 1, '#5c4526');
-    // trodden glade around the post so the trail visibly ends somewhere
-    drawPixelBlob(c, px - 4, py + 2, 30, 13, '#66523a');
-    drawPixelBlob(c, px - 4, py + 1, 22, 9, '#8a7048');
-    drawPixelBlob(c, px - 2, py + 1, 12, 5, '#a4885a');
+    // trodden ground around the post: flat, stepped-off spans so the trail ends in a
+    // worn clearing rather than a pale disc stamped onto the grass
+    R(c, px - 26, py - 4, 52, 12, '#66523a');
+    R(c, px - 22, py - 2, 44, 8, '#8a7048');
+    R(c, px - 14, py, 28, 3, '#9c8153');
+    R(c, px - 30, py - 1, 6, 7, '#66523a');
+    R(c, px + 24, py - 2, 6, 7, '#66523a');
     for (const [gx, gy] of [[px - 22, py + 8], [px + 14, py + 10], [px + 6, py + 12]] as [number, number][]) {
       R(c, gx, gy, 4, 2, '#5e6156'); R(c, gx + 1, gy - 1, 2, 1, '#7c8073');
     }
@@ -1589,12 +1592,13 @@ function forestBackdrop(c: CanvasRenderingContext2D) {
       R(c, Math.round(tx - hw), Math.round(ty - 4), Math.round(hw * 2), 9, '#8a7048');
     }
   }
-  // worn centre patches, spaced far apart so they never line up into rungs
+  // worn centre: sparse, low-contrast scuffs. Nothing that repeats on a beat,
+  // or the track reads as a dashed centre line.
   for (const run of trailRuns) {
-    for (let i = 3; i < run.length; i += 8) {
+    for (let i = 4; i < run.length; i += 13) {
       const [tx, ty] = run[i];
-      const w = 4 + Math.round(hash(i, 61) * 5);
-      R(c, Math.round(tx - w), Math.round(ty - 1 + (i % 3)), w * 2, 3, '#ae9166');
+      const w = 4 + Math.round(hash(i, 61) * 6);
+      R(c, Math.round(tx - w), Math.round(ty - 2 + (i % 4)), w * 2, 2, hash(i, 63) > 0.5 ? '#9c8153' : '#a4885a');
     }
   }
   // grit, pebbles and root tips scattered along the edges
@@ -1606,11 +1610,18 @@ function forestBackdrop(c: CanvasRenderingContext2D) {
       if (t < 0.2) R(c, Math.round(tx - tw * 0.45), Math.round(ty - 3), 1, 2, '#b29663');
     }
   }
-  // soft junctions: a round worn patch where two runs meet, so forks never seam
+  // forks: a fan of flat spans along the branches. A stamped blob reads as a
+  // pale disc sitting on the track, so every span here is wide and shallow and
+  // the taper is done with stepped ends instead of a curve.
   for (const [fx, fy] of [[1054, 326], [1734, 295], [2384, 341], [2030, 356]] as [number, number][]) {
-    drawPixelBlob(c, fx, fy, 25, 14, '#66523a');
-    drawPixelBlob(c, fx, fy - 1, 18, 9, '#8a7048');
-    drawPixelBlob(c, fx, fy - 1, 10, 5, '#ae9166');
+    const w = (d: number) => Math.round(hash(fx + d, fy) * 3);
+    R(c, fx - 26, fy - 7 + w(1), 52, 15, '#66523a');
+    R(c, fx - 22, fy - 4, 44, 9, '#8a7048');
+    R(c, fx - 16, fy - 2 + w(2), 32, 4, '#9c8153');
+    R(c, fx - 31, fy - 4, 6, 9, '#66523a');
+    R(c, fx + 25, fy - 4 + w(3), 6, 9, '#66523a');
+    R(c, fx - 9, fy + 5, 5, 2, '#b29663');
+    R(c, fx + 7, fy - 8, 4, 2, '#463824');
   }
   // trails are swept: keep leaf litter, ferns and kindling off the track
   const trailCells = new Set<number>();
