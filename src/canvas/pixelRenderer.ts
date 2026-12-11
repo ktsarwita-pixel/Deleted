@@ -37,8 +37,8 @@ const VILLAGE_TREES: [number, number, number][] = [
   [2352, 152, 1.26], [2612, 112, 1.34], [2578, 208, 1.22], [2640, 300, 1.3],
   [1998, 452, 1.2], [2088, 566, 1.24], [2192, 632, 1.18], [2412, 556, 1.2],
   [2432, 542, 1.26], [2470, 486, 1.22], [2642, 528, 1.34],
-  [2012, 700, 1.28], [2104, 884, 1.3], [2200, 900, 1.2], [2352, 848, 1.28],
-  [2464, 892, 1.34], [2576, 828, 1.26], [2650, 912, 1.3], [2392, 676, 1.14],
+  [2012, 700, 1.28], [2104, 884, 1.3], [2200, 900, 1.2], [2298, 918, 1.28],
+  [2464, 892, 1.34], [2576, 828, 1.26], [2650, 912, 1.3], [2286, 636, 1.1],
 ];
 const LAKE = { x0: 210, x1: 640, y0: 556, y1: 728 };
 const clamp01 = (v: number) => Math.max(0, Math.min(1, v));
@@ -220,7 +220,7 @@ function getForestProps() {
     if (x > 2244 && x < 2360 && y > 116 && y < 906) continue; // keep the Suaka stream, deck and bay clear
     if (x > 2216 && x < 2384 && y > 292 && y < 392) continue; // keep the trail crossing clear
     if (Math.hypot(x - 2484, y - 198) < 52) continue; // fire tower apron
-    if (Math.hypot(x - 2238, y - 742) < 38) continue; // river lookout deck
+    if (Math.hypot(x - 2260, y - 742) < 40) continue; // river lookout deck
     if (Math.hypot(x - 2572, y - 398) < 40) continue; // sanctuary boundary post
     forestProps.push({ x: snap(x), y: snap(y), kind: kinds[i % kinds.length], scale: 0.85 + hash(i, 11) * 0.58 });
   }

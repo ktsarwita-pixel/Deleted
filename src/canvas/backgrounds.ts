@@ -1226,7 +1226,7 @@ function drawSanctuaryLandmarks(c: CanvasRenderingContext2D) {
 
   // 2. Small river lookout at the southern branch terminus, facing the stream
   {
-    const dx = 2238, dy = 742;
+    const dx = 2260, dy = 742;
     R(c, dx - 22, dy + 2, 44, 6, '#141a1488');
     R(c, dx - 20, dy - 12, 40, 14, '#6e5230');
     for (let px = dx - 19; px < dx + 20; px += 6) {
@@ -1301,6 +1301,21 @@ function drawSuakaGambutStream(c: CanvasRenderingContext2D) {
   R(c, SX0 + 6, SY0 + 4, SX1 - SX0 - 12, SY1 - SY0 - 8, '#1b3435');
   R(c, SX0 + 15, SY0 + 12, SX1 - SX0 - 30, SY1 - SY0 - 24, '#162c2e');
 
+  // 2a. Gravel and cobble lip on both banks, broken at the crossing
+  for (let y = SY0 + 6; y < SY1 - 6; y += 6) {
+    if (y > 322 && y < 384) continue; // bridge deck sits here
+    const t = hash(y, 241);
+    if (t < 0.34) continue;
+    const gw = 3 + Math.round(t * 4);
+    R(c, SX0 - gw, y, gw, 3, t > 0.7 ? '#6b7568' : '#56604f');
+    R(c, SX0 - gw, y, gw - 1, 1, '#8b9789');
+    const u = hash(y, 251);
+    if (u > 0.42) {
+      const gw2 = 3 + Math.round(u * 4);
+      R(c, SX1, y + 2, gw2, 3, u > 0.75 ? '#6b7568' : '#56604f');
+      R(c, SX1, y + 2, gw2 - 1, 1, '#8b9789');
+    }
+  }
   // 2b. Bank shadow, so the channel sits *in* the ground instead of on it
   for (let y = SY0; y < SY1; y += 7) {
     const jl = hash(y, 111) * 4, jr = hash(y, 113) * 4;
@@ -1369,38 +1384,72 @@ function drawSuakaGambutStream(c: CanvasRenderingContext2D) {
     R(c, bx - 8, by + 3, 17, 2, '#2f4c48');
   }
 
-  // 4. Two low log check-dams (sekat) that keep the peat channel wet
+  // 4. Two low log check-dams (sekat) holding the peat channel wet. Half-sunk logs with
+  // a foam collar, never a fence standing over the water.
   for (const dy of [560, 762]) {
-    R(c, SX0 - 2, dy, SX1 - SX0 + 4, 6, '#463122');
-    R(c, SX0 - 2, dy, SX1 - SX0 + 4, 2, '#8a6740');
-    for (let px = SX0 + 2; px < SX1 - 4; px += 9) {
-      R(c, px, dy - 3, 4, 10, '#5b4128'); R(c, px, dy - 3, 2, 3, '#c49b66');
+    // still water pooled upstream, then the drop below the dam
+    R(c, SX0 + 2, dy - 10, SX1 - SX0 - 4, 11, '#1b3435');
+    R(c, SX0 + 2, dy + 5, SX1 - SX0 - 4, 9, '#12282b');
+    // the log itself sits low in the water, sunk at one end
+    for (let px = SX0 - 1; px < SX1 + 1; px += 1) {
+      const sink = px < SX0 + 26 ? 1 : 0;
+      R(c, px, dy - 1 + sink, 1, 5 - sink, '#4a3524');
+      R(c, px, dy - 1 + sink, 1, 1, '#7d5c38');
     }
-    R(c, SX0 + 22, dy + 1, 10, 4, '#7dc2c2');
-    R(c, SX0 + 25, dy + 2, 5, 2, '#d8f5f2');
+    R(c, SX0 + 4, dy + 1, 26, 1, '#2e2118');
+    // moss bearding the top of the log
+    for (let px = SX0 + 3; px < SX1 - 3; px += 11) {
+      if (hash(px, 271) > 0.45) R(c, px, dy - 2, 5, 2, '#4f6f3b');
+    }
+    // foam collar on the lip and a narrow spill below
+    for (let px = SX0 + 2; px < SX1 - 2; px += 5) {
+      if (hash(px, 277) > 0.4) R(c, px, dy + 4, 3, 1, '#8fc6bd');
+    }
+    R(c, SX0 + 24, dy + 5, 9, 3, '#7dc2c2');
+    R(c, SX0 + 26, dy + 6, 5, 1, '#d8f5f2');
+    // notch stones wedging the log against the banks
+    for (const px of [SX0 - 3, SX1 - 1]) {
+      R(c, px, dy - 2, 6, 6, '#4a544a');
+      R(c, px, dy - 2, 6, 2, '#6f8073');
+    }
   }
 
-  // 5. Scooping bay on the west bank: a low timber dip pad, pail and coiled haul rope.
-  // One shallow pad only - no plank walls standing up in the grass.
-  R(c, 2212, 296, 52, 5, '#1f1a1288');
-  R(c, 2212, 282, 52, 16, '#8f7448');
-  R(c, 2212, 282, 52, 3, '#a4885a');
-  R(c, 2212, 294, 52, 4, '#5b4128');
-  for (let px = 2216; px < 2262; px += 7) R(c, px, 285, 1, 8, '#6b4a2b');
-  for (const [px, py] of [[2216, 310], [2252, 310]] as [number, number][]) {
-    R(c, px, py, 5, 12, '#543b24'); R(c, px, py, 5, 2, '#d6b47e');
-    R(c, px, py + 10, 7, 2, '#3f2d1c');
+  // 5. Scooping bay: a low timber deck on the west bank, clear of the bridge and tied
+  // to the trail by a packed-earth ramp with two step stones. Nothing floats in grass.
+  R(c, 2196, 326, 54, 5, '#1f1a1288');
+  R(c, 2200, 306, 44, 20, '#8f7448');
+  R(c, 2200, 306, 44, 3, '#a4885a');
+  R(c, 2200, 307, 44, 1, '#bda173');
+  R(c, 2200, 322, 44, 4, '#5b4128');
+  for (let px = 2204; px < 2242; px += 7) R(c, px, 310, 1, 11, '#6b4a2b');
+  // short stilts under the front lip
+  for (const px of [2204, 2234]) {
+    R(c, px, 326, 5, 10, '#543b24');
+    R(c, px, 326, 5, 2, '#d6b47e');
+    R(c, px - 1, 334, 7, 2, '#3f2d1c');
   }
-  for (let st = 0; st < 4; st++) {
-    R(c, 2258 + st * 4, 292 + st * 3, 7, 4, st % 2 ? '#8f826b' : '#7c7059');
-    R(c, 2258 + st * 4, 292 + st * 3, 7, 1, '#b3a68c');
+  // packed earth ramp down onto the trail, two step stones set into it
+  R(c, 2216, 324, 30, 24, '#6b5433');
+  R(c, 2218, 326, 26, 21, '#8f7448');
+  R(c, 2220, 328, 22, 9, '#a4885a');
+  R(c, 2222, 338, 18, 7, '#8f7448');
+  R(c, 2224, 340, 14, 4, '#a4885a');
+  R(c, 2222, 330, 12, 4, '#7c7059');
+  R(c, 2223, 330, 10, 1, '#a49a83');
+  R(c, 2234, 334, 11, 4, '#6d6353');
+  R(c, 2235, 334, 9, 1, '#9a9080');
+  // rope coil and a leaning dip pole
+  for (let k = 0; k < 3; k++) {
+    R(c, 2208 + k, 294 + k, 12 - k * 2, 3, k % 2 ? '#8f7a4e' : '#b39a68');
   }
-  R(c, 2222, 266, 9, 6, '#d2be8e'); R(c, 2224, 267, 5, 4, '#968258');
-  R(c, 2232, 264, 2, 9, '#8f7a4e');
-  // wooden pail parked on the deck
-  R(c, 2236, 272, 10, 10, '#8a6a3f'); R(c, 2236, 271, 10, 2, '#c9a86c');
-  R(c, 2237, 275, 8, 1, '#5c4526'); R(c, 2238, 272, 1, 10, '#b9935c');
-  R(c, 2234, 269, 14, 2, '#6b5334');
+  R(c, 2240, 288, 2, 20, '#7d5b38');
+  R(c, 2238, 286, 6, 3, '#a8854f');
+  // wooden pail standing on the deck
+  R(c, 2220, 296, 11, 11, '#8a6a3f');
+  R(c, 2220, 295, 11, 2, '#c9a86c');
+  R(c, 2221, 300, 9, 1, '#5c4526');
+  R(c, 2222, 296, 1, 11, '#b9935c');
+  R(c, 2218, 293, 15, 2, '#6b5334');
 
   // 6. Kayu ulin patrol bridge: the worn trail carries straight on over the channel,
   // kerbed by two dark timber rails, with piles standing in the water.
@@ -1538,6 +1587,41 @@ function drawSuakaUndergrowth(c: CanvasRenderingContext2D, onTrail: (x: number, 
 /** Ranger camp: lean-to under a tarp, bedroll, fire ring with a kettle, log seat and lantern. */
 function drawRangerCamp(c: CanvasRenderingContext2D) {
   const bx = 2352, by = 712;
+  // wide trodden apron: the camp owns a clearing instead of sitting in open grass
+  const apron = (rad: number, sy: number, col: string) => {
+    const pts: [number, number][] = [];
+    for (let i = 0; i < 16; i++) {
+      const a2 = (i / 16) * Math.PI * 2;
+      const rr = 0.84 + hash(i, 313) * 0.28;
+      pts.push([Math.round(bx + 32 + Math.cos(a2) * rad * rr), Math.round(by + 2 + Math.sin(a2) * rad * sy * rr)]);
+    }
+    poly(c, pts, col);
+  };
+  apron(84, 0.5, '#4c3d27');
+  apron(70, 0.46, '#57452b');
+  apron(54, 0.4, '#5f4c2f');
+  // grass creeps back over the edge; scuffs and a bare worn tongue keep it from
+  // reading as a flat mud slab
+  for (let i = 0; i < 15; i++) {
+    const a2 = (i / 15) * Math.PI * 2 + 0.2;
+    const rx2 = 74 + hash(i, 401) * 14;
+    const gx = Math.round(bx + 32 + Math.cos(a2) * rx2);
+    const gy = Math.round(by + 2 + Math.sin(a2) * rx2 * 0.5);
+    R(c, gx, gy, 7 + Math.round(hash(i, 409) * 6), 3, '#43542f');
+    R(c, gx + 2, gy - 1, 5, 2, '#516338');
+    if (hash(i, 419) > 0.55) R(c, gx + 3, gy - 3, 2, 3, '#5d7040');
+  }
+  for (let i = 0; i < 22; i++) {
+    const a2 = hash(i, 431) * Math.PI * 2;
+    const rr2 = (0.3 + hash(i, 433) * 0.62);
+    const px2 = Math.round(bx + 32 + Math.cos(a2) * 78 * rr2);
+    const py2 = Math.round(by + 2 + Math.sin(a2) * 38 * rr2);
+    R(c, px2, py2, 3 + Math.round(hash(i, 439) * 4), 2, hash(i, 443) > 0.5 ? '#6d5836' : '#453723');
+  }
+  // worn tongue running off the south edge toward the patrol trail
+  R(c, bx + 26, by + 20, 34, 7, '#5b4930');
+  R(c, bx + 30, by + 26, 26, 9, '#54432a');
+  R(c, bx + 34, by + 32, 18, 6, '#4a3b26');
   // trodden clearing, stepped so it reads as packed earth rather than a disc
   R(c, bx - 10, by - 3, 96, 11, '#54452c');
   R(c, bx - 6, by - 8, 88, 15, '#64502f');
@@ -1601,6 +1685,24 @@ function drawRangerCamp(c: CanvasRenderingContext2D) {
   // boots parked by the bedroll
   R(c, bx + 46, by - 12, 6, 5, '#3a2b1c'); R(c, bx + 54, by - 11, 6, 5, '#3a2b1c');
   R(c, bx + 46, by - 7, 8, 1, '#241a12'); R(c, bx + 54, by - 6, 8, 1, '#241a12');
+  // post board on two stakes: the thing that says somebody works here
+  R(c, bx + 106, by - 24, 3, 24, '#54402a');
+  R(c, bx + 132, by - 24, 3, 24, '#54402a');
+  R(c, bx + 102, by - 36, 37, 14, '#6b4f31');
+  R(c, bx + 102, by - 36, 37, 2, '#96794f');
+  R(c, bx + 102, by - 23, 37, 2, '#4a3623');
+  R(c, bx + 105, by - 32, 30, 2, '#ece7d9');
+  R(c, bx + 105, by - 27, 19, 2, '#c9c2af');
+  // merah-putih pennant on a tall pole: reads at a glance even at gameplay zoom
+  R(c, bx + 94, by - 64, 3, 64, '#7d6a4e');
+  R(c, bx + 94, by - 64, 1, 64, '#a08a68');
+  R(c, bx + 90, by - 64, 11, 3, '#b09a78');
+  for (let i = 0; i < 12; i++) {
+    const wv = Math.round(Math.sin(i * 0.9) * 2);
+    R(c, bx + 97, by - 62 + i, 17 - Math.abs(wv), 1, i < 6 ? '#c93a2e' : '#e9e5da');
+    if (i === 5) R(c, bx + 97, by - 57 + i, 17, 1, '#8f8b80');
+    if (wv > 0) R(c, bx + 97 + 16, by - 62 + i, wv, 1, i < 6 ? '#c93a2e' : '#e9e5da');
+  }
 }
 
 function forestBackdrop(c: CanvasRenderingContext2D) {
@@ -1719,10 +1821,17 @@ function forestBackdrop(c: CanvasRenderingContext2D) {
       [2384, 340, 16], [2404, 308, 15], [2424, 276, 15], [2444, 246, 14], [2464, 216, 14],
       [2484, 198, 13],
     ],
+    // Far-east link: the hollow trail used to curl back on itself and stop dead in the
+    // open peat. It now climbs north and joins the dipterocarp trail, so the loop closes
+    // instead of leading to nothing.
+    [
+      [1712, 648, 16], [1718, 604, 16], [1712, 556, 15], [1702, 506, 15], [1698, 456, 15],
+      [1702, 406, 15], [1710, 356, 16], [1716, 320, 16], [1724, 294, 16],
+    ],
     // Southern branch: down past the fallen dipterocarp to the river lookout
     [
       [2030, 356, 17], [2046, 404, 16], [2062, 460, 16], [2080, 520, 16], [2098, 580, 15],
-      [2118, 642, 15], [2148, 690, 15], [2196, 722, 14], [2246, 740, 14],
+      [2118, 642, 15], [2148, 690, 15], [2196, 722, 15], [2232, 736, 16], [2260, 742, 16],
     ],
   ];
   const densify = (br: [number, number, number][]) => {
