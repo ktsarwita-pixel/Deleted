@@ -34,9 +34,9 @@ const VILLAGE_TREES: [number, number, number][] = [
   [1594, 846, 1.26], [1738, 858, 1.32], [1872, 892, 1.36],
   // Suaka Gambut sanctuary: a walkable clearing threaded by the long trail (x 1960-2680)
   [1994, 232, 1.24], [2080, 128, 1.3], [2116, 214, 1.16], [2244, 138, 1.3],
-  [2424, 148, 1.26], [2472, 112, 1.34], [2578, 208, 1.22], [2640, 300, 1.3],
+  [2352, 152, 1.26], [2612, 112, 1.34], [2578, 208, 1.22], [2640, 300, 1.3],
   [1998, 452, 1.2], [2088, 566, 1.24], [2192, 632, 1.18], [2412, 556, 1.2],
-  [2432, 542, 1.26], [2540, 470, 1.22], [2642, 528, 1.34],
+  [2432, 542, 1.26], [2470, 486, 1.22], [2642, 528, 1.34],
   [2012, 700, 1.28], [2104, 884, 1.3], [2200, 900, 1.2], [2352, 848, 1.28],
   [2464, 892, 1.34], [2576, 828, 1.26], [2650, 912, 1.3], [2392, 676, 1.14],
 ];
@@ -73,7 +73,7 @@ const VILLAGE_SIGNS: SignDef[] = [
   { id: 'canal', x: 1252, y: 452, depth: 452, style: { label: 'KANAL', sub: 'ISI AIR', kind: 'post', posts: 1, icon: 'drop', dirArrow: 'right', w: 78, h: 29, paint: '#274f57', ink: '#effcf5', scale: 1.36 } },
   { id: 'suaka', x: 1968, y: 300, depth: 306, style: { label: 'SUAKA GAMBUT', kind: 'board', icon: 'shield', w: 96, h: 19, paint: '#3a5130', ink: '#f2f7d8', scale: 1.3 } },
   { id: 'stream', x: 2234, y: 268, depth: 268, style: { label: 'SUNGAI', sub: 'ISI AIR', kind: 'post', posts: 1, icon: 'drop', dirArrow: 'right', w: 68, h: 29, paint: '#27515a', ink: '#eefcf5', scale: 1.34 } },
-  { id: 'menara', x: 2446, y: 646, depth: 646, style: { label: 'JALUR RIMBA', kind: 'post', posts: 1, icon: 'flame', dirArrow: 'right', warn: true, w: 84, h: 26, paint: '#4c3520', ink: '#ffedbe', scale: 1.3 } },
+  { id: 'menara', x: 2088, y: 486, depth: 492, style: { label: 'JALUR RIMBA', kind: 'post', posts: 1, icon: 'flame', dirArrow: 'down', warn: true, w: 84, h: 26, paint: '#4c3520', ink: '#ffedbe', scale: 1.3 } },
 ];
 const HOUSE_SIGNS: SignDef[] = [
   { id: 'exit', x: 351, y: 511, depth: 534, style: { label: 'KELUAR', kind: 'board', icon: 'exit', w: 56, h: 19, paint: '#634729', ink: '#fff2c9', scale: 1.32 } },
@@ -219,6 +219,9 @@ function getForestProps() {
     if (x > 1324 && x < 1438 && y > 378 && y < 636) continue; // keep Sekat Bakar canal & bridge clear
     if (x > 2244 && x < 2360 && y > 116 && y < 906) continue; // keep the Suaka stream, deck and bay clear
     if (x > 2216 && x < 2384 && y > 292 && y < 392) continue; // keep the trail crossing clear
+    if (Math.hypot(x - 2484, y - 198) < 52) continue; // fire tower apron
+    if (Math.hypot(x - 2238, y - 742) < 38) continue; // river lookout deck
+    if (Math.hypot(x - 2572, y - 398) < 40) continue; // sanctuary boundary post
     forestProps.push({ x: snap(x), y: snap(y), kind: kinds[i % kinds.length], scale: 0.85 + hash(i, 11) * 0.58 });
   }
   for (const [x, y] of [

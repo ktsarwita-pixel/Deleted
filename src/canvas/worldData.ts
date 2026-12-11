@@ -71,6 +71,7 @@ const VILLAGE_OBSTACLES = [
   { x: 2532, y: 306, w: 58, h: 30 }, // granite outcrop at the eastern rim
   { x: 2158, y: 512, w: 34, h: 26 }, // carved patrol marker stones (solid)
   { x: 2594, y: 726, w: 52, h: 28 }, // mossy boulder on the far bank of the trail
+  { x: 2452, y: 150, w: 64, h: 34 }, // ranger fire tower footprint
 ];
 
 export function canStand(scene: SceneType, x: number, y: number): boolean {
