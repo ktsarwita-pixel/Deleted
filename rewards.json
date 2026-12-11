@@ -1,0 +1,156 @@
+{
+  "version": 1,
+  "rules": {
+    "PIXELART-001": {
+      "context": "PIXELART",
+      "maturity": "candidate",
+      "score": -2.0,
+      "passes": 1,
+      "fails": 1,
+      "recurrences": 0,
+      "retention_passes": 0,
+      "rounds": [
+        6
+      ],
+      "registered_round": 6,
+      "rule": "When drawing a deck -> keep boards shallow along the travel axis, add kerbs/bollards, a shadow on the water and piles -> verify with a 4-6x render crop that it reads as a surface, not a wall"
+    },
+    "PROPS-001": {
+      "context": "PROPS",
+      "maturity": "candidate",
+      "score": -2.0,
+      "passes": 1,
+      "fails": 1,
+      "recurrences": 0,
+      "retention_passes": 0,
+      "rounds": [
+        6
+      ],
+      "registered_round": 6,
+      "rule": "When adding a structure -> add its footprint to every scatter exclusion list -> verify by rendering the footprint and checking no prop pixels land on it"
+    },
+    "HARNESS-001": {
+      "context": "HARNESS",
+      "maturity": "candidate",
+      "score": -2.0,
+      "passes": 1,
+      "fails": 1,
+      "recurrences": 0,
+      "retention_passes": 0,
+      "rounds": [
+        6
+      ],
+      "registered_round": 6,
+      "rule": "When shooting a harness frame -> create the canvas at exactly width x height and pass scale as zoom -> verify a corner pixel is opaque"
+    },
+    "DEPLOY-001": {
+      "context": "DEPLOY",
+      "maturity": "candidate",
+      "score": 1.0,
+      "passes": 1,
+      "fails": 0,
+      "recurrences": 0,
+      "retention_passes": 0,
+      "rounds": [
+        6
+      ],
+      "registered_round": 6,
+      "rule": "When reporting a deploy -> read ready_state, aliasAssigned and githubCommitSha from the API -> verify the served sha equals the pushed sha before saying done"
+    }
+  },
+  "events": [
+    {
+      "ts": "2026-12-11T05:38:35",
+      "rule": "PIXELART-001",
+      "round": 6,
+      "kind": "application",
+      "outcome": "fail",
+      "evidence": "verified",
+      "weight": -3.0,
+      "multiplier": 1.0,
+      "delta": -3.0,
+      "probe": "R-bgcrop.png 6x crop: deck filled with 40px-tall 6px-wide staves; owner reported the bridge as broken"
+    },
+    {
+      "ts": "2026-12-11T05:38:35",
+      "rule": "PIXELART-001",
+      "round": 6,
+      "kind": "application",
+      "outcome": "pass",
+      "evidence": "verified",
+      "weight": 1.0,
+      "multiplier": 1.0,
+      "delta": 1.0,
+      "probe": "e9aa415: earth deck + timber kerbs + piles + shadow; R-bgcrop/R-wide read as a crossing; tsc + build clean"
+    },
+    {
+      "ts": "2026-12-11T05:38:35",
+      "rule": "PROPS-001",
+      "round": 6,
+      "kind": "application",
+      "outcome": "fail",
+      "evidence": "verified",
+      "weight": -3.0,
+      "multiplier": 1.0,
+      "delta": -3.0,
+      "probe": "R-bridge3.png: forest fern painted on top of the bridge deck"
+    },
+    {
+      "ts": "2026-12-11T05:38:35",
+      "rule": "PROPS-001",
+      "round": 6,
+      "kind": "application",
+      "outcome": "pass",
+      "evidence": "verified",
+      "weight": 1.0,
+      "multiplier": 1.0,
+      "delta": 1.0,
+      "probe": "scatter exclusion x2205-2360 y274-392; re-render shows clean deck"
+    },
+    {
+      "ts": "2026-12-11T05:38:35",
+      "rule": "HARNESS-001",
+      "round": 6,
+      "kind": "application",
+      "outcome": "fail",
+      "evidence": "verified",
+      "weight": -3.0,
+      "multiplier": 1.0,
+      "delta": -3.0,
+      "probe": "probe_r.mjs scale 2 corner rgba(0,0,0,0), 75% of frame unpainted"
+    },
+    {
+      "ts": "2026-12-11T05:38:35",
+      "rule": "HARNESS-001",
+      "round": 6,
+      "kind": "application",
+      "outcome": "pass",
+      "evidence": "verified",
+      "weight": 1.0,
+      "multiplier": 1.0,
+      "delta": 1.0,
+      "probe": "canvas at width x height: corner rgba(50,66,37,255); later frames full"
+    },
+    {
+      "ts": "2026-12-11T05:38:35",
+      "rule": "DEPLOY-001",
+      "round": 6,
+      "kind": "application",
+      "outcome": "pass",
+      "evidence": "verified",
+      "weight": 1.0,
+      "multiplier": 1.0,
+      "delta": 1.0,
+      "probe": "dpl_9VQKX8bHg54DkAXKha3imQcRnDrM READY, aliasAssigned true, sha e9aa415 = pushed HEAD"
+    }
+  ],
+  "rounds": [
+    {
+      "round": 6,
+      "context": "PIXELART",
+      "passed": 6,
+      "total": 8
+    }
+  ],
+  "archived": []
+}
