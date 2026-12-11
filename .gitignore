@@ -1,0 +1,9 @@
+node_modules/
+dist/
+.vite/
+test-results/
+playwright-report/
+
+# Local map/visual review harness output (tools/, artifacts/, .tmp/)
+artifacts/
+.tmp/
