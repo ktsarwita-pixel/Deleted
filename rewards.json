@@ -62,14 +62,15 @@
     "ROADS-001": {
       "context": "PIXELART",
       "maturity": "candidate",
-      "score": -1.0,
-      "passes": 2,
+      "score": 0.0,
+      "passes": 3,
       "fails": 1,
       "recurrences": 0,
       "retention_passes": 0,
       "rounds": [
         7,
-        8
+        8,
+        9
       ],
       "registered_round": 7,
       "rule": "When marking trail wear -> fan flat shallow spans along the branches with stepped ends and vary the scuff stride -> verify at 2x that no circle or repeat pattern is visible"
@@ -91,16 +92,29 @@
     "SCENE-001": {
       "context": "SCENE",
       "maturity": "candidate",
-      "score": -2.0,
-      "passes": 1,
+      "score": -1.0,
+      "passes": 2,
       "fails": 1,
       "recurrences": 0,
       "retention_passes": 0,
       "rounds": [
-        8
+        8,
+        9
       ],
       "registered_round": 8,
       "rule": "When adding an area -> ship floor light, understory scatter and one inhabited prop cluster before calling it done -> verify a gameplay-scale render has depth and a focal point, not flat fill"
+    },
+    "ROADS-002": {
+      "context": "ROADS",
+      "maturity": "candidate",
+      "score": 0.0,
+      "passes": 0,
+      "fails": 0,
+      "recurrences": 0,
+      "retention_passes": 0,
+      "rounds": [],
+      "registered_round": 9,
+      "rule": "ROADS-001"
     }
   },
   "events": [
@@ -295,6 +309,30 @@
       "multiplier": 1.0,
       "delta": 1.0,
       "probe": "undergrowth filtered by onTrail + 7 exclusion rects incl. stream, bridge, tower, camp"
+    },
+    {
+      "ts": "2026-12-11T05:59:37",
+      "rule": "ROADS-001",
+      "round": 9,
+      "kind": "application",
+      "outcome": "pass",
+      "evidence": "verified",
+      "weight": 1.0,
+      "multiplier": 1.0,
+      "delta": 1.0,
+      "probe": "added far-east link branch 1712,648 -> 1724,294; loop verified in shots/L3-loop.png"
+    },
+    {
+      "ts": "2026-12-11T05:59:37",
+      "rule": "SCENE-001",
+      "round": 9,
+      "kind": "application",
+      "outcome": "pass",
+      "evidence": "verified",
+      "weight": 1.0,
+      "multiplier": 1.0,
+      "delta": 1.0,
+      "probe": "ranger camp clearing: apron+flag+board at 2352,712, occluding tree moved, visible at 1.5x in shots/C-east.png"
     }
   ],
   "rounds": [
@@ -313,6 +351,12 @@
     {
       "round": 8,
       "context": "SCENE",
+      "passed": 5,
+      "total": 6
+    },
+    {
+      "round": 9,
+      "context": "GENERAL",
       "passed": 5,
       "total": 6
     }

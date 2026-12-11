@@ -48,3 +48,10 @@
 - **Observed Failure**: Suaka Gambut went live as a flat green lawn with scattered trees and one thin trail - nothing that made it a place
 - **Root Cause**: The pass drew terrain polys, a stream and a trail, then stopped: no floor light, no understory scatter, no inhabited prop cluster to anchor the space
 - **Changed Rule**: When adding an area -> ship floor light, understory scatter and one inhabited prop cluster before calling it done -> verify a gameplay-scale render has depth and a focal point, not flat fill
+
+## [ROADS] Round 9 | candidate | verified
+- **Rule ID**: ROADS-002
+- **Trigger**: South-east peat hollow trail curled back on itself and ended at 1712,648 in open peat with no destination
+- **Observed Failure**: A dead-end rounded trail segment; player walks a long curve to nothing
+- **Root Cause**: Branch was authored as scenery, never linked to the neighbouring dipterocarp trail, and no landmark sat at its terminus
+- **Changed Rule**: ROADS-001
