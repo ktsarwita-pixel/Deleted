@@ -1,5 +1,10 @@
-import { canStand } from '../.tmp/world.mjs';
-import { findPath } from '../.tmp/path.mjs';
+// Answers one question about the map: can Wira actually walk there?
+import { execSync } from 'node:child_process';
+execSync('npx esbuild src/canvas/worldData.ts --bundle --format=esm --platform=node --outfile=.tmp/world.mjs', { stdio: 'ignore' });
+execSync('npx esbuild src/game/pathfinding.ts --bundle --format=esm --platform=node --outfile=.tmp/path.mjs', { stdio: 'ignore' });
+const { canStand } = await import('../.tmp/world.mjs');
+const { findPath } = await import('../.tmp/path.mjs');
+
 const POIS = {
   'stream scoop deck': [2246, 300],
   'river lookout deck': [2238, 742],
@@ -10,13 +15,12 @@ const POIS = {
   'south branch mid': [2118, 642],
 };
 const start = { x: 900, y: 316 };
+let failures = 0;
 for (const [name, [x, y]] of Object.entries(POIS)) {
   const standable = canStand('village', x, y);
   const path = findPath('village', start, { x, y });
   const reached = path.length && Math.hypot(path[path.length - 1].x - x, path[path.length - 1].y - y) < 24;
-  console.log(`${standable ? 'ok  ' : 'BLOCKED'} ${reached ? 'reachable' : 'UNREACHABLE'}  ${name.padEnd(20)} (${x},${y}) steps=${path.length}`);
+  if (!standable || !reached) failures++;
+  console.log(`${standable ? 'ok     ' : 'BLOCKED'} ${reached ? 'reachable  ' : 'UNREACHABLE'} ${name.padEnd(20)} (${x},${y}) steps=${path.length}`);
 }
-// walkable span check around the lookout deck and the log
-let open = 0, blocked = 0;
-for (let yy = 720; yy <= 790; yy += 2) for (let xx = 2196; xx <= 2280; xx += 2) canStand('village', xx, yy) ? open++ : blocked++;
-console.log(`lookout surroundings: open=${open} blocked=${blocked}`);
+process.exit(failures ? 1 : 0);
