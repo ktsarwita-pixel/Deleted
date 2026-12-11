@@ -1068,6 +1068,206 @@ function drawSekatBakarCanal(c: CanvasRenderingContext2D) {
 }
 
 
+/** Solid sanctuary clutter: everything VILLAGE_OBSTACLES blocks is also drawn here. */
+function drawSanctuaryGroundProps(c: CanvasRenderingContext2D) {
+  // 1. Fallen dipterocarp giant lying across the southern branch (obstacle 2086,742 150x30)
+  {
+    const x0 = 2084, y0 = 742, len = 152;
+    R(c, x0, y0 + 4, len, 24, '#1d150f88');
+    // root plate on the west end
+    poly(c, [[x0 + 2, y0 + 26], [x0 - 6, y0 + 8], [x0 + 4, y0 - 4], [x0 + 16, y0 + 4], [x0 + 20, y0 + 26]], '#3b2a1b');
+    poly(c, [[x0 + 6, y0 + 24], [x0 + 2, y0 + 10], [x0 + 12, y0 + 3], [x0 + 18, y0 + 12], [x0 + 18, y0 + 24]], '#5a4229');
+    R(c, x0 + 4, y0 + 8, 10, 2, '#7d5c3a');
+    // trunk
+    R(c, x0 + 12, y0 + 3, len - 12, 26, '#241a12');
+    R(c, x0 + 14, y0 + 4, len - 16, 22, '#4d3a26');
+    R(c, x0 + 14, y0 + 4, len - 16, 7, '#75593a');
+    R(c, x0 + 14, y0 + 5, len - 16, 2, '#96794f');
+    R(c, x0 + 14, y0 + 21, len - 16, 4, '#33261a');
+    for (let i = 0; i < 9; i++) {
+      const gx = x0 + 22 + i * 15;
+      R(c, gx, y0 + 9 + (i % 3), 7, 1, '#5d472c');
+      if (i % 2 === 0) R(c, gx + 3, y0 + 5, 5, 2, '#8a6c45');
+    }
+    // moss cushion, shelf fungi and a snapped branch
+    R(c, x0 + 30, y0 + 4, 44, 4, '#537a3b');
+    R(c, x0 + 34, y0 + 4, 26, 2, '#699149');
+    R(c, x0 + 96, y0 + 6, 30, 3, '#4f7238');
+    R(c, x0 + 62, y0 + 7, 9, 3, '#d9a63c');
+    R(c, x0 + 63, y0 + 7, 7, 1, '#f3d377');
+    poly(c, [[x0 + 118, y0 + 4], [x0 + 128, y0 - 9], [x0 + 136, y0 - 6], [x0 + 130, y0 + 4]], '#3f2c1c');
+    R(c, x0 + 126, y0 - 7, 12, 3, '#6b4f31');
+    // bright cut end
+    R(c, x0 + len - 12, y0 + 5, 10, 18, '#8a6a45');
+    R(c, x0 + len - 10, y0 + 7, 6, 14, '#a98a5e');
+    R(c, x0 + len - 8, y0 + 12, 3, 4, '#c9ab7d');
+  }
+
+  // 2. Granite outcrop at the eastern rim (obstacle 2532,306 58x30)
+  {
+    const bx = 2532, by = 336;
+    R(c, bx - 2, by - 4, 64, 10, '#1d221a88');
+    poly(c, [[bx, by], [bx + 6, by - 18], [bx + 24, by - 26], [bx + 44, by - 20], [bx + 56, by - 8], [bx + 58, by]], '#4a544a');
+    poly(c, [[bx + 6, by - 2], [bx + 12, by - 16], [bx + 26, by - 22], [bx + 42, by - 17], [bx + 50, by - 6], [bx + 50, by - 2]], '#6b7568');
+    R(c, bx + 12, by - 18, 14, 3, '#8d988a');
+    R(c, bx + 30, by - 20, 10, 2, '#8d988a');
+    R(c, bx + 14, by - 10, 16, 3, '#57754a');
+    R(c, bx + 34, by - 8, 10, 2, '#4b6339');
+    R(c, bx - 2, by, 62, 3, '#3a443a');
+  }
+
+  // 3. Carved patrol marker stones beside the trail (obstacle 2158,512 34x26)
+  {
+    const mx = 2158, my = 538;
+    R(c, mx - 2, my - 2, 40, 6, '#1d221a88');
+    for (const [ax, ah, aw] of [[mx, 22, 10], [mx + 12, 15, 8], [mx + 22, 26, 11]] as [number, number, number][]) {
+      R(c, ax, my - ah, aw, ah, '#3f4a3d');
+      R(c, ax + 1, my - ah + 1, aw - 2, ah - 2, '#6d7a6b');
+      R(c, ax + 1, my - ah + 1, aw - 4, 2, '#95a293');
+      R(c, ax + 3, my - ah + 6, 3, 6, '#4a5548');
+      R(c, ax + 1, my - 4, aw - 2, 2, '#557a42');
+    }
+    R(c, mx + 5, my - 16, 2, 1, '#e8dfc0');
+    R(c, mx + 5, my - 13, 3, 1, '#e8dfc0');
+  }
+
+  // 4. Mossy boulder on the far bank of the trail (obstacle 2594,726 52x28)
+  {
+    const bx = 2594, by = 754;
+    R(c, bx - 3, by - 4, 58, 8, '#1d221a88');
+    poly(c, [[bx, by], [bx + 5, by - 14], [bx + 18, by - 22], [bx + 36, by - 20], [bx + 48, by - 10], [bx + 50, by]], '#48534a');
+    poly(c, [[bx + 5, by - 2], [bx + 10, by - 13], [bx + 20, by - 18], [bx + 34, by - 16], [bx + 44, by - 7], [bx + 44, by - 2]], '#687567');
+    R(c, bx + 10, by - 16, 12, 3, '#8b9789');
+    R(c, bx + 28, by - 17, 9, 2, '#8b9789');
+    R(c, bx + 8, by - 10, 20, 4, '#587a41');
+    R(c, bx + 12, by - 10, 9, 2, '#6f9450');
+    R(c, bx + 32, by - 6, 8, 2, '#4f6c3b');
+    R(c, bx, by, 52, 3, '#364036');
+  }
+
+  // 5. Ranger supply crates and rain barrel (obstacle 2440,620 86x58)
+  {
+    const px = 2444, py = 676;
+    // crate A
+    R(c, px, py - 46, 36, 34, '#3b2a1b');
+    R(c, px + 1, py - 45, 34, 32, '#8a6a42');
+    R(c, px + 1, py - 45, 34, 3, '#b28f5e');
+    for (let i = 0; i < 5; i++) R(c, px + 3 + i * 7, py - 42, 1, 29, '#6b4f31');
+    R(c, px + 3, py - 42, 30, 2, '#6b4f31');
+    R(c, px + 3, py - 17, 30, 2, '#6b4f31');
+    R(c, px + 3, py - 43, 1, 28, '#5a4128');
+    R(c, px + 32, py - 43, 1, 28, '#5a4128');
+    // stencil
+    R(c, px + 13, py - 34, 12, 9, '#e8d7a8');
+    R(c, px + 15, py - 32, 3, 5, '#4a3921');
+    R(c, px + 21, py - 32, 2, 5, '#4a3921');
+    // crate B, stacked askew
+    R(c, px + 34, py - 34, 32, 26, '#332418');
+    R(c, px + 35, py - 33, 30, 24, '#97764c');
+    R(c, px + 35, py - 33, 30, 3, '#c0a070');
+    for (let i = 0; i < 4; i++) R(c, px + 37 + i * 8, py - 30, 1, 21, '#6f5233');
+    R(c, px + 37, py - 22, 26, 2, '#6f5233');
+    R(c, px + 40, py - 28, 9, 3, '#d9c9a0');
+    // rope and rain barrel
+    R(c, px + 30, py - 10, 12, 2, '#c9ad7c');
+    R(c, px + 58, py - 30, 22, 30, '#2f2317');
+    R(c, px + 59, py - 29, 20, 28, '#5c4a33');
+    R(c, px + 59, py - 29, 20, 3, '#7d6647');
+    R(c, px + 59, py - 18, 20, 2, '#3d5150');
+    R(c, px + 59, py - 8, 20, 2, '#3d5150');
+    R(c, px + 61, py - 24, 2, 24, '#6d5a40');
+    R(c, px + 75, py - 24, 2, 24, '#6d5a40');
+    R(c, px + 62, py - 28, 14, 2, '#8fb6ae');
+  }
+}
+
+/** Ranger fire tower, river lookout deck and the carved sanctuary boundary post. */
+function drawSanctuaryLandmarks(c: CanvasRenderingContext2D) {
+  // 1. Ranger fire tower at the head of the lookout spur: squat, wide roof, clear silhouette
+  {
+    const bx = 2484, by = 198;
+    R(c, bx - 32, by + 2, 64, 8, '#141a1488');
+    // four legs with knee bracing
+    R(c, bx - 24, by - 56, 6, 58, '#4a3320');
+    R(c, bx + 18, by - 56, 6, 58, '#4a3320');
+    R(c, bx - 24, by - 56, 2, 58, '#7a5531');
+    R(c, bx + 18, by - 56, 2, 58, '#7a5531');
+    R(c, bx - 12, by - 56, 4, 56, '#573d26');
+    R(c, bx + 8, by - 56, 4, 56, '#573d26');
+    for (let i = 0; i < 4; i++) {
+      const yy = by - 10 - i * 12;
+      R(c, bx - 20, yy, 40, 2, '#573d26');
+      R(c, bx - 20, yy + 2, 40, 1, '#8f6a42');
+    }
+    // deck slab with a dark underside so it does not read as a floating ladder
+    R(c, bx - 32, by - 66, 64, 12, '#2f2115');
+    R(c, bx - 30, by - 64, 60, 8, '#3f2c1b');
+    for (let px = bx - 29; px < bx + 30; px += 6) {
+      R(c, px, by - 64, 5, 6, px % 12 === 0 ? '#a67f4b' : '#b58d57');
+      R(c, px, by - 64, 2, 6, '#d1af7a');
+    }
+    // guard rail
+    R(c, bx - 30, by - 72, 60, 2, '#8a663c');
+    R(c, bx - 30, by - 72, 60, 1, '#dcbc86');
+    for (let px = bx - 28; px <= bx + 26; px += 9) R(c, px, by - 76, 3, 6, '#543b24');
+    // wide shingled roof
+    R(c, bx - 38, by - 78, 76, 6, '#3b2414');
+    R(c, bx - 34, by - 83, 68, 6, '#7d5232');
+    R(c, bx - 30, by - 88, 60, 6, '#a36e43');
+    R(c, bx - 30, by - 88, 60, 2, '#cfa06b');
+    R(c, bx - 24, by - 92, 48, 4, '#b98551');
+    for (let sx = bx - 30; sx < bx + 30; sx += 6) R(c, sx, by - 84, 1, 6, '#4a2f1a');
+    R(c, bx - 1, by - 97, 3, 5, '#c94838');
+    // ladder down the near face
+    R(c, bx - 6, by - 60, 2, 56, '#6b4a2b');
+    R(c, bx + 4, by - 60, 2, 56, '#6b4a2b');
+    for (let yy = by - 56; yy < by - 4; yy += 7) R(c, bx - 6, yy, 12, 2, '#b58d57');
+  }
+
+  // 2. Small river lookout at the southern branch terminus, facing the stream
+  {
+    const dx = 2238, dy = 742;
+    R(c, dx - 22, dy + 2, 44, 6, '#141a1488');
+    R(c, dx - 20, dy - 12, 40, 14, '#6e5230');
+    for (let px = dx - 19; px < dx + 20; px += 6) {
+      R(c, px, dy - 11, 5, 12, px % 12 === 0 ? '#a67f4b' : '#b58d57');
+      R(c, px, dy - 11, 2, 12, '#d1af7a');
+    }
+    R(c, dx - 20, dy + 2, 6, 9, '#543b24');
+    R(c, dx + 14, dy + 2, 6, 9, '#543b24');
+    R(c, dx - 20, dy - 19, 40, 3, '#8a663c');
+    R(c, dx - 20, dy - 19, 40, 1, '#dcbc86');
+    for (let px = dx - 18; px <= dx + 16; px += 12) R(c, px, dy - 23, 3, 8, '#543b24');
+    R(c, dx - 9, dy - 6, 16, 3, '#c49b66');
+    R(c, dx - 8, dy - 4, 3, 5, '#573d26');
+    R(c, dx + 3, dy - 4, 3, 5, '#573d26');
+    R(c, dx + 22, dy - 24, 3, 22, '#7d5b38');
+    R(c, dx + 20, dy - 28, 7, 6, '#f2cf7e');
+    R(c, dx + 21, dy - 27, 3, 3, '#fff6c8');
+  }
+
+  // 3. Carved sanctuary boundary post with stone cairns where the trail stops
+  {
+    const px = 2572, py = 398;
+    R(c, px - 9, py + 2, 24, 4, '#141a1488');
+    R(c, px, py - 30, 6, 34, '#7d5b38');
+    R(c, px, py - 30, 2, 34, '#b58b58');
+    R(c, px + 4, py - 30, 1, 34, '#4a3320');
+    R(c, px - 2, py - 35, 10, 6, '#c94838');
+    R(c, px - 2, py - 35, 10, 2, '#ff7a5e');
+    R(c, px + 1, py - 25, 4, 9, '#f2e6c4');
+    R(c, px + 2, py - 22, 2, 1, '#5c4526');
+    R(c, px + 2, py - 19, 2, 1, '#5c4526');
+    // trodden glade around the post so the trail visibly ends somewhere
+    drawPixelBlob(c, px - 4, py + 2, 30, 13, '#66523a');
+    drawPixelBlob(c, px - 4, py + 1, 22, 9, '#8a7048');
+    drawPixelBlob(c, px - 2, py + 1, 12, 5, '#a4885a');
+    for (const [gx, gy] of [[px - 22, py + 8], [px + 14, py + 10], [px + 6, py + 12]] as [number, number][]) {
+      R(c, gx, gy, 4, 2, '#5e6156'); R(c, gx + 1, gy - 1, 2, 1, '#7c8073');
+    }
+  }
+}
+
 /** Eastern Suaka Gambut stream: tea-dark peat water, reedy banks and a kayu ulin patrol bridge. */
 function drawSuakaGambutStream(c: CanvasRenderingContext2D) {
   const SX0 = 2270, SX1 = 2330, SY0 = 128, SY1 = 892;
@@ -1367,11 +1567,17 @@ function forestBackdrop(c: CanvasRenderingContext2D) {
       [1752, 298, 17], [1796, 308, 17], [1840, 320, 18], [1888, 330, 18], [1936, 338, 18],
       [1984, 344, 19], [2032, 348, 19], [2080, 350, 19], [2128, 352, 19], [2176, 352, 19],
       [2222, 352, 19], [2260, 352, 20], [2340, 352, 20], [2382, 354, 18], [2424, 360, 18],
-      [2466, 368, 18], [2508, 378, 18], [2548, 390, 18], [2588, 404, 17], [2624, 418, 17],
+      [2466, 368, 18], [2508, 378, 18], [2544, 388, 17], [2568, 396, 15],
     ],
-    // Sanctuary lookout spur climbing north from the trail
+    // Sanctuary lookout spur climbing north to the ranger fire tower
     [
-      [2380, 342, 16], [2400, 310, 15], [2420, 278, 15], [2440, 246, 14], [2460, 214, 14],
+      [2384, 340, 16], [2404, 308, 15], [2424, 276, 15], [2444, 246, 14], [2464, 216, 14],
+      [2484, 198, 13],
+    ],
+    // Southern branch: down past the fallen dipterocarp to the river lookout
+    [
+      [2030, 356, 17], [2046, 404, 16], [2062, 460, 16], [2080, 520, 16], [2098, 580, 15],
+      [2118, 642, 15], [2148, 690, 15], [2196, 722, 14], [2246, 740, 14],
     ],
   ];
   const densify = (br: [number, number, number][]) => {
@@ -1388,15 +1594,58 @@ function forestBackdrop(c: CanvasRenderingContext2D) {
     return out;
   };
   const trailRuns = trailBranches.map(densify);
+  // Flat spans, not stamped blobs: overlapping rounded blobs every few pixels read as a
+  // corduroy plank road. A continuous span with soft edges reads as packed peat instead.
   for (const run of trailRuns) {
-    for (const [tx, ty, tw] of run) drawPixelBlob(c, tx, ty, tw * 0.58, 8, '#665336');
-  }
-  for (const run of trailRuns) {
-    for (const [tx, ty, tw] of run) {
-      drawPixelBlob(c, tx, ty, tw * 0.44, 6, '#876e47');
-      drawPixelBlob(c, tx, ty - 1, Math.max(3, tw * 0.28), 3, '#a4885a');
+    for (let i = 0; i < run.length; i++) {
+      const [tx, ty, tw] = run[i];
+      const hw = Math.max(5, tw * 0.56 + Math.sin(i * 0.17 + tw * 0.6) * 1.2);
+      R(c, Math.round(tx - hw), Math.round(ty - 5), Math.round(hw * 2), 10, '#66523a');
     }
   }
+  for (const run of trailRuns) {
+    for (let i = 0; i < run.length; i++) {
+      const [tx, ty, tw] = run[i];
+      const hw = Math.max(3, tw * 0.38);
+      R(c, Math.round(tx - hw), Math.round(ty - 3), Math.round(hw * 2), 6, '#8a7048');
+    }
+  }
+  // worn centre patches, spaced far apart so they never line up into rungs
+  for (const run of trailRuns) {
+    for (let i = 3; i < run.length; i += 8) {
+      const [tx, ty] = run[i];
+      const w = 3 + Math.round(hash(i, 61) * 4);
+      R(c, Math.round(tx - w), Math.round(ty - 1 + (i % 3)), w * 2, 2, '#ae9166');
+    }
+  }
+  // grit, pebbles and root tips scattered along the edges
+  for (const run of trailRuns) {
+    for (let i = 2; i < run.length; i += 5) {
+      const [tx, ty, tw] = run[i];
+      const t = hash(i, 67);
+      if (t > 0.6) R(c, Math.round(tx + (t - 0.5) * tw), Math.round(ty + 3), 2, 1, '#463824');
+      if (t < 0.2) R(c, Math.round(tx - tw * 0.45), Math.round(ty - 3), 1, 2, '#b29663');
+    }
+  }
+  // soft junctions: a round worn patch where two runs meet, so forks never seam
+  for (const [fx, fy] of [[1054, 326], [1734, 295], [2384, 341], [2030, 356]] as [number, number][]) {
+    drawPixelBlob(c, fx, fy, 17, 9, '#66523a');
+    drawPixelBlob(c, fx, fy - 1, 12, 6, '#8a7048');
+    drawPixelBlob(c, fx, fy - 1, 6, 3, '#ae9166');
+  }
+  // trails are swept: keep leaf litter, ferns and kindling off the track
+  const trailCells = new Set<number>();
+  for (const run of trailRuns) {
+    for (const [tx, ty, tw] of run) {
+      const rx = Math.ceil(tw * 0.62) + 3;
+      for (let dx = -rx; dx <= rx; dx += 6) {
+        for (let dy = -10; dy <= 10; dy += 6) {
+          trailCells.add(((Math.round(tx) + dx) >> 3) * 8192 + ((Math.round(ty) + dy) >> 3));
+        }
+      }
+    }
+  }
+  const onTrail = (x: number, y: number) => trailCells.has((Math.round(x) >> 3) * 8192 + (Math.round(y) >> 3));
 
   // Timber Corduroy Peat Boardwalks (Titian Kayu Ulin) over damp forest trail sections!
   for (const [bx0, by0, count] of [[1138, 337, 8], [1548, 405, 8]] as [number, number, number][]) {
@@ -1422,6 +1671,8 @@ function forestBackdrop(c: CanvasRenderingContext2D) {
   // 5b. Sekat Bakar Peat Canal, Suaka Gambut stream and their timber crossings
   drawSekatBakarCanal(c);
   drawSuakaGambutStream(c);
+  drawSanctuaryGroundProps(c);
+  drawSanctuaryLandmarks(c);
 
   // 5c. Natural dry-peat depressions & sun-cracked kindling beds beneath every Karhutla hotspot
   INITIAL_FIRE_HOTSPOTS.forEach((fh, idx) => {
@@ -1445,7 +1696,7 @@ function forestBackdrop(c: CanvasRenderingContext2D) {
     [1276, 658, 34, 14], [1548, 294, 38, 16], [1632, 528, 42, 16],
     [1464, 838, 36, 15], [1812, 438, 38, 16], [1748, 796, 40, 16],
     [2050, 190, 34, 14], [2160, 660, 36, 15], [2424, 470, 38, 16],
-    [2516, 704, 36, 15], [2468, 176, 34, 14],
+    [2516, 704, 36, 15], [2372, 152, 32, 13],
   ];
   peatPools.forEach(([wx, wy, ww, wh], idx) => {
     drawPixelBlob(c, wx + ww / 2, wy + wh / 2, ww * 0.58, wh * 0.62, '#2b2419');
@@ -1461,6 +1712,7 @@ function forestBackdrop(c: CanvasRenderingContext2D) {
   for (let i = 0; i < 540; i++) {
     const x = 938 + hash(i, 61) * (FW - 976), y = 80 + hash(i, 67) * 886;
     if (x > 1336 && x < 1428 && y > 388 && y < 626) continue;
+    if (onTrail(x, y)) continue;
     const t = hash(i, 71);
     R(c, x, y, 3 + t * 8, 2, t > 0.76 ? '#705c3c' : t > 0.42 ? '#342c1f' : '#4f6537');
   }
@@ -1468,6 +1720,7 @@ function forestBackdrop(c: CanvasRenderingContext2D) {
     const fx = Math.round(942 + hash(i, 83) * (FW - 984));
     const fy = Math.round(92 + hash(i, 89) * 862);
     if (fx > 1332 && fx < 1434 && fy > 382 && fy < 632) continue;
+    if (onTrail(fx, fy)) continue;
     drawForestFern(c, fx, fy, fx > 1480 && i % 3 === 0 ? 2 : 1);
     if (i % 4 === 0) {
       // Scarlet Kalimantan torch-ginger (kecombrang) or golden forest orchid!
