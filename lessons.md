@@ -27,3 +27,17 @@
 - **Observed Failure**: Earlier rounds reported a branch updated without stating the deployed ref/sha
 - **Root Cause**: Git-integration deployments are disabled on presiden-apa (createDeployments: disabled), so pushes never build and the served commit drifts silently
 - **Changed Rule**: When reporting a deploy -> read ready_state, aliasAssigned and githubCommitSha from the API -> verify the served sha equals the pushed sha before saying done
+
+## [PIXELART] Round 7 | candidate | verified
+- **Rule ID**: ROADS-001
+- **Trigger**: Marking a fork, glade or worn patch on a trail
+- **Observed Failure**: Every junction carried a pale disc on the track and the worn centre repeated on a fixed beat, so the trails read as a dashed path with circles stuck to it
+- **Root Cause**: Wear was stamped with concentric drawPixelBlob ellipses and a fixed i += 8 stride; neither shape follows the direction of travel
+- **Changed Rule**: When marking trail wear -> fan flat shallow spans along the branches with stepped ends and vary the scuff stride -> verify at 2x that no circle or repeat pattern is visible
+
+## [PIXELART] Round 7 | candidate | verified
+- **Rule ID**: SIGN-001
+- **Trigger**: Placing a wayfinding sign in a new area
+- **Observed Failure**: The sanctuary direction signs were single-line boards with no readable arrow, too small next to the village signs and pointing nowhere useful
+- **Root Cause**: New sign defs were added with board kind, no sub-label and a default arrow, while the anchors in engine.ts were left at the old spot
+- **Changed Rule**: When adding a sign -> use a post with rooflet, emblem, two-line label and an arrow matching the track -> verify the sprite at 1.4x and keep engine.ts anchors in sync

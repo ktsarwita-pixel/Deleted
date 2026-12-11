@@ -4,13 +4,14 @@
     "PIXELART-001": {
       "context": "PIXELART",
       "maturity": "candidate",
-      "score": -2.0,
-      "passes": 1,
+      "score": -1.0,
+      "passes": 2,
       "fails": 1,
       "recurrences": 0,
       "retention_passes": 0,
       "rounds": [
-        6
+        6,
+        7
       ],
       "registered_round": 6,
       "rule": "When drawing a deck -> keep boards shallow along the travel axis, add kerbs/bollards, a shadow on the water and piles -> verify with a 4-6x render crop that it reads as a surface, not a wall"
@@ -56,6 +57,34 @@
       ],
       "registered_round": 6,
       "rule": "When reporting a deploy -> read ready_state, aliasAssigned and githubCommitSha from the API -> verify the served sha equals the pushed sha before saying done"
+    },
+    "ROADS-001": {
+      "context": "PIXELART",
+      "maturity": "candidate",
+      "score": -2.0,
+      "passes": 1,
+      "fails": 1,
+      "recurrences": 0,
+      "retention_passes": 0,
+      "rounds": [
+        7
+      ],
+      "registered_round": 7,
+      "rule": "When marking trail wear -> fan flat shallow spans along the branches with stepped ends and vary the scuff stride -> verify at 2x that no circle or repeat pattern is visible"
+    },
+    "SIGN-001": {
+      "context": "PIXELART",
+      "maturity": "candidate",
+      "score": -2.0,
+      "passes": 1,
+      "fails": 1,
+      "recurrences": 0,
+      "retention_passes": 0,
+      "rounds": [
+        7
+      ],
+      "registered_round": 7,
+      "rule": "When adding a sign -> use a post with rooflet, emblem, two-line label and an arrow matching the track -> verify the sprite at 1.4x and keep engine.ts anchors in sync"
     }
   },
   "events": [
@@ -142,11 +171,77 @@
       "multiplier": 1.0,
       "delta": 1.0,
       "probe": "dpl_9VQKX8bHg54DkAXKha3imQcRnDrM READY, aliasAssigned true, sha e9aa415 = pushed HEAD"
+    },
+    {
+      "ts": "2026-12-11T05:49:29",
+      "rule": "ROADS-001",
+      "round": 7,
+      "kind": "application",
+      "outcome": "fail",
+      "evidence": "verified",
+      "weight": -3.0,
+      "multiplier": 1.0,
+      "delta": -3.0,
+      "probe": "BG-east.png: pale disc at each fork plus a dashed centre line"
+    },
+    {
+      "ts": "2026-12-11T05:49:29",
+      "rule": "ROADS-001",
+      "round": 7,
+      "kind": "application",
+      "outcome": "pass",
+      "evidence": "verified",
+      "weight": 1.0,
+      "multiplier": 1.0,
+      "delta": 1.0,
+      "probe": "fans of flat spans, stepped ends, sparse scuffs; BG-east.png shows no disc or repeat"
+    },
+    {
+      "ts": "2026-12-11T05:49:29",
+      "rule": "SIGN-001",
+      "round": 7,
+      "kind": "application",
+      "outcome": "fail",
+      "evidence": "verified",
+      "weight": -3.0,
+      "multiplier": 1.0,
+      "delta": -3.0,
+      "probe": "T-approach.png: SUAKA GAMBUT single-line board, no arrow, JALUR RIMBA arrow pointing at grass"
+    },
+    {
+      "ts": "2026-12-11T05:49:29",
+      "rule": "SIGN-001",
+      "round": 7,
+      "kind": "application",
+      "outcome": "pass",
+      "evidence": "verified",
+      "weight": 1.0,
+      "multiplier": 1.0,
+      "delta": 1.0,
+      "probe": "post+roof+emblem+sub+arrow, anchors synced in engine.ts; T-spur.png SUNGAI arrow points down to the crossing"
+    },
+    {
+      "ts": "2026-12-11T05:49:29",
+      "rule": "PIXELART-001",
+      "round": 7,
+      "kind": "application",
+      "outcome": "pass",
+      "evidence": "verified",
+      "weight": 1.0,
+      "multiplier": 1.0,
+      "delta": 1.0,
+      "probe": "bridge deck still reads as a surface after the trail widening; BG-east.png"
     }
   ],
   "rounds": [
     {
       "round": 6,
+      "context": "PIXELART",
+      "passed": 6,
+      "total": 8
+    },
+    {
+      "round": 7,
       "context": "PIXELART",
       "passed": 6,
       "total": 8
