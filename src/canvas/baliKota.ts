@@ -53,6 +53,19 @@ function drawBaliHouse(c: CanvasRenderingContext2D, x: number, y: number, varian
       R(c, tile + 8, y - 123 + row * 6, 1, 3, '#783528');
     }
   }
+  // Individually lit clay tiles, ridge caps and carved roof finials.
+  for (let row = 0; row < 8; row++) {
+    const inset = (8 - row) * 5;
+    for (let tx = x - 9 + inset + (row % 2) * 6; tx < x + 174 - inset; tx += 12) {
+      R(c, tx, y - 126 + row * 6, 9, 1, row % 2 ? '#e08457' : '#cc6b46');
+      R(c, tx + 1, y - 125 + row * 6, 7, 1, '#bf6040');
+      R(c, tx + 9, y - 124 + row * 6, 1, 3, '#743927');
+    }
+  }
+  for (const fx of [x + 28, x + 141]) {
+    R(c, fx - 2, y - 130, 6, 5, '#6e3d29'); R(c, fx - 1, y - 133, 4, 4, '#cb9357');
+    R(c, fx, y - 135, 2, 3, '#ecd091');
+  }
   R(c, x + 27, y - 127, 118, 4, '#70402c');
   R(c, x - 13, y - 74, 198, 5, '#5a3425');
   R(c, x - 12, y - 77, 196, 3, '#e4b15d');
@@ -75,7 +88,25 @@ function drawBaliHouse(c: CanvasRenderingContext2D, x: number, y: number, varian
     R(c, px, y - 13, 12, 13, '#ac5639'); R(c, px - 2, y - 15, 16, 3, '#d88b59');
     R(c, px + 2, y - 23, 8, 9, '#56804a'); R(c, px, y - 26, 12, 5, '#76a85a');
     R(c, px + 5, y - 27, 3, 3, '#ffefc8');
+  }  // Carved timber pillars, masonry, wood panels and planted window boxes.
+  for (const px of [x + 7, x + 158]) {
+    R(c, px, y - 71, 7, 60, '#7b5238'); R(c, px + 1, y - 70, 2, 56, '#c59a67');
+    R(c, px - 2, y - 14, 11, 4, '#6b4a35'); R(c, px - 2, y - 72, 11, 3, '#e2bb7c');
   }
+  for (let yy = y - 10; yy < y; yy += 4) for (let xx = x + 12 + (yy % 2) * 4; xx < x + 155; xx += 13)
+    R(c, xx, yy, 10, 1, '#c4ae8e');
+  for (const wx of [x + 19, x + 119]) {
+    R(c, wx - 4, y - 18, 38, 5, '#785039'); R(c, wx - 3, y - 19, 36, 2, '#d5a468');
+    for (let dx = 1; dx < 29; dx += 7) {
+      R(c, wx + dx, y - 23, 5, 4, '#568449'); R(c, wx + dx + 1, y - 24, 2, 2, dx % 2 ? '#f1d8a7' : '#d47b5f');
+    }
+    R(c, wx + 2, y - 54, 7, 1, '#f4e7c8');
+  }
+  R(c, x + 72, y - 27, 29, 1, '#c59257');
+  R(c, x + 72, y - 11, 29, 1, '#593e2e');
+  R(c, x + 57, y + 4, 59, 4, '#756553'); R(c, x + 53, y + 8, 67, 3, '#bdac8d');
+  drawOffering(c, x + 106, y - 6);
+
 }
 
 function drawCandiBentar(c: CanvasRenderingContext2D, cx: number, baseY: number) {
@@ -95,6 +126,17 @@ function drawCandiBentar(c: CanvasRenderingContext2D, cx: number, baseY: number)
       R(c, tx, ty, tw, 2, '#e06346');
       R(c, tx + 2, ty + 4, Math.max(4, tw - 4), 2, '#eab95b'); // Balinese gold sandstone trim
     }
+    // Layered brick joints, sandstone cornices and tiny guardian reliefs.
+    for (let tier = 0; tier < 6; tier++) {
+      const tw = 30 - tier * 4, tx = side < 0 ? gx + (30 - tw) : gx + 4;
+      const ty = baseY - 28 - tier * 12;
+      for (let bx = tx + 2; bx < tx + tw - 2; bx += 7) {
+        R(c, bx, ty + 8, 5, 1, '#d46a49'); R(c, bx + 5, ty + 8, 1, 3, '#713222');
+      }
+      R(c, tx - 1, ty + 10, tw + 2, 2, '#713822');
+      if (tw > 12) { R(c, tx + 4, ty + 3, 2, 3, '#f2c476'); R(c, tx + tw - 6, ty + 3, 2, 3, '#f2c476'); }
+    }
+    R(c, gx - 2, baseY - 20, 38, 4, '#613526'); R(c, gx - 1, baseY - 20, 36, 1, '#f1b975');
     // Poleng black-and-white sacred guardian cloth wrapped at base!
     for (let py = 0; py < 3; py++) {
       for (let px = 0; px < 8; px++) {
@@ -113,6 +155,20 @@ function drawPuraMeru(c: CanvasRenderingContext2D, x: number, y: number) {
   for (const [w, ty] of [[72, y - 52], [54, y - 70], [36, y - 86]] as [number, number][]) {
     poly(c, [[x - w * 0.5, ty + 12], [x - w * 0.32, ty], [x + w * 0.32, ty], [x + w * 0.5, ty + 12]], '#26211f');
     R(c, x - w * 0.5, ty + 11, w, 2, '#c99b42');
+  }
+  // Dark layered thatch, overhanging fringe, gold trim and carved stone base.
+  for (const [w, ty] of [[72, y - 52], [54, y - 70], [36, y - 86]] as [number, number][]) {
+    for (let row = 3; row < 11; row += 3) {
+      const inset = Math.round((11 - row) * w * .015);
+      for (let xx = x - w / 2 + inset + row % 4; xx < x + w / 2 - inset - 2; xx += 5) {
+        R(c, xx, ty + row, 3, 1, row % 2 ? '#594b38' : '#3b342b');
+      }
+    }
+    for (let xx = x - w / 2 + 2; xx < x + w / 2 - 2; xx += 4) R(c, xx, ty + 13, 2, 2, '#3b3025');
+  }
+  for (let xx = x - 29; xx < x + 28; xx += 8) {
+    R(c, xx, y - 19, 5, 2, '#d29756'); R(c, xx + 1, y - 13, 3, 3, '#6b3024');
+    R(c, xx, y - 6, 5, 1, '#dfae6b');
   }
   R(c, x - 2, y - 94, 4, 8, '#f5c84c');
 }
@@ -531,6 +587,45 @@ export function getBaliBackground(width: number, height: number): HTMLCanvasElem
   }
   R(c, 1105, 362, 70, 4, '#d0ad6f');
   drawOffering(c, 1107, 382); drawOffering(c, 1160, 382);
+
+  // Shop and warung carved eave brackets and individual roof-edge tile ends.
+  for (const [left, right, y] of [[418, 598, 310], [790, 970, 310]] as [number,number,number][]) {
+    R(c, left + 2, y + 5, right - left - 4, 3, '#654431');
+    for (let x = left + 7; x < right - 4; x += 10) {
+      R(c, x, y - 2, 7, 2, '#e7905a'); R(c, x + 7, y - 1, 2, 3, '#7d3728');
+      R(c, x + 1, y + 5, 3, 3, '#b87d4f');
+    }
+    for (const x of [left + 20, right - 23]) {
+      R(c, x, y + 7, 6, 8, '#79513a'); R(c, x + 1, y + 8, 2, 5, '#d4a66d');
+    }
+  }
+  // Shop shutters: slats, ironwork and aged wood grain below the sign.
+  for (let y = 340; y < 386; y += 6) {
+    R(c, 828, y, 44, 1, '#a5784d'); R(c, 828, y + 4, 44, 1, '#493329');
+    R(c, 831 + ((y * 7) % 28), y + 2, 8, 1, '#86613d');
+  }
+  for (const y of [347, 372]) { R(c, 825, y, 4, 3, '#292d29'); R(c, 869, y, 4, 3, '#292d29'); }
+  R(c, 897, 345, 30, 1, '#a77b51'); R(c, 897, 374, 30, 1, '#a77b51');
+  R(c, 899, 347, 2, 25, '#9c714b'); R(c, 925, 347, 2, 25, '#463323');
+  // Bolts, planks, tie ropes and posts on the harbour pier.
+  for (let y = 103; y < 244; y += 12) {
+    R(c, 221, y, 2, 2, '#483d2c'); R(c, 277, y, 2, 2, '#483d2c');
+    R(c, 230 + (y % 3) * 5, y + 2, 19, 1, '#c79d6b');
+    R(c, 255, y + 4, 13, 1, '#765439');
+  }
+  for (const y of [105, 154, 203]) {
+    for (const x of [210, 283]) {
+      R(c, x, y, 7, 9, '#493526'); R(c, x + 1, y, 4, 2, '#e1bd81');
+      R(c, x + 1, y + 4, 5, 2, '#bd9b68');
+    }
+  }
+  // More variation in garden decorations: baskets, flowerbeds and stone edging.
+  for (const [x,y] of [[72,604],[748,604],[1280,604],[615,379],[1280,390]] as [number,number][]) {
+    R(c, x, y, 30, 7, '#385c39'); R(c, x + 2, y + 5, 26, 2, '#bba67a');
+    for (let dx = 2; dx < 29; dx += 5) {
+      R(c, x + dx, y - 2, 4, 6, '#729b55'); R(c, x + dx + 1, y - 3, 2, 2, dx % 2 ? '#f4dfbf' : '#e59880');
+    }
+  }
 
   cachedBaliBg = cv;
   return cv;
