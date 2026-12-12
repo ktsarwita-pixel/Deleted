@@ -132,33 +132,33 @@ function harborBackdrop(c:CanvasRenderingContext2D, t:number, departing:boolean,
   poly(c,shore as [number,number][],'#678a76');
   const beach=departing?[[0,169],[82,168],[126,190],[153,199],[0,199]]:[[618,168],[700,169],[700,199],[547,199],[574,190]];
   poly(c,beach as [number,number][],'#c7bd98');
-  for(let i=0;i<11;i++) {const x=departing?i*12:700-i*12,y=177+(i%3)*5;R(c,x,y,8,1,'#a9a988');}
-  const hx=departing?12:625;
-  // A small waterfront building rooted on the visible shore.
-  R(c,hx,136,48,14,'#9c8e70');R(c,hx+3,138,42,12,'#cfbf9c');
-  if(island==='BALI') {poly(c,[[hx-4,137],[hx+24,120],[hx+52,137]],'#76564a');R(c,hx+23,115,3,8,'#635447');R(c,hx+18,121,13,2,'#635447');}
-  else {poly(c,[[hx-4,137],[hx+7,132],[hx+24,119],[hx+40,132],[hx+53,137]],'#806447');R(c,hx+2,136,44,2,'#b69b70');}
-  R(c,hx+20,140,8,10,'#635c4b');R(c,hx+7,140,7,5,'#71918a');R(c,hx+34,140,7,5,'#71918a');
-  R(c,hx-3,150,54,3,'#8c9879');
-  // A roofed waiting shelter, firmly joined to the shoreline.
-  const sx=departing?80:587;
-  R(c,sx,168,35,7,'#7c866c');R(c,sx+2,159,3,10,'#6b5e4e');R(c,sx+29,159,3,10,'#6b5e4e');
-  poly(c,[[sx-2,160],[sx+6,153],[sx+29,153],[sx+37,160]],'#875f4c');
-  R(c,sx+1,160,32,2,'#dfc89f');R(c,sx+5,166,23,2,'#957655');
-  const fx=departing?120:577,flag=reduced?0:Math.round(Math.sin(t*5));
-  R(c,fx,153,2,25,'#64796a');R(c,fx+2,154,9+flag,3,'#bd4b3f');R(c,fx+2,157,9+flag,3,'#f2e9d4');
-  R(c,hx+2,138,44,1,'#e4d5ae');R(c,hx+19,139,10,1,'#655a49');
-  R(c,hx+6,139,9,1,'#e3d3ad');R(c,hx+33,139,9,1,'#e3d3ad');
-  R(c,hx+22,141,1,9,'#ad9a76');R(c,hx+26,144,1,1,'#e2ce94');
-  // Palm trunks meet the shore; small foliage gives the coast texture.
-  const palm=departing?83:611;
+  // Clip ground textures to the actual shore, before drawing buildings and trees.
+  c.save();c.beginPath();c.moveTo(shore[0][0],shore[0][1]);for(let i=1;i<shore.length;i++)c.lineTo(shore[i][0],shore[i][1]);c.closePath();c.clip();
+  for(let i=0;i<11;i++){const px=departing?i*12:700-i*12,py=177+(i%3)*5;R(c,px,py,8,1,'#a9a988');}
+  for(let i=0;i<10;i++){const px=departing?5+i*10:695-i*10,py=160+(i%3)*3;R(c,px,py,6,2,i%2?'#648b68':'#7b9e75');}
+  c.restore();
+  // Palm is behind the building; its trunk reaches solid ground.
+  const palm=departing?72:612;
   R(c,palm,140,3,19,'#846b50');R(c,palm+2,137,2,6,'#a28b61');
   poly(c,[[palm+2,137],[palm-12,133],[palm-18,137],[palm-8,136]],'#477657');
   poly(c,[[palm+2,137],[palm+8,130],[palm+17,132],[palm+9,134]],'#578861');
   poly(c,[[palm+2,137],[palm+16,137],[palm+20,141],[palm+9,139]],'#3d7154');
-  for(let i=0;i<10;i++){const px=departing?5+i*10:695-i*10,py=160+(i%3)*3;R(c,px,py,6,2,i%2?'#648b68':'#7b9e75');}
-  // Shoreline edge and wet sand physically connect the land to the sea.
-  for(let i=0;i<7;i++){const px=departing?75+i*7:625-i*7,py=157+i*4;R(c,px,py,11,2,'#e0d3ad');R(c,px+2,py+2,8,1,'#8ebbb0');}
+  const hx=departing?12:625;
+  // Buildings have their own foundations and do not intersect other sprites.
+  R(c,hx,136,48,14,'#9c8e70');R(c,hx+3,138,42,12,'#cfbf9c');
+  if(island==='BALI') {poly(c,[[hx-4,137],[hx+24,120],[hx+52,137]],'#76564a');R(c,hx+23,115,3,8,'#635447');R(c,hx+18,121,13,2,'#635447');}
+  else {poly(c,[[hx-4,137],[hx+7,132],[hx+24,119],[hx+40,132],[hx+53,137]],'#806447');R(c,hx+2,136,44,2,'#b69b70');}
+  R(c,hx+20,140,8,10,'#635c4b');R(c,hx+7,140,7,5,'#71918a');R(c,hx+34,140,7,5,'#71918a');
+  R(c,hx-3,150,54,3,'#8c9879');R(c,hx+2,138,44,1,'#e4d5ae');R(c,hx+19,139,10,1,'#655a49');
+  R(c,hx+6,139,9,1,'#e3d3ad');R(c,hx+33,139,9,1,'#e3d3ad');
+  R(c,hx+22,141,1,9,'#ad9a76');R(c,hx+26,144,1,1,'#e2ce94');
+  // Shelter sits on the lower shore, clear of the house, palm and flag.
+  const sx=departing?95:570;
+  R(c,sx,187,35,7,'#7c866c');R(c,sx+2,178,3,10,'#6b5e4e');R(c,sx+29,178,3,10,'#6b5e4e');
+  poly(c,[[sx-2,179],[sx+6,172],[sx+29,172],[sx+37,179]],'#875f4c');
+  R(c,sx+1,179,32,2,'#dfc89f');R(c,sx+5,185,23,2,'#957655');
+  const fx=departing?139:559,flag=reduced?0:Math.round(Math.sin(t*5));
+  R(c,fx,170,2,25,'#64796a');R(c,fx+2,171,9+flag,3,'#bd4b3f');R(c,fx+2,174,9+flag,3,'#f2e9d4');
   // The quay has a visible top, front thickness, end face and support piles.
   const x=departing?0:520;
   const top=departing?[[0,194],[155,194],[180,205],[180,224],[0,224]]:[[545,194],[700,194],[700,224],[520,224],[520,205]];
