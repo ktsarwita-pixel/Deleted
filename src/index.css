@@ -681,3 +681,6 @@ kbd { font-family: 'IBM Plex Mono',monospace; border: 1px solid #4b563b; backgro
   .reset-modal-actions { flex-direction: column-reverse; }
   .reset-modal-actions .button { width: 100%; }
 }
+
+.map-player { position:absolute; z-index:3; width:10px; height:10px; border:2px solid #fff4c7; border-radius:50%; background:#dc6844; box-shadow:0 1px 4px #172719; transform:translate(-50%,-50%); pointer-events:none; }
+.map-player span { position:absolute; left:10px; top:-6px; padding:2px 4px; background:#243b2bdd; color:#fff2d3; font-size:9px; white-space:nowrap; }

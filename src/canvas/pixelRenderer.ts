@@ -12,7 +12,7 @@ import { FxSystem } from './fx';
 import { canStand, CUTSCENE, INITIAL_FIRE_HOTSPOTS, isOnUnifiedPath } from './worldData';
 import { DropletField, Pendulum, RippleField, Spring, windAt, windAtFast, type Wind } from './physics';
 import { renderNusantaraVoyageOverlay, voyageDepartureOffset, warmupNusantaraAtlas } from './nusantaraVoyage';
-import { drawBaliPierBoat, drawBaliShopSignAndBooth } from './baliKota';
+import { drawBaliAmbient, drawBaliPierBoat, drawBaliShopSignAndBooth } from './baliKota';
 import { drawPierFoam, drawPierReflections, fishJumpStaysInWater, isOceanWater, isStreamWater, isWater, OCEAN, OCEAN_DOCK, onPier, pierRippleSpots, PIER, STREAM, STREAM_BRIDGE, suakaStreamSpan } from './water';
 import { drawFireGround, drawFirePit, fireLightRadius } from './fire';
 import { drawScreenAtmosphere, drawWorldCanopySmoke, drawWorldGroundFog } from './fog';
@@ -2080,16 +2080,7 @@ export function renderGameWorld(c: CanvasRenderingContext2D, world: GameWorld, v
   const doorRig = m ? m.doors : createDoorRig(world.scene);
   if (village && m) drawVillageGround(c, world, m, view, t);
   else if (isBali) {
-    // Sparkling Bali Sea surf ripples + moored Masterwork Jukung + Dynamic Kota Shop Sign ("TOKO KOSONG" -> "BUKA DONASI PERBAIKAN JALAN")!
-    if (motion) {
-      c.globalAlpha = 0.62;
-      for (let rx = 32; rx < 1400; rx += 56) {
-        if (rx > 198 && rx < 296) continue;
-        const o = Math.round(Math.sin(t * 2.2 + rx * 0.04) * 4);
-        R(c, rx + o, 184, 22, 2, '#ffffff');
-      }
-      c.globalAlpha = 1;
-    }
+    drawBaliAmbient(c, t, motion, !!world.baliSignReplaced);
     drawBaliPierBoat(c, t, wind, motion);
     drawBaliShopSignAndBooth(c, !!world.baliSignReplaced, t, wind, motion);
   } else drawHouseLife(c, world, doorRig, t, motion);

@@ -43,7 +43,14 @@ function drawFrangipaniTree(c: CanvasRenderingContext2D, x: number, y: number, s
 function drawBaliHouse(c: CanvasRenderingContext2D, x: number, y: number, variant: number) {
   R(c, x - 8, y + 3, 188, 12, '#30452e');
   R(c, x, y - 86, 172, 92, '#453329');
-  R(c, x + 5, y - 80, 162, 80, variant ? '#d8b88b' : '#ddd0ab');
+  R(c, x + 5, y - 80, 162, 80, variant ? '#d6ba98' : '#ddd0ab');
+  R(c, x + 5, y - 80, 162, 5, '#a99172');
+  R(c, x + 6, y - 75, 6, 62, '#e8d8b7');
+  R(c, x + 153, y - 75, 10, 62, '#ba9f7b');
+  for (let i = 0; i < 42; i++) {
+    const dx = 11 + Math.floor(hash(i, x) * 150), dy = 14 + Math.floor(hash(i, y) * 56);
+    R(c, x + dx, y - dy, 2 + i % 3, 1, i % 2 ? '#d2bc9a' : '#e8d8b8');
+  }
   R(c, x + 5, y - 12, 162, 12, '#8b7861');
   for (let row = 0; row < 9; row++) {
     const inset = (8 - row) * 5;
@@ -319,6 +326,15 @@ export function getBaliBackground(width: number, height: number): HTMLCanvasElem
   }
   R(c, 216, 96, 4, 158, '#cfa56e');
   R(c, 280, 96, 4, 158, '#cfa56e');
+  // Pilings and rope rail define the pier edges without blocking its walking lane.
+  for (let py = 106; py < 248; py += 24) {
+    for (const px of [211, 282]) {
+      R(c, px - 2, py + 1, 8, 12, '#5c4530'); R(c, px - 1, py, 6, 3, '#e0b77c');
+      R(c, px, py + 5, 4, 2, '#d0ad74');
+    }
+  }
+  R(c, 214, 113, 2, 112, '#d3b37f'); R(c, 283, 113, 2, 112, '#d3b37f');
+
 
   // 2. Kota Singaraja Lush Courtyard Grass, Stone Pavements & Terracotta Sidewalks (y = 248..height)
   R(c, 0, 248, width, height - 248, '#648b55');
@@ -423,13 +439,18 @@ export function getBaliBackground(width: number, height: number): HTMLCanvasElem
 
   // Residential neighborhood south of the boulevard: tiled homes, gardens and paths.
   // Stone footpaths tie the houses into the same continuous town as the main road.
-  for (const px of [348, 1128]) {
-    R(c, px - 29, 562, 58, 198, '#9b927b');
-    for (let yy = 568; yy < 760; yy += 12) for (let xx = px - 26; xx < px + 24; xx += 13)
-      R(c, xx + ((yy / 12 | 0) % 2) * 4, yy, 10, 9, (xx + yy) % 3 ? '#b5ad96' : '#c2b89d');
+  // Each entrance connects around its building to the road, instead of ending at a wall.
+  for (const [px, door] of [[350, 476], [1100, 1226]] as [number, number][]) {
+    R(c, px - 22, 562, 44, 140, '#867f6d');
+    R(c, px - 22, 682, door - px + 24, 20, '#867f6d');
+    for (let yy = 564; yy < 702; yy += 10) for (let xx = px - 20; xx < px + 20; xx += 12)
+      R(c, xx + ((yy / 10 | 0) % 2) * 3, yy, 10, 8, (xx + yy) % 3 ? '#b0a992' : '#c5bba0');
+    for (let xx = px; xx < door; xx += 12) {
+      R(c, xx, 684, 10, 8, '#b7ad95'); R(c, xx + 5, 694, 10, 6, '#c5bba0');
+    }
   }
-  drawBaliHouse(c, 390, 718, 0);
-  drawBaliHouse(c, 1140, 718, 1);
+  drawBaliHouse(c, 390, 680, 0);
+  drawBaliHouse(c, 1140, 680, 1);
   // Layered garden hedges, fences, planters and small roadside stalls.
   for (const [x, y, len] of [[64, 584, 182], [752, 581, 168], [1250, 584, 130]] as [number, number, number][]) {
     R(c, x, y + 7, len, 7, '#45603a');
@@ -692,6 +713,39 @@ export function drawBaliShopSignAndBooth(
     c.globalAlpha = 0.25 + 0.12 * Math.sin(t * 3.8 + wind.gust);
     R(c, cx - 74, sy - 18, 148, 2, '#ffe891');
     c.globalAlpha = 1;
+  }
+}
+
+/** Ambient city sprites stay on the pixel grid and respect reduced motion. */
+export function drawBaliAmbient(c: CanvasRenderingContext2D, t: number, motion: boolean, donated: boolean) {
+  // Two penjor-inspired decorative banners placed beside, never over, the shop sign.
+  for (const [x, y, phase] of [[751, 390, 0], [1240, 390, 2]] as [number,number,number][]) {
+    R(c, x, y - 61, 2, 61, '#765638'); R(c, x - 2, y - 3, 6, 3, '#5a4933');
+    for (let i = 0; i < 6; i++) {
+      const drift = motion ? Math.round(Math.sin(t * 2 + phase + i * .6) * (i / 3)) : 0;
+      R(c, x + i * 3, y - 62 - i + drift, 4, 2, '#b9985e');
+      if (i > 2) R(c, x + i * 3, y - 60 - i + drift, 2, 6, '#eed59b');
+    }
+    const flap = motion ? Math.round(Math.sin(t * 3 + phase) * 2) : 0;
+    R(c, x + 16 + flap, y - 60, 6, 6, '#f2e3b9'); R(c, x + 17 + flap, y - 54, 4, 6, '#d4ad67');
+    R(c, x + 18 + flap, y - 48, 2, 3, '#e5d5aa');
+  }
+  // Short shoreline highlights, not a distracting row across the screen.
+  if (motion) {
+    for (let i = 0; i < 18; i++) {
+      const x = 30 + i * 78 + Math.round(Math.sin(t * 1.3 + i) * 4);
+      if (x > 200 && x < 420) continue;
+      const y = 177 + i % 3 * 4;
+      R(c, x, y, 9 + (i % 3) * 4, 1, '#ecf7df');
+    }
+    for (let i = 0; i < 4; i++) {
+      const x = 80 + i * 370 + Math.round(Math.sin(t * 1.7 + i * 4) * 15);
+      const y = 575 + i % 2 * 24 + Math.round(Math.sin(t * 3 + i) * 3);
+      R(c, x, y, 2, 2, '#f4dca1'); R(c, x + 3, y + ((t * 4 | 0) % 2), 2, 2, '#edd3a4');
+    }
+    if (donated && (Math.sin(t * 2.3) > .3)) {
+      R(c, 939, 367, 2, 6, '#fff0a8'); R(c, 937, 369, 6, 2, '#fff0a8');
+    }
   }
 }
 

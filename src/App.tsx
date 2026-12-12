@@ -2,7 +2,7 @@ import { useEffect, useRef, useState, useSyncExternalStore } from 'react';
 import { createPortal } from 'react-dom';
 import { GameEngine } from './game/engine';
 import type { Destination, GameSnapshot } from './game/model';
-import { CUTSCENE, VILLAGE_SIZE } from './canvas/worldData';
+import { BALI_SIZE, CUTSCENE, VILLAGE_SIZE } from './canvas/worldData';
 import { renderGameWorld, warmupWorldAssets } from './canvas/pixelRenderer';
 import { warmupSprites } from './canvas/sprites';
 import { warmupTrees } from './canvas/trees';
@@ -107,19 +107,19 @@ function Sidebar({ state:s, engine }: { state:GameSnapshot; engine:GameEngine })
 function VillageMap({ engine,state }: {engine:GameEngine;state:GameSnapshot}) {
   const ref=useRef<HTMLCanvasElement>(null);
   const inBali = state.scene === 'bali';
-  const mapSize = inBali ? { width: 1440, height: 760 } : VILLAGE_SIZE;
+  const mapSize = inBali ? BALI_SIZE : VILLAGE_SIZE;
   const mapH=Math.round(745*mapSize.height/mapSize.width);
   useEffect(()=>{
     const ctx=ref.current!.getContext('2d')!;
     const world={...engine.world,scene:(inBali?'bali':'village') as 'bali'|'village',prompt:null,path:[],destination:null,effects:[],action:null,transition:0,reducedMotion:true,player:{...engine.world.player,x:state.scene==='house'?210:engine.world.player.x,y:state.scene==='house'?300:engine.world.player.y}};
     renderGameWorld(ctx,world,{x:mapSize.width/2,y:mapSize.height/2,width:745,height:mapH,scale:745/mapSize.width},{preview:true});
-  },[engine,state.scene,state.progress,inBali,mapSize.width,mapSize.height,mapH]);
-  return <><p className="modal-description">{state.scene==='house'?'Kamu masih di dalam rumah. Keluar dahulu untuk menjelajahi desa.':'Pilih tujuan di Desa Rantau, Pelabuhan Selatan, atau Hutan Gambut. Wira akan otomatis mencari jalan.'}</p>
-    <div className="village-map"><canvas ref={ref} width={745} height={mapH} aria-label="Peta Desa Rantau dengan rumah, Warung Budi, danau, pelabuhan perahu Bali, kanal sekat bakar, sungai gambut, dan suaka hutan gambut"/>
+  },[engine,state.scene,state.progress,state.baliSignReplaced,state.player.x,state.player.y,inBali,mapSize.width,mapSize.height,mapH]);
+  return <><p className="modal-description">{state.scene==='house'?'Kamu masih di dalam rumah. Keluar dahulu untuk menjelajahi desa.':inBali?'Peta Kota Singaraja: pilih pelabuhan, jalan rusak, atau posko donasi. Wira akan mencari jalan.':'Pilih tujuan di Desa Rantau, Pelabuhan Selatan, atau Hutan Gambut. Wira akan otomatis mencari jalan.'}</p>
+    <div className="village-map"><canvas ref={ref} width={745} height={mapH} aria-label={inBali?'Peta Kota Singaraja: pelabuhan, jalan rusak, dan posko donasi':'Peta Desa Rantau dengan rumah, warung, danau dan hutan'}/>
       {((inBali ? [
-        {id:'bali_boat',label:'Pelabuhan Bali',x:19,y:24,icon:'pin'},
-        {id:'bali_road',label:'Jalan Rusak',x:42,y:63,icon:'shield'},
-        {id:'bali_shop',label:'Posko Donasi Jalan',x:61,y:48,icon:'bag'},
+        {id:'bali_boat',label:'Pelabuhan',x:18,y:27,icon:'pin'},
+        {id:'bali_road',label:'Jalan Rusak',x:39,y:65,icon:'shield'},
+        {id:'bali_shop',label:'Posko Donasi',x:62,y:49,icon:'bag'},
       ] : [
         {id:'home',label:'Rumah Wira',x:8,y:22,icon:'home'},
         {id:'shop',label:'Warung Budi',x:21,y:17,icon:'bag'},
@@ -130,6 +130,7 @@ function VillageMap({ engine,state }: {engine:GameEngine;state:GameSnapshot}) {
         {id:'stream',label:'Sungai Gambut',x:86,y:23,icon:'drop'},
         {id:'fire',label:state.progress===100?'Hutan aman':'Titik api',x:63,y:35,icon:'leaf'},
       ]) as {id:Destination;label:string;x:number;y:number;icon:IconName}[]).map(p=><button key={p.id} className="map-marker" style={{left:`${p.x}%`,top:`${p.y}%`}} disabled={state.scene==='house'||!!state.dialogue||(p.id==='fire'&&state.progress===100)} onClick={()=>engine.go(p.id)}><Icon name={p.icon} size={14}/>{p.label}</button>)}
+      {state.scene!=='house' && <span className="map-player" style={{left:`${state.player.x/mapSize.width*100}%`,top:`${state.player.y/mapSize.height*100}%`}} aria-label="Posisi Wira" title="Posisi Wira"><span>Wira</span></span>}
     </div>
     {state.scene==='house'&&<button className="button button-primary map-exit" onClick={()=>engine.go('exit')}>Keluar rumah<Icon name="arrow" size={17}/></button>}
   </>;
