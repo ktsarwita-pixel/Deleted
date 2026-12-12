@@ -1,3 +1,4 @@
+import { BALI_DECORS } from './worldData';
 import { FILL_DURATION, type GameWorld, type Viewport } from '../game/model';
 import type { CollectibleItem, Direction, FireHotspot, PlayerState, SceneType } from '../types/gameTypes';
 import { getBackground, hash, poly, R, text } from './backgrounds';
@@ -12,7 +13,7 @@ import { FxSystem } from './fx';
 import { canStand, CUTSCENE, INITIAL_FIRE_HOTSPOTS, isOnUnifiedPath } from './worldData';
 import { DropletField, Pendulum, RippleField, Spring, windAt, windAtFast, type Wind } from './physics';
 import { renderNusantaraVoyageOverlay, voyageDepartureOffset, warmupNusantaraAtlas } from './nusantaraVoyage';
-import { drawBaliAmbient, drawBaliPierBoat, drawBaliShopSignAndBooth } from './baliKota';
+import { drawBaliAmbient, drawBaliDecor, drawBaliPierBoat, drawBaliShopSignAndBooth } from './baliKota';
 import { drawPierFoam, drawPierReflections, fishJumpStaysInWater, isOceanWater, isStreamWater, isWater, OCEAN, OCEAN_DOCK, onPier, pierRippleSpots, PIER, STREAM, STREAM_BRIDGE, suakaStreamSpan } from './water';
 import { drawFireGround, drawFirePit, fireLightRadius } from './fire';
 import { drawScreenAtmosphere, drawWorldCanopySmoke, drawWorldGroundFog } from './fog';
@@ -2125,7 +2126,12 @@ export function renderGameWorld(c: CanvasRenderingContext2D, world: GameWorld, v
   let rakaData: ReturnType<typeof patrolNpc> | null = null;
   const npcMotion: MotionInfo = { dt: m?.dt ?? 0, vx: 0, vy: 0, speed: 0, lean: 0, wind, reduced: !motion };
 
-  if (!village && !isBali) {
+  if (isBali) {
+    for (let i = 0; i < BALI_DECORS.length; i++) {
+      const d = BALI_DECORS[i];
+      if (preview || (d.x + d.size >= cLeft && d.x - 50 <= cRight && d.y >= cTop && d.y - 110 <= cBot)) pushSort(d.y, 15, i);
+    }
+  } else if (!village) {
     pushSort(312, 3);
     pushSort(534, 4);
   } else if (village) {
@@ -2229,6 +2235,7 @@ export function renderGameWorld(c: CanvasRenderingContext2D, world: GameWorld, v
   for (let n = 0; n < sortCount; n++) {
     const slot = sortPool[sortOrder[n]];
     switch (slot.kind) {
+      case 15: drawBaliDecor(c, slot.idx, t, motion); break;
       case 0: drawCollectible(c, world.collectibles[slot.idx], t); break;
       case 1: drawPlayer(c, world, pspec, m, t, wind); break;
       case 2: {

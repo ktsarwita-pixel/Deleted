@@ -44,6 +44,16 @@ export const BALI_INTERACTIONS: Interaction[] = [
   { id: 'bali_boat', kind: 'bali_boat', x: 268, y: 176, stand: { x: 250, y: 196 }, radius: 98, label: 'Kembali berlayar ke Kalimantan' },
 ];
 
+// Ground contact points shared by rendering and collision. Decorative canopies do not block walking.
+export const BALI_DECORS: { kind: 'tree' | 'palm' | 'penjor' | 'bench' | 'fence' | 'wall'; x: number; y: number; size: number }[] = [
+  ...([[138,358,1.05],[362,356,1],[678,362,1.08],[1012,360,1],[214,624,1.12],[642,636,1.06],[964,628,1.1]] as [number,number,number][]).map(([x,y,size]) => ({kind:'tree' as const,x,y,size})),
+  ...([[60,376],[1374,374],[742,391],[1352,703]] as [number,number][]).map(([x,y]) => ({kind:'palm' as const,x,y,size:1})),
+  ...([[751,390],[1240,390]] as [number,number][]).map(([x,y]) => ({kind:'penjor' as const,x,y,size:1})),
+  ...([90,1260].map(x => ({kind:'bench' as const,x,y:401,size:28}))),
+  ...([66,680,1000,1332].map(x => ({kind:'fence' as const,x,y:652,size:48}))),
+  ...([[54,348,92],[1260,350,128],[600,397,52]] as [number,number,number][]).map(([x,y,size]) => ({kind:'wall' as const,x,y,size})),
+];
+
 const BALI_OBSTACLES = [
   { x: 166, y: 268, w: 44, h: 42 },  // West Candi Bentar tower
   { x: 290, y: 268, w: 44, h: 42 },  // East Candi Bentar tower
@@ -258,6 +268,13 @@ export function canStand(scene: SceneType, x: number, y: number): boolean {
     for (let i = 0; i < BALI_OBSTACLES.length; i++) {
       const r = BALI_OBSTACLES[i];
       if (x > r.x - 8 && x < r.x + r.w + 8 && y > r.y && y < r.y + r.h + 8) return false;
+    }
+    for (const d of BALI_DECORS) {
+      // Small footprints leave the canopy walkable and keep paths open.
+      const left = d.kind === 'tree' ? d.x - 11 : d.kind === 'palm' ? d.x - 7 : d.kind === 'penjor' ? d.x - 3 : d.x - 2;
+      const right = d.kind === 'tree' ? d.x + 11 : d.kind === 'palm' ? d.x + 7 : d.kind === 'penjor' ? d.x + 3 : d.x + d.size + 2;
+      const depth = d.kind === 'tree' || d.kind === 'palm' ? 10 : d.kind === 'penjor' ? 5 : 9;
+      if (x > left - 6 && x < right + 6 && y > d.y - depth && y < d.y + 6) return false;
     }
     return true;
   }

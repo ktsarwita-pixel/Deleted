@@ -2,6 +2,7 @@ import { R, poly, hash } from './backgrounds';
 import type { Wind } from './physics';
 import { drawTree } from './trees';
 import { drawHouseSprite, drawShopSprite, drawShrineSprite } from './baliSprites';
+import { BALI_DECORS } from './worldData';
 
 export const BALI_CUTSCENE_DURATION = 9.2;
 
@@ -293,12 +294,12 @@ export function getBaliBackground(width: number, height: number): HTMLCanvasElem
 
   // 3. KOTA SINGARAJA MAIN ROAD (`y = 426..542`) — VISIBLY BROKEN, CRACKED & FULL OF POTHOLES!
   // Terracotta Balinese brick sidewalks north & south of the road
-  R(c, 74, 404, 1320, 22, '#b86c4f');
-  R(c, 74, 422, 1320, 4, '#d9cbb8');
-  R(c, 74, 542, 1320, 22, '#b86c4f');
-  R(c, 74, 542, 1320, 4, '#d9cbb8');
+  R(c, 0, 404, width, 22, '#b86c4f');
+  R(c, 0, 422, width, 4, '#d9cbb8');
+  R(c, 0, 542, width, 22, '#b86c4f');
+  R(c, 0, 542, width, 4, '#d9cbb8');
   // Weathered grey-charcoal city asphalt
-  R(c, 74, 426, 1320, 116, '#4f4d4a');
+  R(c, 0, 426, width, 116, '#4f4d4a');
   for (let i = 0; i < 520; i++) {
     const x = 76 + Math.floor(hash(i, 221) * 1314), y = 428 + Math.floor(hash(i, 222) * 112);
     R(c, x, y, 2 + (i % 4) * 2, 1, i % 3 === 0 ? '#66625b' : i % 3 === 1 ? '#454641' : '#595752');
@@ -308,7 +309,7 @@ export function getBaliBackground(width: number, height: number): HTMLCanvasElem
     R(c, x + 3, y, w - 6, 2, '#575650'); R(c, x, y + 2, w, 8, '#575650'); R(c, x + 4, y + 10, w - 9, 2, '#575650');
   }
   // Faded broken center lane dashes
-  for (let rx = 96; rx < 1360; rx += 46) {
+  for (let rx = 4; rx < width; rx += 46) {
     if (rx > 410 && rx < 470) continue; // wiped out by huge pothole!
     if (rx > 690 && rx < 755) continue;
     R(c, rx, 482, 24, 4, '#cfc49b');
@@ -366,13 +367,15 @@ export function getBaliBackground(width: number, height: number): HTMLCanvasElem
   // Stone footpaths tie the houses into the same continuous town as the main road.
   // Each entrance connects around its building to the road, instead of ending at a wall.
   for (const [px, door] of [[350, 476], [1100, 1226]] as [number, number][]) {
-    R(c, px - 22, 562, 44, 140, '#867f6d');
-    R(c, px - 22, 682, door - px + 24, 20, '#867f6d');
-    for (let yy = 564; yy < 702; yy += 10) for (let xx = px - 20; xx < px + 20; xx += 12)
-      R(c, xx + ((yy / 10 | 0) % 2) * 3, yy, 10, 8, (xx + yy) % 3 ? '#b0a992' : '#c5bba0');
-    for (let xx = px; xx < door; xx += 12) {
-      R(c, xx, 684, 10, 8, '#b7ad95'); R(c, xx + 5, 694, 10, 6, '#c5bba0');
+    // Route around the west side of each house and meet its front step.
+    R(c, px - 20, 562, 40, 146, '#867f6d');
+    R(c, px - 20, 690, door - px + 42, 18, '#867f6d');
+    for (let yy = 564; yy < 708; yy += 10) for (let xx = px - 18; xx < px + 18; xx += 12)
+      R(c, xx, yy, 10, Math.min(8,708-yy), (xx + yy) % 3 ? '#b0a992' : '#c5bba0');
+    for (let xx = px + 18; xx < door + 20; xx += 12) {
+      R(c, xx, 692, 10, 7, '#b7ad95'); R(c, xx, 701, 10, 6, '#c5bba0');
     }
+    R(c, door - 18, 682, 36, 11, '#b9ae95');
   }
 
   // Layered garden hedges, fences, planters and small roadside stalls.
@@ -384,11 +387,6 @@ export function getBaliBackground(width: number, height: number): HTMLCanvasElem
       if (dx % 42 === 0) R(c, x + dx + 6, y, 2, 2, '#f4e3ca');
     }
   }
-  for (const x of [66, 680, 1000, 1332]) {
-    R(c, x, 623, 4, 29, '#604a35'); R(c, x + 44, 623, 4, 29, '#604a35');
-    R(c, x - 3, 627, 54, 4, '#bc9462'); R(c, x - 3, 640, 54, 4, '#bc9462');
-    for (let dx = 1; dx < 49; dx += 8) R(c, x + dx, 621, 4, 28, '#a37a4c');
-  }
   // Dense paving, shrubs and little offering baskets add fine pixel detail.
   for (let i = 0; i < 90; i++) {
     const x = 70 + Math.floor(hash(i, 113) * 1300), y = 574 + Math.floor(hash(i, 114) * 174);
@@ -398,9 +396,6 @@ export function getBaliBackground(width: number, height: number): HTMLCanvasElem
   }
 
   // Garden precincts, stone lamps, Balinese offerings and coastal palms.
-  drawCourtyardWall(c, 54, 324, 92);
-  drawCourtyardWall(c, 1260, 326, 128);
-  drawCourtyardWall(c, 600, 373, 52);
   drawStoneLantern(c, 1068, 387); drawStoneLantern(c, 1210, 387);
   drawOffering(c, 1069, 391); drawOffering(c, 1201, 391); drawOffering(c, 812, 398);
   // A small roadside produce cart with a striped awning and baskets.
@@ -427,14 +422,6 @@ export function getBaliBackground(width: number, height: number): HTMLCanvasElem
 
   // Candi Bentar Harbor Gateway & Frangipani Trees
   drawCandiBentar(c, 250, 304);
-  drawFrangipaniTree(c, 138, 358, 1.05);
-  drawFrangipaniTree(c, 362, 356, 1.0);
-  drawFrangipaniTree(c, 678, 362, 1.08);
-  drawFrangipaniTree(c, 1012, 360, 1.0);
-  drawFrangipaniTree(c, 214, 624, 1.12);
-  drawFrangipaniTree(c, 642, 636, 1.06);
-  drawFrangipaniTree(c, 964, 628, 1.1);
-
   // Hand-placed pixel details: tilework, weathering and street furniture.
   // Roof shingles follow the stepped roof silhouette rather than floating outside it.
   for (const [left, right, top] of [[418, 598, 268], [790, 970, 264]] as [number, number, number][]) {
@@ -478,10 +465,6 @@ export function getBaliBackground(width: number, height: number): HTMLCanvasElem
     R(c, x + 5, 377, 3, 3, '#f7e8d1');
   }
   // Wooden benches and pixel street lamps along the promenade, clear of the path.
-  for (const x of [90, 1260]) {
-    R(c, x, 379, 3, 22, '#4a392c'); R(c, x + 25, 379, 3, 22, '#4a392c');
-    R(c, x - 2, 375, 32, 5, '#ad754a'); R(c, x - 2, 383, 32, 4, '#8a5d3c');
-  }
   for (const x of [326, 1210]) {
     R(c, x, 347, 4, 50, '#423b35'); R(c, x - 3, 392, 10, 5, '#726458');
     R(c, x - 4, 342, 12, 8, '#40362e'); R(c, x - 2, 343, 8, 5, '#f6d485');
@@ -649,22 +632,31 @@ export function drawBaliShopSignAndBooth(
 }
 
 /** Ambient city sprites stay on the pixel grid and respect reduced motion. */
-export function drawBaliAmbient(c: CanvasRenderingContext2D, t: number, motion: boolean, donated: boolean) {
-  for (const [x, y] of [[60, 376], [1374, 374], [742, 391], [1352, 703]] as [number,number][]) drawPalm(c, x, y, t, motion);
-  // Two penjor-inspired decorative banners placed beside, never over, the shop sign.
-  for (const [x, y, phase] of [[751, 390, 0], [1240, 390, 2]] as [number,number,number][]) {
-    R(c, x, y - 61, 2, 61, '#765638'); R(c, x - 2, y - 3, 6, 3, '#5a4933');
-    for (let i = 0; i < 18; i++) {
-      const bend = Math.floor(i * i / 42);
-      R(c, x + i, y - 62 - bend, 2, 2, '#b9985e');
-    }
-    const tipX = x + 17, tipY = y - 68;
-    const flap = motion ? Math.round(Math.sin(t * 2.4 + phase)) : 0;
-    R(c, tipX, tipY, 2, 10, '#ddc28d');
-    R(c, tipX + 1, tipY + 5, 6, 4, '#f2e3b9');
-    R(c, tipX + 1 + flap, tipY + 9, 5, 5, '#d4ad67');
-    R(c, tipX + 2 + flap, tipY + 14, 3, 2, '#e5d5aa');
+// Drawn in the same depth queue as the player, using the same anchors as collision.
+export function drawBaliDecor(c: CanvasRenderingContext2D, index: number, t: number, motion: boolean) {
+  const d = BALI_DECORS[index], { x, y } = d;
+  if (d.kind === 'tree') { drawFrangipaniTree(c, x, y, d.size); return; }
+  if (d.kind === 'palm') { drawPalm(c, x, y, t, motion); return; }
+  if (d.kind === 'wall') { drawCourtyardWall(c, x, y - 24, d.size); return; }
+  if (d.kind === 'bench') {
+    R(c,x,y-22,3,22,'#4a392c'); R(c,x+25,y-22,3,22,'#4a392c');
+    R(c,x-2,y-26,32,5,'#ad754a'); R(c,x-2,y-18,32,4,'#8a5d3c');
+    R(c,x+1,y-25,25,1,'#d39d6b'); R(c,x+2,y-17,2,2,'#e2b783'); R(c,x+23,y-17,2,2,'#e2b783'); return;
   }
+  if (d.kind === 'fence') {
+    R(c,x,y-29,4,29,'#604a35'); R(c,x+44,y-29,4,29,'#604a35');
+    R(c,x-3,y-25,54,4,'#bc9462'); R(c,x-3,y-12,54,4,'#bc9462');
+    for(let dx=1;dx<49;dx+=8) { R(c,x+dx,y-31,4,28,'#a37a4c'); R(c,x+dx,y-31,2,3,'#e0b780'); }
+    return;
+  }
+  R(c,x,y-61,2,61,'#765638'); R(c,x-2,y-3,6,3,'#5a4933');
+  for(let i=0;i<18;i++) R(c,x+i,y-62-Math.floor(i*i/42),2,2,'#b9985e');
+  const tipX=x+17, tipY=y-68, flap=motion?Math.round(Math.sin(t*2.4+x*.02)):0;
+  R(c,tipX,tipY,2,10,'#ddc28d'); R(c,tipX+1,tipY+5,6,4,'#f2e3b9');
+  R(c,tipX+1+flap,tipY+9,5,5,'#d4ad67'); R(c,tipX+2+flap,tipY+14,3,2,'#e5d5aa');
+}
+
+export function drawBaliAmbient(c: CanvasRenderingContext2D, t: number, motion: boolean, donated: boolean) {
   // Short shoreline highlights, not a distracting row across the screen.
   if (motion) {
     for (let i = 0; i < 18; i++) {
