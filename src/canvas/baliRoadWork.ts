@@ -124,30 +124,29 @@ function rollerSprite(frame:number) {
     R(c,65,24,6,2,'#3a3e31'); R(c,69,26,2,8,'#444638');
     R(c,63,27,4,3,'#d6a27a');
     R(c,52,36,14,2,'#334b49');
-    // Both drums are broad cylindrical steel, in protective forks. Grime
-    // bands move with the roller's displacement rather than independently.
+    // Side-on steel drums: axles point across the vehicle, so their
+    // circular faces roll along the road rather than pointing forward.
     for(const x of [9,77]) {
-      // Three-quarter cylinder: broad curved tread, with its circular end
-      // facing the machine's front (right), and a fork outside the drum.
-      R(c,x+4,35,21,2,'#745d38'); R(c,x+2,37,25,2,'#d8b76f');
-      R(c,x+1,39,27,2,'#544d3c');
-      R(c,x+4,40,18,1,'#52665c'); R(c,x+2,41,23,2,'#657b6e');
-      R(c,x+1,43,25,14,'#82998b'); R(c,x+2,57,23,2,'#566e61');
-      R(c,x+4,59,19,2,'#435a50');
-      R(c,x+4,42,17,2,'#cdd9c5'); R(c,x+3,44,18,3,'#b2c4b3');
-      R(c,x+3,47,18,5,'#9bb09f'); R(c,x+3,52,18,4,'#849d8d');
-      R(c,x+4,56,17,2,'#708b79');
-      for(let j=0;j<3;j++) {
-        const yy=44+(j*5+frame)%13;
-        R(c,x+6,yy,12,1,yy<49?'#a3b9a7':'#718b7b');
+      R(c,x+3,37,23,3,'#bd943f'); R(c,x+1,39,27,3,'#624e30');
+      // Far edge and tread thickness.
+      R(c,x+11,40,11,21,'#485d52'); R(c,x+7,42,19,17,'#485d52');
+      R(c,x+5,45,22,11,'#485d52');
+      R(c,x+8,40,10,21,'#718c7b'); R(c,x+5,42,16,17,'#718c7b');
+      R(c,x+3,45,20,11,'#718c7b');
+      R(c,x+8,41,13,1,'#d3dec9'); R(c,x+5,43,17,2,'#b2c8b4');
+      R(c,x+4,46,18,9,'#98b09d'); R(c,x+5,55,16,3,'#718d7b');
+      R(c,x+8,58,11,1,'#536d5e');
+      // Radial scuffs revolve with travel, making rolling direction legible.
+      const spokes=[[0,-6],[4,-4],[6,0],[4,4],[0,6],[-4,4],[-6,0],[-4,-4]];
+      for(let k=0;k<4;k++) {
+        const [dx,dy]=spokes[(frame+k*2)%8];
+        R(c,x+13+dx,50+dy,2,2,'#617f6c');
+        R(c,x+13+Math.round(dx/2),50+Math.round(dy/2),1,1,'#d3ddc7');
       }
-      // Stepped oval end plate, inset bearing and attachment bolt.
-      R(c,x+21,41,4,1,'#536c5e'); R(c,x+20,42,6,2,'#4d6559');
-      R(c,x+20,44,8,12,'#506b5d'); R(c,x+21,56,6,3,'#43594f');
-      R(c,x+22,43,4,2,'#9fb4a2'); R(c,x+21,45,7,9,'#8ba491');
-      R(c,x+22,54,5,3,'#698573'); R(c,x+24,47,3,5,'#c3d0b9');
-      R(c,x+25,48,2,3,'#4c6759'); R(c,x+25,48,1,1,'#ecdfb0');
-      R(c,x+1,43,2,12,'#d0d9bf'); R(c,x+3,59,20,1,'#a0b3a1');
+      // Fixed fork and axle sit above the rotating drum.
+      R(c,x+1,39,3,13,'#a77e33'); R(c,x+1,40,1,10,'#f0ce78');
+      R(c,x+11,48,6,5,'#455c4e'); R(c,x+12,49,4,3,'#d4dbbf');
+      R(c,x+13,50,2,1,'#5a7462');
     }
     // Fork fasteners and work lights.
     R(c,38,40,4,4,'#d9b365'); R(c,39,41,1,1,'#fff0bb');
@@ -159,7 +158,7 @@ function rollerSprite(frame:number) {
 export function drawRoadRoller(c:CanvasRenderingContext2D,x:number,y:number,t:number,motion:boolean) {
   // Actual displacement drives drum rotation; no independent bobbing or sliding wheels.
   const travel=motion?Math.sin(t*.65)*15:0;
-  const frame=motion?Math.floor((travel+15)/4)%8:0;
+  const frame=motion?((Math.floor(travel/3)%8)+8)%8:0;
   const px=Math.round(x+travel);
   R(c,px-109,y-4,218,7,'#202c2390');
   c.drawImage(rollerSprite(frame),px-112,Math.round(y)-122,224,130);
@@ -168,35 +167,29 @@ function carSprite(variant:number,frame:number) {
   const key=variant+':'+frame; let cv=carFrames.get(key); if(cv) return cv;
   const [body,light,shade]=[['#a94e3b','#dc8762','#733d31'],['#4b7e81','#8db4a9','#355c60'],['#b99654','#e2c68b','#796441'],['#72845b','#a7b887','#4f6046']][variant%4];
   cv=makeSprite(92,42,c=>{
-    // Longer body and higher windows: roughly a car length of 2.5 citizen heights.
-    // Offset top and nose planes echo the world's three-quarter pixel buildings.
-    R(c,8,26,76,8,'#423c32'); R(c,10,21,72,11,shade);
-    R(c,12,19,67,11,body); R(c,15,17,58,4,body);
-    R(c,20,13,43,6,shade); R(c,24,9,33,5,body);
-    R(c,27,7,28,3,light); R(c,24,9,33,1,'#e7c69a');
-    if(variant%2===1){ R(c,20,8,43,11,shade); R(c,23,5,36,10,body); R(c,25,5,32,2,light); }
-    R(c,21,14,40,5,'#354945'); R(c,24,12,14,6,'#8aafa2');
-    R(c,41,12,15,6,'#9cbcae'); R(c,25,13,2,4,'#dae5cf');
-    R(c,43,13,8,1,'#dce6d0'); R(c,38,11,3,9,shade);
-    R(c,56,14,5,4,'#769a90'); R(c,59,15,4,4,shade);
-    if(variant%2===1){
-      R(c,23,9,15,7,'#8aafa2'); R(c,41,9,15,7,'#9cbcae');
-      R(c,38,8,3,10,shade); R(c,24,10,2,5,'#dce4cd');
-      R(c,43,10,8,1,'#dce4cd');
-    }
-    // Raise the driver's window enough to show a real citizen head at its
-    // native 1x atlas size, rather than a tiny anonymous face.
-    R(c,40,3,20,2,shade); R(c,41,2,18,2,light);
-    R(c,40,5,20,14,'#354945'); R(c,41,5,18,14,'#9cbcae');
-    c.save(); c.beginPath(); c.rect(41,5,18,14); c.clip();
+    // Low continuous roof, sloped windshield and a full-width hood.
+    R(c,8,27,76,7,'#423c32'); R(c,10,22,72,10,shade);
+    R(c,12,20,67,10,body); R(c,15,18,56,4,body);
+    R(c,19,15,47,4,shade); R(c,22,11,40,6,body);
+    R(c,25,5,32,2,shade); R(c,23,7,37,3,body);
+    R(c,25,5,31,1,light); R(c,22,9,39,2,light);
+    if(variant%2===1) { R(c,20,7,5,10,body); R(c,19,10,4,9,shade); }
+    // Glazing fits under the same roof on both sides of the centre pillar.
+    R(c,22,10,17,9,'#354945'); R(c,24,11,14,7,'#86aa9d');
+    R(c,25,11,2,5,'#d8e2c9'); R(c,40,9,20,10,'#354945');
+    R(c,41,10,17,8,'#9cbcae');
+    c.save(); c.beginPath(); c.rect(41,10,17,8); c.clip();
     const driver:Who = (['bali_man_blue','bali_woman','bali_man_ochre','bali_woman_gold'] as Who[])[variant%4];
-    c.drawImage(citizenFrame(driver),9,7,18,14,41,5,18,14);
+    c.drawImage(citizenFrame(driver),9,7,18,14,41,7,18,14);
     c.restore();
-    R(c,39,4,2,15,shade); R(c,59,4,2,15,shade);
+    R(c,38,9,3,11,shade); R(c,59,10,2,9,shade);
+    R(c,60,12,3,6,body); R(c,62,15,3,4,body);
+    // Door panels, handles, wheel arches and side mirror.
     R(c,14,20,57,2,light); R(c,14,23,56,6,body);
     R(c,39,20,1,10,shade); R(c,59,20,1,10,shade);
     R(c,26,23,6,1,'#ead2aa'); R(c,47,23,6,1,'#ead2aa');
-    R(c,63,19,4,2,'#4b4739'); R(c,64,19,2,1,'#d7cba4');
+    R(c,62,18,4,2,'#4b4739'); R(c,63,18,2,1,'#d7cba4');
+    R(c,65,19,11,2,light); R(c,70,21,8,1,'#edd1a0');
     // Three-quarter front nose, headlights, grille and license plate.
     R(c,74,21,8,8,shade); R(c,77,22,6,6,body);
     R(c,78,22,5,2,'#f7e3a3'); R(c,80,25,4,3,'#4a5045');
