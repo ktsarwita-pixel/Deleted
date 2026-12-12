@@ -70,11 +70,17 @@ function rollerSprite(frame:number) {
   cv=makeSprite(112,65,c=>{
     // Tandem asphalt roller: two steel drums, articulated frame and open cab.
     // It is longer than the workers are tall and uses the same 2px art grid.
+    // Far-side chassis and top deck project away from the near face.
+    R(c,12,40,94,5,'#57482e'); R(c,16,37,84,4,'#b18438');
+    R(c,21,35,75,2,'#e5bd68'); R(c,96,37,6,4,'#80602d');
     R(c,8,46,96,5,'#43382c'); R(c,14,40,84,8,'#79532b');
     R(c,16,39,79,3,'#e4ae42'); R(c,15,43,79,2,'#f1c865');
     // Rear engine compartment, sloped cover, grille and exhaust.
     R(c,13,29,31,14,'#a16b27'); R(c,16,25,27,16,'#da9f36');
+    // Sunlit hood top and darker far end make the housing a solid volume.
+    R(c,22,19,22,3,'#ad7d30'); R(c,20,21,24,3,'#f2c66d');
     R(c,19,22,22,4,'#efc466'); R(c,18,24,25,2,'#ffdc85');
+    R(c,41,24,4,3,'#a26d28'); R(c,43,27,3,11,'#865926');
     R(c,17,30,19,9,'#5d5941'); R(c,18,31,17,1,'#c8b278');
     for(let j=0;j<6;j++) R(c,19+j*3,33,1,5,'#b8b18a');
     R(c,37,29,4,8,'#bb842d'); R(c,38,30,2,2,'#f7d27d');
@@ -86,31 +92,38 @@ function rollerSprite(frame:number) {
     for(let j=0;j<4;j++) R(c,49+j*4,45,2,2,'#f2c25b');
     R(c,68,34,5,12,'#514637'); R(c,69,38,3,3,'#e5c478');
     // Tall rollover frame and deep canopy, independent rear supports.
+    // Far cab uprights remain visible inside the near rollover frame.
+    R(c,48,8,2,29,'#78633e'); R(c,75,8,2,30,'#78633e');
     R(c,43,10,4,29,'#4c4130'); R(c,72,10,4,30,'#4c4130');
+    R(c,47,3,31,3,'#98712f'); R(c,44,5,35,3,'#eac36b');
     R(c,40,9,39,4,'#624624'); R(c,43,6,34,4,'#d4a644');
     R(c,46,5,28,2,'#f4cd73'); R(c,42,10,36,1,'#ffe09a');
     R(c,76,5,4,3,'#ecb52c'); R(c,77,5,2,2,'#ffe483');
     // Operator seat and a helmeted driver at the game character scale.
     R(c,48,27,5,10,'#4a4133'); R(c,49,34,15,3,'#4b3c2e');
-    R(c,52,15,10,2,'#674e2c'); R(c,53,13,8,3,'#f4d16e');
-    R(c,52,17,10,2,'#d7ad48'); R(c,53,19,8,7,'#d5a276');
-    R(c,54,19,6,5,'#eab98d'); R(c,58,20,2,1,'#3b3028');
-    R(c,51,26,11,8,'#d16e2a'); R(c,52,28,9,2,'#f4dfa8');
-    R(c,60,27,5,3,'#d6a27a'); R(c,64,25,3,3,'#e8b68a');
+    R(c,50,14,13,3,'#694d2b'); R(c,52,12,10,3,'#f4d16e');
+    R(c,50,17,14,2,'#c79f45'); R(c,52,19,10,7,'#d5a276');
+    R(c,53,19,8,5,'#eab98d'); R(c,58,20,2,1,'#3b3028');
+    R(c,50,26,13,9,'#d16e2a'); R(c,51,28,11,2,'#f4dfa8');
+    R(c,61,27,4,3,'#d6a27a'); R(c,64,25,3,3,'#e8b68a');
     R(c,65,24,6,2,'#3a3e31'); R(c,69,26,2,8,'#444638');
     R(c,52,34,10,2,'#405859'); R(c,58,36,8,2,'#334b49');
     // Both drums are broad cylindrical steel, in protective forks. Grime
     // bands move with the roller's displacement rather than independently.
     for(const x of [9,77]) {
-      R(c,x+1,36,25,3,'#765b2e'); R(c,x+3,35,21,1,'#e6c47a');
-      R(c,x,39,28,3,'#504d39');
-      rounded(c,x,40,29,20,'#4a5b54'); rounded(c,x+2,41,25,18,'#7f9188');
-      rounded(c,x+4,42,21,16,'#abbcb0'); R(c,x+5,43,4,12,'#d8deca');
-      R(c,x+24,44,2,11,'#71877a'); R(c,x+4,57,21,2,'#61776d');
-      for(let j=0;j<3;j++){const yy=43+(j*5+frame)%13;R(c,x+10,yy,11,1,'#8b9e90');}
-      R(c,x+1,44,2,10,'#596a5f'); R(c,x+26,44,2,10,'#52685d');
-      R(c,x+1,46,2,3,'#d6cc9b'); R(c,x+26,46,2,3,'#c6cba9');
-      R(c,x+2,59,25,2,'#485c52'); R(c,x+4,60,21,1,'#9bafa0');
+      // Far rim, cylindrical surface, and the near circular end cap.
+      R(c,x+5,34,19,3,'#76633c'); R(c,x+3,36,23,3,'#e4bf72');
+      R(c,x+1,39,26,3,'#554b37');
+      rounded(c,x,40,29,20,'#42564e');
+      rounded(c,x+2,41,22,18,'#83978c');
+      R(c,x+5,42,16,2,'#c9d3bf'); R(c,x+4,44,17,10,'#a9baab');
+      R(c,x+5,44,3,10,'#d6dfc9'); R(c,x+4,55,18,3,'#738a7c');
+      for(let j=0;j<3;j++) {const yy=43+(j*5+frame)%13;R(c,x+9,yy,10,1,'#889f91');}
+      // Near end face and hub, visibly offset from the drum's outer rim.
+      R(c,x+22,42,4,16,'#566e60'); R(c,x+24,44,4,12,'#6c8274');
+      R(c,x+25,46,3,8,'#a8b9a6'); R(c,x+26,48,2,4,'#d0d7bf');
+      R(c,x+25,49,2,2,'#61766a'); R(c,x+2,59,24,2,'#43594e');
+      R(c,x+3,60,20,1,'#a3b6a5');
     }
     // Fork fasteners and work lights.
     R(c,38,40,4,4,'#d9b365'); R(c,39,41,1,1,'#fff0bb');
@@ -130,54 +143,49 @@ export function drawRoadRoller(c:CanvasRenderingContext2D,x:number,y:number,t:nu
 function carSprite(variant:number,frame:number) {
   const key=variant+':'+frame; let cv=carFrames.get(key); if(cv) return cv;
   const [body,light,shade]=[['#a94e3b','#dc8762','#733d31'],['#4b7e81','#8db4a9','#355c60'],['#b99654','#e2c68b','#796441'],['#72845b','#a7b887','#4f6046']][variant%4];
-  cv=makeSprite(76,36,c=>{
-    // Compact four-door car, consistent side view with the roller and crew.
-    R(c,5,23,66,7,'#423c32'); R(c,7,19,63,9,shade);
-    R(c,9,17,58,10,body); R(c,12,15,49,4,body);
-    R(c,18,11,36,6,shade); R(c,22,8,27,5,body);
-    R(c,24,7,22,2,light); R(c,13,16,47,1,light);
-    if (variant % 2 === 1) {
-      // Tall-roof minibus silhouette, common on local roads.
-      R(c,16,7,39,10,shade); R(c,19,5,32,9,body);
-      R(c,21,5,28,2,light); R(c,16,14,39,3,body);
+  cv=makeSprite(92,42,c=>{
+    // Longer body and higher windows: roughly a car length of 2.5 citizen heights.
+    // Offset top and nose planes echo the world's three-quarter pixel buildings.
+    R(c,8,26,76,8,'#423c32'); R(c,10,21,72,11,shade);
+    R(c,12,19,67,11,body); R(c,15,17,58,4,body);
+    R(c,20,13,43,6,shade); R(c,24,9,33,5,body);
+    R(c,27,7,28,3,light); R(c,24,9,33,1,'#e7c69a');
+    if(variant%2===1){ R(c,20,8,43,11,shade); R(c,23,5,36,10,body); R(c,25,5,32,2,light); }
+    R(c,21,14,40,5,'#354945'); R(c,24,12,14,6,'#8aafa2');
+    R(c,41,12,15,6,'#9cbcae'); R(c,25,13,2,4,'#dae5cf');
+    R(c,43,13,8,1,'#dce6d0'); R(c,38,11,3,9,shade);
+    R(c,56,14,5,4,'#769a90'); R(c,59,15,4,4,shade);
+    if(variant%2===1){
+      R(c,23,9,15,7,'#8aafa2'); R(c,41,9,15,7,'#9cbcae');
+      R(c,38,8,3,10,shade); R(c,24,10,2,5,'#dce4cd');
+      R(c,43,10,8,1,'#dce4cd');
     }
-    // Window opening, two panes, pillars and reflected sky.
-    R(c,19,12,35,5,'#394b47'); R(c,22,11,13,5,'#90afa3');
-    R(c,38,11,11,5,'#a0b9a8'); R(c,22,12,2,3,'#d6dfc6');
-    R(c,39,12,6,1,'#dae2cb'); R(c,35,10,3,8,'#544336');
-    R(c,50,13,4,4,'#73958c'); R(c,51,15,4,2,shade);
-    if (variant % 2 === 1) {
-      R(c,19,9,34,7,'#394b47'); R(c,21,9,12,6,'#93b3a8');
-      R(c,36,9,13,6,'#a3bfae'); R(c,33,8,3,9,shade);
-      R(c,22,10,2,4,'#dce4cb'); R(c,39,10,7,1,'#dbe5ce');
-    }
-    // Small occupant silhouette, not a full-sized head in the window.
-    R(c,43,12,3,3,'#b78a69'); R(c,43,12,3,1,'#43392f');
-    R(c,42,15,5,1,'#50695e');
-    // Door seams, handles, sill, mirrors and bumpers.
-    R(c,13,18,47,2,light); R(c,13,21,46,5,body);
-    R(c,35,18,1,8,shade); R(c,51,18,1,8,shade);
-    R(c,25,20,5,1,'#ead2aa'); R(c,41,20,5,1,'#ead2aa');
-    R(c,16,23,5,1,light); R(c,54,23,5,1,light);
-    R(c,53,16,4,2,'#4c4939'); R(c,54,16,2,1,'#d7caa3');
-    R(c,7,19,3,3,'#d77d5e'); R(c,64,19,4,3,'#f4dfa0');
-    R(c,6,26,6,2,'#c5b99a'); R(c,64,26,7,2,'#c5b99a');
-    R(c,11,26,55,2,shade); R(c,26,27,24,1,'#d5ab78');
-    // Tires have wheel arches, shaded hubs and distance-linked hub detail.
-    for(const x of [14,54]){
-      rounded(c,x-1,23,14,12,'#342e27'); rounded(c,x,24,12,11,'#282f2a');
-      rounded(c,x+2,25,8,8,'#647368'); R(c,x+4,27,4,4,'#c5cdb6');
-      R(c,x+5+(frame%2),28+Math.floor(frame/2),1,1,'#4d6158');
-      R(c,x+3,25,5,1,'#8b9986');
+    R(c,48,13,4,4,'#bd8b68'); R(c,48,13,4,1,'#3a3129');
+    R(c,47,17,6,1,'#52695f');
+    R(c,14,20,57,2,light); R(c,14,23,56,6,body);
+    R(c,39,20,1,10,shade); R(c,59,20,1,10,shade);
+    R(c,26,23,6,1,'#ead2aa'); R(c,47,23,6,1,'#ead2aa');
+    R(c,63,19,4,2,'#4b4739'); R(c,64,19,2,1,'#d7cba4');
+    // Three-quarter front nose, headlights, grille and license plate.
+    R(c,74,21,8,8,shade); R(c,77,22,6,6,body);
+    R(c,78,22,5,2,'#f7e3a3'); R(c,80,25,4,3,'#4a5045');
+    R(c,80,26,3,1,'#a8b4a2'); R(c,78,29,7,2,'#c6c2a5');
+    R(c,80,29,3,1,'#ece6c7'); R(c,10,22,3,4,'#d77d5e');
+    R(c,9,29,7,2,'#c5b99a'); R(c,14,30,62,2,shade);
+    for(const x of [17,64]){
+      rounded(c,x-1,27,15,13,'#342e27'); rounded(c,x,28,13,12,'#252e29');
+      rounded(c,x+2,29,9,9,'#63756a'); R(c,x+4,31,5,5,'#c4ceb8');
+      R(c,x+5+(frame%2),32+Math.floor(frame/2),1,1,'#4d6158');
+      R(c,x+3,29,6,1,'#9aa996');
     }
   });
   carFrames.set(key,cv); return cv;
 }
 export function drawRoadCar(c:CanvasRenderingContext2D,x:number,y:number,i:number,reverse:boolean,distance:number) {
   const frame=Math.floor(distance/6)%4;
-  R(c,x-83,y-3,166,6,'#202c2390');
+  R(c,x-88,y-3,176,6,'#202c2390');
   c.save();c.translate(Math.round(x),Math.round(y));if(reverse)c.scale(-1,1);
-  c.drawImage(carSprite(i,frame),-86,-70,172,80);c.restore();
+  c.drawImage(carSprite(i,frame),-92,-80,184,84);c.restore();
 }
 export function drawRepairedRoad(c:CanvasRenderingContext2D,width:number) {
   R(c,0,426,width,116,'#535d5c');

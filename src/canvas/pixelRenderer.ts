@@ -2306,7 +2306,7 @@ export function renderGameWorld(c: CanvasRenderingContext2D, world: GameWorld, v
       case 22: {
         const reverse = slot.idx % 2 === 1;
         const distance = motion ? t * (reverse ? 43 : 51) : 0;
-        const pos = ((distance + slot.idx * 410) % 1640 + 1640) % 1640 - 90;
+        const pos = ((distance + slot.idx * 415) % 1660 + 1660) % 1660 - 110;
         drawRoadCar(c, reverse ? 1440-pos : pos, slot.y, slot.idx, reverse, motion ? distance : 0); break;
       }
       case 15: drawBaliDecor(c, slot.idx, t, motion); break;
