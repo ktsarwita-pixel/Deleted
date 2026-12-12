@@ -11,7 +11,7 @@ import { canopyCenter, drawProp, drawTree } from './trees';
 import { FxSystem } from './fx';
 import { canStand, CUTSCENE, INITIAL_FIRE_HOTSPOTS, isOnUnifiedPath } from './worldData';
 import { DropletField, Pendulum, RippleField, Spring, windAt, windAtFast, type Wind } from './physics';
-import { renderNusantaraVoyageOverlay } from './nusantaraVoyage';
+import { renderNusantaraVoyageOverlay, voyageDepartureOffset } from './nusantaraVoyage';
 import { drawPierFoam, drawPierReflections, fishJumpStaysInWater, isOceanWater, isStreamWater, isWater, OCEAN, OCEAN_DOCK, onPier, pierRippleSpots, PIER, STREAM, STREAM_BRIDGE, suakaStreamSpan } from './water';
 import { drawFireGround, drawFirePit, fireLightRadius } from './fire';
 import { drawScreenAtmosphere, drawWorldCanopySmoke, drawWorldGroundFog } from './fog';
@@ -809,6 +809,12 @@ function bucketPose(w: GameWorld, spec: FrameSpec, m: Mem | null) {
 
 function drawPlayer(c: CanvasRenderingContext2D, w: GameWorld, spec: FrameSpec, m: Mem | null, t: number, wind: Wind) {
   const p = w.player;
+  const vDep = w.aboardBoat ? voyageDepartureOffset(w.voyageAge) : { dx: 0, dy: 0, phase: 0 };
+  if (w.voyageAge != null && w.aboardBoat) {
+    spec = { ...spec, dir: 'right', moving: false, pose: 'idle' };
+  }
+  c.save();
+  if (vDep.dx || vDep.dy) c.translate(vDep.dx, vDep.dy);
   const hopY = emoteHopOffset(w.emote ?? null, w.reducedMotion);
   drawEmoteGround(c, w.emote ?? null, p.x, p.y, w.reducedMotion);
   const boatShadowBob = w.aboardBoat && !w.reducedMotion ? Math.round(Math.sin(t * 2.1) * 2) : 0;
@@ -918,9 +924,10 @@ function drawPlayer(c: CanvasRenderingContext2D, w: GameWorld, spec: FrameSpec, 
     }
   };
   const boatBobY = w.aboardBoat && !w.reducedMotion ? Math.round(Math.sin(t * 2.1) * 2) : 0;
-  if (spec.dir === 'up' && !bp?.rope) paintBucket();
+  if (w.voyageAge == null && spec.dir === 'up' && !bp?.rope) paintBucket();
   drawCharacter(c, p.x, p.y + hopY + boatBobY, spec, motion);
-  if (spec.dir !== 'up' || bp?.rope) paintBucket();
+  if (w.voyageAge == null && (spec.dir !== 'up' || bp?.rope)) paintBucket();
+  c.restore();
 }
 
 function drawCollectible(c: CanvasRenderingContext2D, item: CollectibleItem, t: number) {
@@ -1711,11 +1718,11 @@ function drawBaliHarborBoat(
   motion: boolean,
   layer: 'back' | 'front',
 ) {
-  const vDep = world.voyageAge != null ? Math.min(1, world.voyageAge / 2.2) : 0;
-  const depX = Math.round(vDep * vDep * 118), depY = Math.round(vDep * vDep * 64);
-  const bob = (motion ? Math.round(Math.sin(t * 2.1) * 2) : 0) + depY;
-  const ready = world.fires.every(f => f.intensity <= 0);
-  const bx = 472 + depX; // port stern near pier landing (458)
+  const dep = voyageDepartureOffset(world.voyageAge);
+  const sailingOut = world.voyageAge != null;
+  const bob = (motion ? Math.round(Math.sin(t * 2.1) * 2) : 0) + dep.dy;
+  const ready = sailingOut || !!world.aboardBoat || world.fires.every(f => f.intensity <= 0);
+  const bx = 472 + dep.dx;
   const by = 1204 + bob;
 
   if (layer === 'back') {
@@ -1755,19 +1762,33 @@ function drawBaliHarborBoat(
     poly(c, [[bx + 102, by - 10], [bx + 113, by - 20], [bx + 115, by - 18], [bx + 105, by - 6]], '#c93f2c');
     R(c, bx + 112, by - 25, 5, 4, '#f2c757'); // golden crown finial on bow!
 
-    // 4. Sturdy Cleated Kayu Ulin Boarding Gangplank (bridging pier x=454 -> boat x=478) & Mooring Hawser
-    // Mooring rope from pier bollard (453, 1184) to stern cleat
-    for (let i = 0; i <= 8; i++) {
-      const u = i / 8;
-      const rx = Math.round(455 + u * (bx - 455));
-      const ry = Math.round(1184 + u * (by - 12 - 1184) + Math.sin(u * Math.PI) * 4);
-      R(c, rx, ry, 2, 2, '#d8c596');
+    // 4. Sturdy Cleated Kayu Ulin Boarding Gangplank & Mooring Hawser (cast off cleanly during departure!)
+    if (!sailingOut) {
+      for (let i = 0; i <= 8; i++) {
+        const u = i / 8;
+        const rx = Math.round(455 + u * (bx - 455));
+        const ry = Math.round(1184 + u * (by - 12 - 1184) + Math.sin(u * Math.PI) * 4);
+        R(c, rx, ry, 2, 2, '#d8c596');
+      }
+      R(c, 452, 1199, 28, 11, '#3b2818');
+      R(c, 452, 1198, 28, 9, '#ad8450');
+      R(c, 452, 1198, 28, 2, '#d9b57e');
+      for (let gx = 455; gx <= 476; gx += 5) R(c, gx, 1199, 2, 7, '#6e4e2e');
+    } else {
+      R(c, 444, 1199, 16, 9, '#ad8450');
+      R(c, 444, 1198, 16, 2, '#d9b57e');
+      if (dep.dx > 4) {
+        const wakeLen = Math.min(92, dep.dx);
+        c.globalAlpha = 0.68;
+        for (let wx = 6; wx < wakeLen; wx += 10) {
+          const wy = Math.round(Math.sin(t * 7 + wx * 0.15) * 2);
+          R(c, bx - wx, by + 2 + wy, 7, 2, '#dffcf8');
+          R(c, bx - wx + 2, by + 9 - wy, 6, 2, '#aeeff2');
+        }
+        R(c, bx + 104, by + 5, 8, 3, '#ffffff');
+        c.globalAlpha = 1;
+      }
     }
-    // Cleated wooden gangplank resting on the pier's east landing stage (y=1198..1210)
-    R(c, 452, 1199, 28, 11, '#3b2818');
-    R(c, 452, 1198, 28, 9, '#ad8450');
-    R(c, 452, 1198, 28, 2, '#d9b57e');
-    for (let gx = 455; gx <= 476; gx += 5) R(c, gx, 1199, 2, 7, '#6e4e2e');
 
     // 5. Tall Bamboo Mast & Traditional Nusantara-Bali Triangular Sail (Layar Tanjak)
     const mx = bx + 58; // x=530 (just east of Wira at 516 so Wira's face is 100% unobstructed!)
@@ -2055,7 +2076,8 @@ export function renderGameWorld(c: CanvasRenderingContext2D, world: GameWorld, v
     pushSort(col.y, 0, i);
   }
   const pspec = playerSpec(world, m, t);
-  pushSort(world.player.y, 1);
+  const pSortDep = world.aboardBoat ? voyageDepartureOffset(world.voyageAge) : { dx: 0, dy: 0 };
+  pushSort(world.player.y + pSortDep.dy, 1);
 
   const sceneSigns = signsFor(world.scene);
   for (let i = 0; i < sceneSigns.length; i++) {
@@ -2152,9 +2174,10 @@ export function renderGameWorld(c: CanvasRenderingContext2D, world: GameWorld, v
       if (!preview && (f.x < cLeft || f.x > cRight || f.y < cTop || f.y > cBot)) continue;
       pushSort(f.y, 11, i);
     }
-    if (preview || (590 >= cLeft && 450 <= cRight && 1235 >= cTop && 1115 <= cBot)) {
-      pushSort(1198, 13, 0);
-      pushSort(1212, 14, 0);
+    const bSortDep = voyageDepartureOffset(world.voyageAge);
+    if (preview || world.voyageAge != null || (590 + bSortDep.dx >= cLeft && 450 <= cRight && 1235 + bSortDep.dy >= cTop && 1115 <= cBot)) {
+      pushSort(1198 + bSortDep.dy, 13, 0);
+      pushSort(1212 + bSortDep.dy, 14, 0);
     }
   }
 

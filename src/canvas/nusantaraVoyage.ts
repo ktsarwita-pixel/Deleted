@@ -1,20 +1,37 @@
-export const VOYAGE_DURATION = 12.6;
+export const VOYAGE_DURATION = 13.4;
 
-const MAP_W = 640;
-const MAP_H = 320;
+/**
+ * Shared departure trajectory for Act I (0..2.5s) in village harbor world-space.
+ * Used identically by `drawPlayer` (character, shadow, bucket, emote), `drawBaliHarborBoat`,
+ * the Y-depth sort queue, and `engine.updateCamera` so Wira NEVER detaches, clips, or leaves a ghost shadow/bucket behind!
+ */
+export function voyageDepartureOffset(voyageAge: number | null | undefined): { dx: number; dy: number; phase: number } {
+  if (voyageAge == null || voyageAge <= 0) return { dx: 0, dy: 0, phase: 0 };
+  // 0.00..0.38s: Wira settles onto teak cockpit & faces bow while gangplank retracts & sail unfurls!
+  // 0.38..2.50s: Smooth ease-in cubic glide east-southeast out into the open Java Sea!
+  const u = Math.max(0, Math.min(1, (voyageAge - 0.35) / 2.15));
+  const ease = u * u * (2.2 - 1.2 * u);
+  return {
+    dx: Math.round(ease * 156),
+    dy: Math.round(ease * 74),
+    phase: Math.min(1, voyageAge / 2.5),
+  };
+}
+
+const MAP_W = 800;
+const MAP_H = 400;
 let cachedMap: HTMLCanvasElement | null = null;
 
-// Kalimantan Selatan (Dermaga Rantau) -> Java Sea -> Bali Strait -> Pulau Bali
-const KALIMANTAN_PT = { x: 266, y: 158 };
-const BALI_PT = { x: 269, y: 229 };
+// Kalimantan Selatan (Dermaga Desa Rantau) -> Laut Jawa -> Selat Madura/Bali -> Pelabuhan Pulau Bali
+const KALIMANTAN_PT = { x: 326, y: 198 };
+const BALI_PT = { x: 337, y: 284 };
 
 function bezierVoyage(u: number): { x: number; y: number; dx: number; dy: number } {
   const t = Math.max(0, Math.min(1, u));
   const mt = 1 - t;
-  // Curved maritime path around East Java & Madura into Selat Bali / Benoa
   const p0x = KALIMANTAN_PT.x, p0y = KALIMANTAN_PT.y;
-  const p1x = 292, p1y = 186;
-  const p2x = 286, p2y = 212;
+  const p1x = 362, p1y = 228;
+  const p2x = 360, p2y = 264;
   const p3x = BALI_PT.x, p3y = BALI_PT.y;
 
   const x = mt * mt * mt * p0x + 3 * mt * mt * t * p1x + 3 * mt * t * t * p2x + t * t * t * p3x;
@@ -27,60 +44,71 @@ function bezierVoyage(u: number): { x: number; y: number; dx: number; dy: number
 type Poly = [number, number][];
 
 const SUMATRA: Poly = [
-  [36, 68], [52, 74], [74, 92], [96, 114], [118, 138], [136, 162], [150, 186],
-  [142, 198], [124, 192], [104, 172], [84, 148], [62, 122], [44, 96], [30, 76],
+  [38, 76], [56, 82], [82, 104], [112, 132], [140, 164], [166, 196], [186, 230],
+  [176, 246], [154, 240], [128, 214], [102, 184], [74, 150], [50, 118], [32, 88],
 ];
-const BANGKA_BELITUNG: Poly[] = [
-  [[150, 158], [162, 162], [160, 172], [148, 168]],
-  [[170, 164], [180, 166], [178, 174], [169, 172]],
+const WEST_SUMATRA_ISLANDS: Poly[] = [
+  [[38, 126], [46, 132], [44, 142], [36, 136]], // Nias
+  [[66, 168], [76, 178], [72, 188], [62, 178]], // Siberut / Mentawai
+  [[152, 136], [164, 138], [162, 146], [150, 144]], // Kepulauan Riau / Batam
+  [[184, 196], [200, 200], [198, 214], [182, 208]], // Bangka
+  [[210, 204], [224, 206], [222, 218], [208, 215]], // Belitung
 ];
 const JAWA: Poly = [
-  [152, 206], [176, 208], [204, 212], [232, 215], [256, 218], [260, 226],
-  [242, 229], [212, 226], [182, 222], [156, 217], [146, 211],
+  [188, 258], [216, 260], [250, 264], [286, 268], [318, 272], [325, 282],
+  [304, 286], [266, 282], [226, 277], [194, 272], [180, 264],
 ];
-const MADURA: Poly = [[244, 209], [260, 210], [259, 215], [243, 214]];
+const MADURA_KARIMUN: Poly[] = [
+  [[304, 260], [326, 262], [324, 268], [303, 267]], // Madura
+  [[258, 244], [266, 244], [265, 248], [258, 248]], // Karimunjawa
+];
 const BALI_ISLAND: Poly = [
-  [263, 221], [273, 220], [278, 225], [273, 231], [268, 233], [264, 228],
+  [329, 276], [342, 274], [349, 281], [343, 289], [336, 292], [330, 285],
 ];
+const NUSA_PENIDA: Poly = [[343, 290], [348, 290], [347, 294], [342, 293]];
 const NUSA_TENGGARA: Poly[] = [
-  [[282, 222], [292, 222], [293, 230], [282, 230]], // Lombok
-  [[297, 223], [318, 223], [320, 231], [298, 231]], // Sumbawa
-  [[325, 225], [332, 226], [331, 231], [324, 230]], // Komodo
-  [[335, 224], [368, 223], [370, 230], [336, 231]], // Flores
-  [[332, 238], [352, 240], [350, 248], [330, 245]], // Sumba
-  [[374, 225], [392, 224], [390, 230], [374, 230]], // Alor/Solor
-  [[372, 237], [404, 230], [408, 237], [376, 246]], // Timor
+  [[354, 277], [367, 277], [368, 288], [354, 288]], // Lombok
+  [[372, 278], [400, 278], [402, 289], [374, 289]], // Sumbawa
+  [[408, 281], [416, 282], [415, 289], [407, 288]], // Komodo
+  [[420, 279], [462, 278], [464, 287], [422, 289]], // Flores
+  [[416, 298], [442, 300], [439, 310], [414, 306]], // Sumba
+  [[468, 280], [492, 279], [490, 287], [468, 287]], // Alor & Solor
+  [[466, 296], [508, 286], [514, 296], [472, 308]], // Timor
+  [[460, 311], [470, 311], [469, 316], [459, 315]], // Pulau Rote (southernmost!)
 ];
 const KALIMANTAN: Poly = [
-  [196, 108], [224, 96], [258, 84], [286, 78], [298, 92], [292, 112],
-  [302, 128], [294, 148], [282, 162], [262, 164], [238, 160], [214, 156],
-  [196, 142], [188, 124],
+  [242, 134], [278, 118], [322, 102], [358, 94], [374, 112], [366, 138],
+  [380, 158], [368, 184], [352, 202], [326, 205], [296, 200], [266, 194],
+  [242, 176], [232, 154],
 ];
 const SULAWESI: Poly[] = [
-  // North arm (Minahasa) + Central core
-  [[332, 104], [378, 98], [388, 104], [374, 110], [344, 114], [342, 134], [330, 134]],
-  // East & Southeast & South (Makassar) arms
-  [[330, 130], [368, 126], [374, 134], [350, 140], [364, 166], [354, 174], [340, 152], [336, 180], [324, 180], [326, 142]],
+  [[416, 128], [474, 120], [486, 128], [468, 136], [432, 142], [428, 166], [414, 166]],
+  [[414, 162], [462, 156], [470, 166], [440, 174], [456, 208], [444, 218], [426, 190], [422, 226], [406, 226], [408, 178]],
+  [[450, 218], [458, 218], [457, 230], [449, 228]], // Buton
+  [[480, 96], [486, 96], [485, 108], [479, 106]],  // Sangir / Miangas (northernmost!)
 ];
 const MALUKU: Poly[] = [
-  [[406, 92], [418, 90], [422, 112], [414, 126], [404, 116]], // Halmahera
-  [[396, 144], [410, 144], [410, 154], [395, 153]],           // Buru
-  [[415, 143], [442, 144], [444, 154], [416, 153]],           // Seram
-  [[444, 182], [454, 186], [451, 200], [442, 196]],           // Kei / Aru W
-  [[464, 182], [474, 184], [473, 204], [463, 202]],           // Aru
+  [[508, 112], [524, 110], [530, 138], [518, 156], [506, 144]], // Halmahera
+  [[496, 180], [514, 180], [514, 192], [495, 191]],             // Buru
+  [[520, 178], [554, 180], [556, 192], [522, 191]],             // Seram
+  [[556, 228], [568, 232], [564, 250], [553, 245]],             // Kei
+  [[580, 228], [594, 230], [592, 256], [579, 252]],             // Aru
 ];
 const PAPUA: Poly = [
-  [460, 126], [482, 118], [500, 124], [496, 138], [514, 134], [546, 138],
-  [584, 148], [608, 158], [608, 214], [582, 214], [566, 198], [544, 192],
-  [518, 174], [494, 156], [474, 146], [458, 138],
+  [574, 156], [602, 146], [626, 154], [620, 172], [644, 166], [684, 172],
+  [732, 184], [762, 198], [762, 268], [728, 268], [708, 248], [680, 240],
+  [648, 218], [618, 196], [592, 182], [572, 172],
+];
+const RAJA_AMPAT: Poly[] = [
+  [[556, 148], [566, 148], [565, 155], [555, 154]],
+  [[560, 160], [568, 161], [567, 167], [559, 166]],
 ];
 
-// Neighboring context landmasses (faded)
 const MALAYSIA_NORTH: Poly[] = [
-  [[88, 52], [116, 68], [134, 96], [124, 104], [98, 84], [78, 60]], // Peninsular
-  [[204, 108], [254, 84], [286, 78], [272, 94], [234, 106]],        // Sarawak/Sabah border tint
+  [[108, 62], [144, 82], [166, 118], [154, 128], [122, 104], [96, 72]],
+  [[252, 134], [316, 102], [358, 94], [340, 114], [292, 130]],
 ];
-const AUSTRALIA_TIP: Poly = [[360, 294], [438, 282], [506, 292], [534, 318], [340, 318]];
+const AUSTRALIA_TIP: Poly = [[450, 366], [548, 352], [634, 364], [668, 398], [426, 398]];
 
 function h2i(x: number, y: number): number {
   let h = (Math.imul(x | 0, 374761393) + Math.imul(y | 0, 668265263)) | 0;
@@ -117,30 +145,29 @@ function fillPixelPoly(ctx: CanvasRenderingContext2D, poly: Poly, col: string, o
 }
 
 function bakeIslandGroup(ctx: CanvasRenderingContext2D, polys: Poly[], muted = false) {
-  // 1) Turquoise coral reef / Sunda shelf halo
+  // 1) Outer turquoise coral reef / shallow lagoon fringe
   for (const p of polys) {
-    fillPixelPoly(ctx, p, muted ? '#17546e' : '#1f7c8e', -3, 0);
-    fillPixelPoly(ctx, p, muted ? '#17546e' : '#1f7c8e', 3, 0);
-    fillPixelPoly(ctx, p, muted ? '#17546e' : '#1f7c8e', 0, -2);
-    fillPixelPoly(ctx, p, muted ? '#17546e' : '#258f9c', 0, 3);
+    fillPixelPoly(ctx, p, muted ? '#154e68' : '#1d7a91', -4, 0);
+    fillPixelPoly(ctx, p, muted ? '#154e68' : '#1d7a91', 4, 0);
+    fillPixelPoly(ctx, p, muted ? '#154e68' : '#1d7a91', 0, -3);
+    fillPixelPoly(ctx, p, muted ? '#154e68' : '#2694a6', 0, 4);
   }
-  // 2) Warm golden sand beach rim
+  // 2) Sunlit Nusantara golden coastline & cliff shadow
   for (const p of polys) {
-    fillPixelPoly(ctx, p, muted ? '#5c6652' : '#dfc27d', 0, 1);
-    fillPixelPoly(ctx, p, muted ? '#5c6652' : '#ecd493', 0, 0);
+    fillPixelPoly(ctx, p, muted ? '#4b5748' : '#8c6d3f', 0, 2);
+    fillPixelPoly(ctx, p, muted ? '#5c6652' : '#f0d794', 0, 0);
   }
-  // 3) Lush tropical lowland & interior rainforest
+  // 3) Layered rainforest canopy + central volcanic/mountain spine
   for (const p of polys) {
-    // Shrink slightly toward centroid for coastal sand border
     let cx = 0, cy = 0;
     for (const [x, y] of p) { cx += x; cy += y; }
     cx /= p.length; cy /= p.length;
     const inner: Poly = p.map(([x, y]) => [cx + (x - cx) * 0.88, cy + (y - cy) * 0.86]);
-    const core: Poly = p.map(([x, y]) => [cx + (x - cx) * 0.62, cy + (y - cy) * 0.60]);
-    const ridge: Poly = p.map(([x, y]) => [cx + (x - cx) * 0.34, cy + (y - cy) * 0.32 - 1]);
-    fillPixelPoly(ctx, inner, muted ? '#394f43' : '#3a8648');
-    fillPixelPoly(ctx, core, muted ? '#2f4339' : '#27683a');
-    fillPixelPoly(ctx, ridge, muted ? '#46584c' : '#539c4c');
+    const core: Poly = p.map(([x, y]) => [cx + (x - cx) * 0.64, cy + (y - cy) * 0.62]);
+    const highland: Poly = p.map(([x, y]) => [cx + (x - cx) * 0.36, cy + (y - cy) * 0.34 - 1]);
+    fillPixelPoly(ctx, inner, muted ? '#394f43' : '#3d8e4b');
+    fillPixelPoly(ctx, core, muted ? '#2f4339' : '#266b3a');
+    fillPixelPoly(ctx, highland, muted ? '#46584c' : '#5aa650');
   }
 }
 
@@ -152,75 +179,83 @@ function getArchipelagoAtlas(): HTMLCanvasElement {
   const ctx = c.getContext('2d')!;
   ctx.imageSmoothingEnabled = false;
 
-  // Deep Indian & Pacific Ocean bathymetry bands
+  // Multi-band Indian & Pacific Ocean deep sapphire bathymetry
   for (let y = 0; y < MAP_H; y += 2) {
     const v = y / MAP_H;
-    ctx.fillStyle = v < 0.24 ? '#0c2f4a' : v < 0.72 ? '#103c5c' : '#09253c';
+    ctx.fillStyle = v < 0.2 ? '#0a2942' : v < 0.45 ? '#0e3756' : v < 0.76 ? '#114062' : '#082238';
     ctx.fillRect(0, y, MAP_W, 2);
   }
 
-  // Sunda & Sahul shallow turquoise continental shelves
+  // Sunda Shelf (Laut Jawa, Selat Karimata, Selat Makassar) & Sahul Shelf (Laut Arafura)
   const shelf = (cx: number, cy: number, rx: number, ry: number, col: string) => {
     ctx.fillStyle = col;
     for (let y = Math.max(0, (cy - ry) | 0); y < Math.min(MAP_H, cy + ry); y += 2) {
       for (let x = Math.max(0, (cx - rx) | 0); x < Math.min(MAP_W, cx + rx); x += 2) {
         const dx = (x - cx) / rx, dy = (y - cy) / ry;
-        if (dx * dx + dy * dy + (h2i(x, y) - 0.5) * 0.14 < 1) ctx.fillRect(x, y, 2, 2);
+        if (dx * dx + dy * dy + (h2i(x, y) - 0.5) * 0.16 < 1) ctx.fillRect(x, y, 2, 2);
       }
     }
   };
-  shelf(210, 168, 128, 72, '#155472'); // Sunda Shelf / Java Sea
-  shelf(238, 182, 92, 48, '#1a6884');  // Inner Laut Jawa
-  shelf(526, 198, 86, 56, '#155472');  // Arafura / Sahul Shelf
+  shelf(264, 210, 164, 92, '#155574');
+  shelf(298, 228, 118, 60, '#1b6d8c');
+  shelf(656, 246, 108, 70, '#155574');
 
-  // Subtle pixel ocean texture & latitude/longitude graticule
+  // Nautical rhumb lines + graticule + Khatulistiwa (Equator)
   for (let y = 0; y < MAP_H; y += 2) {
     for (let x = 0; x < MAP_W; x += 2) {
-      const r = h2i(x * 3, y * 5);
-      if (r > 0.965) {
-        ctx.fillStyle = 'rgba(155, 226, 242, 0.12)';
+      if (h2i(x * 3, y * 5) > 0.968) {
+        ctx.fillStyle = 'rgba(162, 232, 248, 0.12)';
         ctx.fillRect(x, y, 2, 2);
       }
     }
   }
-  ctx.fillStyle = 'rgba(214, 236, 245, 0.08)';
-  for (let gx = 64; gx < MAP_W; gx += 64) for (let y = 0; y < MAP_H; y += 6) ctx.fillRect(gx, y, 1, 3);
-  for (let gy = 56; gy < MAP_H; gy += 56) for (let x = 0; x < MAP_W; x += 6) ctx.fillRect(x, gy, 3, 1);
-  // Equator line (Garis Khatulistiwa)
-  ctx.fillStyle = 'rgba(246, 212, 122, 0.22)';
-  for (let x = 0; x < MAP_W; x += 8) ctx.fillRect(x, 126, 5, 1);
+  ctx.fillStyle = 'rgba(214, 236, 245, 0.075)';
+  for (let gx = 80; gx < MAP_W; gx += 80) for (let y = 0; y < MAP_H; y += 6) ctx.fillRect(gx, y, 1, 3);
+  for (let gy = 68; gy < MAP_H; gy += 68) for (let x = 0; x < MAP_W; x += 6) ctx.fillRect(x, gy, 3, 1);
+  ctx.fillStyle = 'rgba(246, 212, 122, 0.24)';
+  for (let x = 0; x < MAP_W; x += 10) ctx.fillRect(x, 158, 6, 1);
 
-  // Neighboring lands (muted cartographic olive)
   bakeIslandGroup(ctx, MALAYSIA_NORTH, true);
   bakeIslandGroup(ctx, [AUSTRALIA_TIP], true);
 
-  // Full Indonesian Archipelago (Sabang -> Merauke!)
+  // Full Republic of Indonesia (Sabang -> Merauke, Miangas -> Rote)
   bakeIslandGroup(ctx, [
-    SUMATRA, ...BANGKA_BELITUNG, JAWA, MADURA, BALI_ISLAND,
-    ...NUSA_TENGGARA, KALIMANTAN, ...SULAWESI, ...MALUKU, PAPUA,
+    SUMATRA, ...WEST_SUMATRA_ISLANDS, JAWA, ...MADURA_KARIMUN,
+    BALI_ISLAND, NUSA_PENIDA, ...NUSA_TENGGARA,
+    KALIMANTAN, ...SULAWESI, ...MALUKU, PAPUA, ...RAJA_AMPAT,
   ], false);
 
-  // Major Kalimantan rivers (Sungai Barito, Kahayan, Kapuas, Mahakam) + Danau Toba
-  ctx.fillStyle = '#2994a8';
-  ctx.fillRect(68, 96, 6, 4); // Danau Toba
-  for (let i = 0; i < 16; i++) {
-    ctx.fillRect(262 + ((i * 0.3) | 0), 130 + i * 2, 2, 2); // Sungai Barito -> Dermaga Rantau
-    ctx.fillRect(202 + i * 2, 126 + ((Math.sin(i * 0.5) * 2) | 0), 2, 2); // Sungai Kapuas
-    ctx.fillRect(274 + i, 120 + ((i * 0.4) | 0), 2, 2); // Sungai Mahakam
+  // Danau Toba + Kalimantan great rivers (Kapuas, Kahayan/Barito -> Desa Rantau, Mahakam)
+  ctx.fillStyle = '#2998ad';
+  ctx.fillRect(84, 118, 8, 5);
+  for (let i = 0; i < 20; i++) {
+    ctx.fillRect(324 + ((i * 0.25) | 0), 160 + i * 2, 2, 2);
+    ctx.fillRect(252 + i * 2, 156 + ((Math.sin(i * 0.45) * 2) | 0), 2, 2);
+    ctx.fillRect(342 + i, 148 + ((i * 0.4) | 0), 2, 2);
   }
 
-  // Iconic Indonesian Mountain Peaks (Bukit Barisan, Semeru, Gunung Agung Bali, Rinjani, Puncak Jaya snowcap!)
-  const peak = (px: number, py: number, snow = false) => {
-    ctx.fillStyle = '#5c4b3b'; ctx.fillRect(px - 3, py, 6, 3);
-    ctx.fillStyle = '#7c6650'; ctx.fillRect(px - 2, py - 2, 4, 2);
-    ctx.fillStyle = snow ? '#f4fbff' : '#d99b52'; ctx.fillRect(px - 1, py - 3, 2, 2);
+  // Volcanic & Alpine Peaks across Nusantara
+  const peak = (px: number, py: number, snow = false, sacred = false) => {
+    ctx.fillStyle = '#5c4b3b'; ctx.fillRect(px - 4, py, 8, 4);
+    ctx.fillStyle = '#7f6851'; ctx.fillRect(px - 3, py - 2, 6, 3);
+    ctx.fillStyle = snow ? '#f4fbff' : sacred ? '#ffd56b' : '#df9f54';
+    ctx.fillRect(px - 1, py - 4, 3, 2);
   };
-  peak(84, 122); peak(118, 158); // Bukit Barisan
-  peak(198, 217); peak(244, 221); // Merapi & Semeru
-  peak(271, 224);                 // Gunung Agung (Pulau Bali!)
-  peak(287, 225);                 // Gunung Rinjani (Lombok)
-  peak(252, 108);                 // Pegunungan Muller/Schwaner (Kalimantan)
-  peak(538, 158, true); peak(554, 162, true); // Puncak Jaya Wijaya (Papua)
+  peak(104, 152); peak(148, 198);           // Kerinci & Dempo (Sumatera)
+  peak(248, 271); peak(306, 276);           // Merapi & Semeru (Jawa)
+  peak(340, 279, false, true);              // Gunung Agung (Pulau Bali!)
+  peak(361, 281);                           // Gunung Rinjani (Lombok)
+  peak(314, 134);                           // Bukit Raya (Kalimantan)
+  peak(424, 168);                           // Latimojong (Sulawesi)
+  peak(672, 198, true); peak(694, 204, true); // Puncak Jaya / Carstensz Pyramid (Papua)
+
+  // Tiny pixel Candi Bentar split-gate silhouette on Pulau Bali!
+  ctx.fillStyle = '#d9452c';
+  ctx.fillRect(333, 276, 2, 5);
+  ctx.fillRect(338, 276, 2, 5);
+  ctx.fillStyle = '#ffd86b';
+  ctx.fillRect(332, 280, 3, 1);
+  ctx.fillRect(338, 280, 3, 1);
 
   cachedMap = c;
   return c;
@@ -229,13 +264,12 @@ function getArchipelagoAtlas(): HTMLCanvasElement {
 function drawCompassRose(c: CanvasRenderingContext2D, cx: number, cy: number, r: number) {
   c.save();
   c.translate(cx, cy);
-  c.fillStyle = 'rgba(10, 26, 38, 0.72)';
-  c.beginPath(); c.arc(0, 0, r + 6, 0, Math.PI * 2); c.fill();
-  c.strokeStyle = 'rgba(242, 208, 124, 0.65)';
+  c.fillStyle = 'rgba(8, 22, 34, 0.78)';
+  c.beginPath(); c.arc(0, 0, r + 7, 0, Math.PI * 2); c.fill();
+  c.strokeStyle = 'rgba(245, 210, 122, 0.72)';
   c.lineWidth = 1.5;
-  c.beginPath(); c.arc(0, 0, r + 2, 0, Math.PI * 2); c.stroke();
-  // 4 cardinal points
-  const pts: [number, number, string][] = [[0, -r, '#f7d87c'], [0, r, '#b89b5e'], [r, 0, '#b89b5e'], [-r, 0, '#b89b5e']];
+  c.beginPath(); c.arc(0, 0, r + 3, 0, Math.PI * 2); c.stroke();
+  const pts: [number, number, string][] = [[0, -r, '#ffe082'], [0, r, '#b89b5e'], [r, 0, '#d4b46a'], [-r, 0, '#d4b46a']];
   for (const [px, py, col] of pts) {
     c.fillStyle = col;
     c.beginPath();
@@ -260,58 +294,60 @@ function drawSailingPerahu(
   scale: number,
   headingX: number,
   bob: number,
+  age: number,
 ) {
-  const px = Math.max(1, Math.round(scale));
-  const flip = headingX < -0.05 ? -1 : 1;
+  const px = Math.max(1.2, scale);
+  const R2 = (x: number, y: number, w: number, h: number, col: string) => {
+    c.fillStyle = col;
+    c.fillRect(Math.round(x * px), Math.round(y * px), Math.max(1, Math.round(w * px)), Math.max(1, Math.round(h * px)));
+  };
+  const flip = headingX < -0.08 ? -1 : 1;
   c.save();
   c.translate(Math.round(sx), Math.round(sy + bob));
   c.scale(flip, 1);
 
-  // Turquoise & white V-wake foam behind hull
-  c.fillStyle = 'rgba(224, 252, 255, 0.82)';
-  c.fillRect(-13 * px, 2 * px, 6 * px, 2 * px);
-  c.fillRect(-18 * px, 0, 4 * px, px);
-  c.fillRect(-17 * px, 4 * px, 4 * px, px);
+  // Expanding turquoise & white bow spray + twin stern wake ribbons
+  const spray = ((age * 8) | 0) % 2;
+  R2(-16 - spray * 2, 2, 8, 2, 'rgba(224, 252, 255, 0.88)');
+  R2(-23 - spray * 2, 0, 6, 1, 'rgba(182, 245, 255, 0.65)');
+  R2(-22 - spray * 2, 4, 6, 1, 'rgba(182, 245, 255, 0.65)');
+  R2(8, 2 - spray, 4, 2, '#ffffff'); // crisp bow splash!
 
-  // Carved Nusantara teak & crimson-gold Jukung/Pinisi hull
-  c.fillStyle = '#3b2114';
-  c.fillRect(-8 * px, px, 16 * px, 4 * px);
-  c.fillStyle = '#d94b2b';
-  c.fillRect(-9 * px, 0, 18 * px, 2 * px);
-  c.fillStyle = '#f5d26b';
-  c.fillRect(-8 * px, px, 16 * px, px);
-  // Curved Balinese prow & stern finials
-  c.fillStyle = '#f5d26b';
-  c.fillRect(8 * px, -3 * px, 2 * px, 4 * px);
-  c.fillRect(-10 * px, -2 * px, 2 * px, 3 * px);
+  // Ocean hull shadow
+  R2(-9, 4, 19, 2, 'rgba(7, 25, 38, 0.55)');
 
-  // Bamboo outrigger float
-  c.fillStyle = '#e7c97a';
-  c.fillRect(-6 * px, 4 * px, 12 * px, px);
+  // Carved Nusantara Jukung/Pinisi hull (ivory sheer, Balinese crimson & gold leaf)
+  R2(-9, 1, 18, 3, '#3b2114');
+  R2(-10, -1, 20, 2, '#f7f0de');
+  R2(-9, 0, 18, 2, '#d9452b');
+  R2(-8, 2, 16, 1, '#f5cc5c');
+  // Soaring Gajah-Mina Balinese prow & stern finials
+  R2(9, -4, 2, 4, '#f7f0de');
+  R2(10, -5, 2, 2, '#ffd86b');
+  R2(-11, -3, 2, 3, '#f7f0de');
 
-  // Tiny Wira silhouette in red/amber headband aboard deck!
-  c.fillStyle = '#2a1a14';
-  c.fillRect(-2 * px, -4 * px, 2 * px, 4 * px);
-  c.fillStyle = '#388e5a';
-  c.fillRect(-2 * px, -2 * px, 2 * px, 2 * px);
-  c.fillStyle = '#f25c3b';
-  c.fillRect(-2 * px, -4 * px, 3 * px, px);
+  // Golden bamboo outrigger float (cadik)
+  R2(-7, 4, 14, 1.4, '#ecd084');
+  R2(-8, 4, 2, 1.4, '#d9452b');
+  R2(6, 4, 2, 1.4, '#d9452b');
 
-  // Mast + billowing Nusantara Layar Tanjak triangular sail (ivory, saffron & crimson stripes)
-  c.fillStyle = '#6e4726';
-  c.fillRect(0, -13 * px, px, 13 * px);
-  c.fillStyle = '#fff5dc';
-  c.fillRect(px, -12 * px, 6 * px, 9 * px);
-  c.fillRect(7 * px, -9 * px, 3 * px, 5 * px);
-  c.fillStyle = '#f5a623';
-  c.fillRect(px, -9 * px, 8 * px, 2 * px);
-  c.fillStyle = '#c93824';
-  c.fillRect(px, -5 * px, 6 * px, 2 * px);
-  // Red-white Merah Putih pennant fluttering at masthead!
-  c.fillStyle = '#e03124';
-  c.fillRect(-4 * px, -14 * px, 4 * px, px);
-  c.fillStyle = '#ffffff';
-  c.fillRect(-4 * px, -13 * px, 4 * px, px);
+  // Tiny Wira standing proudly at the bow waving!
+  const waveY = ((age * 5) | 0) % 2;
+  R2(-3, -5, 2.2, 4, '#348a57');   // Wira's green tunic
+  R2(-3, -7, 2.2, 2.2, '#f0c095'); // face
+  R2(-3.2, -7.8, 2.8, 1.2, '#e04832'); // signature headband
+  R2(-0.6, -6 - waveY, 1.4, 2, '#f0c095'); // waving hand!
+
+  // Tall bamboo mast + billowing striped Nusantara Layar Tanjak sail
+  const billow = Math.sin(age * 4.2) * 0.8;
+  R2(1, -15, 1.3, 15, '#784e2a');
+  R2(2.2, -14, 6.5 + billow, 10, '#fff6df');
+  R2(8.2, -11, 3.2 + billow, 5.5, '#fff6df');
+  R2(2.2, -11, 8.5 + billow, 2.2, '#f5ab29');
+  R2(2.2, -6.5, 6.8 + billow, 2.2, '#cf3a27');
+  // Fluttering Merah-Putih Indonesian flag at masthead!
+  R2(-4.5, -16, 5, 1.2, '#e32b22');
+  R2(-4.5, -14.8, 5, 1.2, '#ffffff');
 
   c.restore();
 }
@@ -323,35 +359,29 @@ export function renderNusantaraVoyageOverlay(
   age: number,
   reducedMotion: boolean,
 ) {
-  // Phase timeline (total 12.6s):
-  // 0.0..2.1s: Village harbor camera zooms way out while map cross-fades in (`mapAlpha`: 0 -> 1 over 1.05..2.25s)
-  // 2.1..10.2s: Full Indonesia country visible; boat sails along curved route Kalimantan -> Bali
-  // 10.2..12.0s: Gentle arrival focus toward Bali / Gunung Agung + golden arrival banner
-  // 12.0..12.6s: Smooth cross-fade back to gameplay
-  const fadeIn = Math.max(0, Math.min(1, (age - 1.05) / 1.2));
-  const fadeOut = age > VOYAGE_DURATION - 0.65 ? Math.max(0, (VOYAGE_DURATION - age) / 0.65) : 1;
+  // Smooth cross-dissolve AFTER Wira & boat glide off Dermaga Rantau (`1.45s -> 2.65s`)
+  const fadeIn = Math.max(0, Math.min(1, (age - 1.45) / 1.2));
+  const fadeOut = age > VOYAGE_DURATION - 0.7 ? Math.max(0, (VOYAGE_DURATION - age) / 0.7) : 1;
   const alpha = fadeIn * fadeOut;
   if (alpha <= 0.01) return;
 
-  const sailU = Math.max(0, Math.min(1, (age - 2.15) / 7.6));
-  // Smooth ease-in-out cubic for natural departure & Bali harbor docking
+  const sailU = Math.max(0, Math.min(1, (age - 2.45) / 8.1));
   const easedU = sailU < 0.5 ? 4 * sailU * sailU * sailU : 1 - Math.pow(-2 * sailU + 2, 3) / 2;
   const ship = bezierVoyage(easedU);
 
-  // Subtle camera framing: starts centered on Kalimantan during cross-dissolve, reveals ALL of Indonesia, then gently nods toward Bali at arrival
-  const introPull = Math.max(0, 1 - Math.min(1, (age - 1.0) / 2.1));
-  const arrivalZoom = age > 9.8 ? Math.min(1, (age - 9.8) / 1.8) : 0;
+  // Camera choreography on map: starts zoomed near Kalimantan coast, pulls out so ENTIRE Indonesia
+  // (Sabang to Merauke, Miangas to Rote) fills the frame, then gently frames Bali & Gunung Agung at arrival!
+  const introPull = Math.max(0, 1 - Math.min(1, (age - 1.4) / 2.2));
+  const easeIntro = introPull * introPull;
+  const arrivalZoom = age > 10.6 ? Math.min(1, (age - 10.6) / 1.8) : 0;
   const smoothArrive = arrivalZoom * arrivalZoom * (3 - 2 * arrivalZoom);
 
   const atlas = getArchipelagoAtlas();
-  const fitScale = Math.max(width / MAP_W, height / MAP_H) * 0.96;
-  const containScale = Math.min(width / MAP_W, height / MAP_H) * 0.98;
-  // Guarantee ENTIRE Indonesia (Sabang to Merauke) is 100% visible on screen during the main voyage!
-  const baseMapScale = Math.max(containScale, Math.min(fitScale, containScale * 1.04));
-  const zoom = baseMapScale * (1 + introPull * 0.65 + smoothArrive * 0.34);
+  const containScale = Math.min(width / MAP_W, (height - 76) / MAP_H) * 0.99;
+  const zoom = containScale * (1 + easeIntro * 0.85 + smoothArrive * 0.36);
 
-  const focusX = MAP_W * 0.5 + (KALIMANTAN_PT.x - MAP_W * 0.5) * introPull * 0.65 + (BALI_PT.x - MAP_W * 0.5) * smoothArrive * 0.42;
-  const focusY = MAP_H * 0.52 + (KALIMANTAN_PT.y - MAP_H * 0.52) * introPull * 0.65 + (BALI_PT.y - MAP_H * 0.52) * smoothArrive * 0.42;
+  const focusX = MAP_W * 0.5 + (KALIMANTAN_PT.x - MAP_W * 0.5) * easeIntro * 0.78 + (BALI_PT.x - MAP_W * 0.5) * smoothArrive * 0.45;
+  const focusY = MAP_H * 0.52 + (KALIMANTAN_PT.y - MAP_H * 0.52) * easeIntro * 0.78 + (BALI_PT.y - MAP_H * 0.52) * smoothArrive * 0.45;
 
   const toScreenX = (mx: number) => width * 0.5 + (mx - focusX) * zoom;
   const toScreenY = (my: number) => height * 0.5 + (my - focusY) * zoom;
@@ -360,130 +390,170 @@ export function renderNusantaraVoyageOverlay(
   c.globalAlpha = alpha;
   c.imageSmoothingEnabled = false;
 
-  // Deep ocean backdrop around letterboxed map edges
-  c.fillStyle = '#082135';
+  // Deep ocean surround + warm tropical horizon glow
+  c.fillStyle = '#082136';
   c.fillRect(0, 0, width, height);
 
-  // Draw baked Nusantara Archipelago pixel-art map
   const drawW = Math.round(MAP_W * zoom);
   const drawH = Math.round(MAP_H * zoom);
   const drawX = Math.round(toScreenX(0));
   const drawY = Math.round(toScreenY(0));
   c.drawImage(atlas, drawX, drawY, drawW, drawH);
 
-  // Animated sparkling waves across Laut Jawa, Selat Makassar & Laut Banda
+  // Sparkling sun-glints across Laut Jawa, Selat Makassar & Laut Banda
   if (!reducedMotion) {
-    c.fillStyle = 'rgba(186, 245, 255, 0.48)';
-    for (let i = 0; i < 38; i++) {
-      const wx = 90 + ((i * 73) % 470) + Math.sin(age * 1.4 + i) * 4;
-      const wy = 165 + ((i * 41) % 86);
-      const sx = toScreenX(wx), sy = toScreenY(wy);
-      if (((Math.floor(age * 3 + i) % 3) === 0)) c.fillRect(sx | 0, sy | 0, Math.max(2, zoom * 1.4), Math.max(1, zoom * 0.7));
+    c.fillStyle = 'rgba(196, 248, 255, 0.52)';
+    for (let i = 0; i < 44; i++) {
+      const wx = 100 + ((i * 91) % 600) + Math.sin(age * 1.5 + i) * 5;
+      const wy = 205 + ((i * 53) % 110);
+      if ((Math.floor(age * 3.2 + i) % 3) === 0) {
+        c.fillRect(toScreenX(wx) | 0, toScreenY(wy) | 0, Math.max(2, zoom * 1.6), Math.max(1, zoom * 0.8));
+      }
     }
   }
 
-  // Regional Island Labels across Nusantara so the whole country reads clearly
-  const label = (txt: string, mx: number, my: number, highlight = false) => {
+  // Island & Sea Labels across all of Indonesia
+  const label = (txt: string, mx: number, my: number, highlight = false, sea = false) => {
     const sx = Math.round(toScreenX(mx));
     const sy = Math.round(toScreenY(my));
-    c.font = `${highlight ? '800' : '700'} ${Math.max(9, Math.round(zoom * (highlight ? 5.8 : 4.6)))}px monospace`;
+    const sz = Math.max(9, Math.round(zoom * (highlight ? 7.2 : sea ? 5.0 : 5.8)));
+    c.font = `${highlight ? '800' : '700'} ${sz}px monospace`;
     c.textAlign = 'center';
-    c.fillStyle = 'rgba(7, 20, 30, 0.78)';
+    c.fillStyle = 'rgba(6, 18, 28, 0.82)';
     c.fillText(txt, sx + 1, sy + 1);
-    c.fillStyle = highlight ? '#ffe38a' : 'rgba(236, 245, 232, 0.82)';
+    c.fillStyle = highlight ? '#ffe384' : sea ? 'rgba(158, 224, 245, 0.72)' : 'rgba(238, 247, 234, 0.88)';
     c.fillText(txt, sx, sy);
   };
-  label('SUMATERA', 92, 138);
-  label('KALIMANTAN', 248, 126, true);
-  label('JAWA', 206, 222);
-  label('SULAWESI', 346, 138);
-  label('MALUKU', 424, 136);
-  label('PAPUA', 548, 168);
-  label('NUSA TENGGARA', 344, 244);
+  label('SABANG', 38, 68, false, true);
+  label('SUMATERA', 114, 170);
+  label('KALIMANTAN', 308, 154, true);
+  label('LAUT JAWA', 268, 244, false, true);
+  label('JAWA', 252, 276);
+  label('SULAWESI', 432, 174);
+  label('MALUKU', 532, 170);
+  label('PAPUA', 682, 214);
+  label('MERAUKE', 744, 282, false, true);
+  label('NUSA TENGGARA', 432, 306);
 
-  // Dotted maritime chart route (full planned course faint + sailed course bright gold)
-  const steps = 34;
+  // Maritime sea-lane dots + glowing turquoise wake behind sailed segment
+  const steps = 40;
   for (let i = 0; i <= steps; i++) {
     const u = i / steps;
     const pt = bezierVoyage(u);
     const sx = Math.round(toScreenX(pt.x));
     const sy = Math.round(toScreenY(pt.y));
     const passed = u <= easedU;
-    c.fillStyle = passed ? '#ffd86b' : 'rgba(255, 232, 166, 0.28)';
-    const dot = Math.max(2, Math.round(zoom * (passed ? 1.7 : 1.1)));
+    if (passed && u > easedU - 0.18) {
+      c.fillStyle = 'rgba(164, 248, 255, 0.42)';
+      const wDot = Math.max(3, Math.round(zoom * 3.1));
+      c.fillRect(sx - (wDot >> 1), sy - (wDot >> 1), wDot, wDot);
+    }
+    c.fillStyle = passed ? '#ffd966' : 'rgba(255, 232, 166, 0.28)';
+    const dot = Math.max(2, Math.round(zoom * (passed ? 2.0 : 1.2)));
     c.fillRect(sx - (dot >> 1), sy - (dot >> 1), dot, dot);
   }
 
-  // Origin Port Beacon: Dermaga Desa Rantau (Kalimantan Selatan)
+  // Departure Beacon: Desa Rantau, Kalimantan Selatan
   const kx = Math.round(toScreenX(KALIMANTAN_PT.x));
   const ky = Math.round(toScreenY(KALIMANTAN_PT.y));
   c.fillStyle = '#7bf2a8';
-  c.beginPath(); c.arc(kx, ky, Math.max(3, zoom * 2.1), 0, Math.PI * 2); c.fill();
-  c.strokeStyle = 'rgba(123, 242, 168, 0.55)';
+  c.beginPath(); c.arc(kx, ky, Math.max(3.5, zoom * 2.5), 0, Math.PI * 2); c.fill();
+  c.strokeStyle = 'rgba(123, 242, 168, 0.58)';
   c.lineWidth = 1.5;
-  c.beginPath(); c.arc(kx, ky, Math.max(6, zoom * (3.5 + (reducedMotion ? 0 : (age * 2.2) % 3))), 0, Math.PI * 2); c.stroke();
+  c.beginPath(); c.arc(kx, ky, Math.max(6, zoom * (4 + (reducedMotion ? 0 : (age * 2.4) % 3.5))), 0, Math.PI * 2); c.stroke();
+  label('DESA RANTAU', KALIMANTAN_PT.x, KALIMANTAN_PT.y - 9, false, true);
 
-  // Destination Port Beacon: Pulau Bali (Gunung Agung & Pelabuhan Bali)
+  // Arrival Beacon: Pulau Bali & Gunung Agung
   const bx = Math.round(toScreenX(BALI_PT.x));
   const by = Math.round(toScreenY(BALI_PT.y));
-  const baliPulse = reducedMotion ? 1 : 0.75 + 0.25 * Math.sin(age * 5.2);
-  c.fillStyle = `rgba(255, 196, 77, ${0.32 * baliPulse})`;
-  c.beginPath(); c.arc(bx, by, Math.max(8, zoom * 5.6), 0, Math.PI * 2); c.fill();
-  c.fillStyle = '#ffcf56';
-  c.beginPath(); c.arc(bx, by, Math.max(3.5, zoom * 2.3), 0, Math.PI * 2); c.fill();
-  label('PULAU BALI', BALI_PT.x, BALI_PT.y + 13, true);
+  const baliPulse = reducedMotion ? 1 : 0.72 + 0.28 * Math.sin(age * 5.4);
+  c.fillStyle = `rgba(255, 198, 76, ${0.34 * baliPulse})`;
+  c.beginPath(); c.arc(bx, by, Math.max(9, zoom * 6.8), 0, Math.PI * 2); c.fill();
+  c.fillStyle = '#ffd257';
+  c.beginPath(); c.arc(bx, by, Math.max(4, zoom * 2.8), 0, Math.PI * 2); c.fill();
+  label('PULAU BALI', BALI_PT.x, BALI_PT.y + 16, true);
 
-  // Drifting high-altitude cumulus puffs across the archipelago
-  if (!reducedMotion) {
-    c.fillStyle = 'rgba(255, 255, 255, 0.22)';
-    const clouds: [number, number, number][] = [[148, 102, 22], [308, 178, 18], [462, 114, 25], [198, 188, 16]];
-    for (let ci = 0; ci < clouds.length; ci++) {
-      const [cx0, cy0, cw] = clouds[ci];
-      const cx = toScreenX(cx0 + Math.sin(age * 0.25 + ci) * 8 + age * 1.6);
-      const cy = toScreenY(cy0);
-      c.fillRect(cx | 0, cy | 0, Math.round(cw * zoom), Math.round(4 * zoom));
-      c.fillRect((cx + 3 * zoom) | 0, (cy - 2 * zoom) | 0, Math.round((cw - 6) * zoom), Math.round(3 * zoom));
+  // Celebratory golden firework/sunburst sparkles over Bali upon arrival (`easedU > 0.94`)
+  if (easedU > 0.94 && !reducedMotion) {
+    const kArr = (easedU - 0.94) / 0.06;
+    c.fillStyle = '#ffe885';
+    for (let a = 0; a < 8; a++) {
+      const ang = (a / 8) * Math.PI * 2 + age * 1.4;
+      const rad = (8 + kArr * 14) * zoom;
+      c.fillRect(Math.round(bx + Math.cos(ang) * rad) - 1, Math.round(by + Math.sin(ang) * rad) - 1, 3, 3);
     }
   }
 
-  // Animated Nusantara Sailboat (Kalimantan -> Bali)
-  const boatSX = toScreenX(ship.x);
-  const boatSY = toScreenY(ship.y);
-  const bob = reducedMotion ? 0 : Math.sin(age * 5.4) * Math.max(1.2, zoom * 0.8);
-  drawSailingPerahu(c, boatSX, boatSY, Math.max(1.35, zoom * 0.92), ship.dx, bob);
+  // Escorting V-flock of white sea terns + drifting cumulus clouds
+  if (!reducedMotion) {
+    const birdBaseX = ship.x + 14 + Math.sin(age * 1.8) * 6;
+    const birdBaseY = ship.y - 16 + Math.cos(age * 2.1) * 4;
+    c.fillStyle = '#f5fbff';
+    for (let b = 0; b < 3; b++) {
+      const flap = ((Math.floor(age * 9 + b) % 2) === 0) ? -1 : 1;
+      const bsx = Math.round(toScreenX(birdBaseX - b * 5));
+      const bsy = Math.round(toScreenY(birdBaseY + (b === 1 ? -3 : 2)));
+      c.fillRect(bsx - 2, bsy + flap, 2, 1);
+      c.fillRect(bsx, bsy, 2, 1);
+      c.fillRect(bsx + 2, bsy + flap, 2, 1);
+    }
 
-  // Ornate Compass Rose (bottom-left ocean corner)
-  if (width >= 480) {
-    drawCompassRose(c, 54, height - 66, 18);
+    c.fillStyle = 'rgba(255, 255, 255, 0.20)';
+    const clouds: [number, number, number][] = [[182, 124, 28], [392, 218, 24], [584, 142, 32], [234, 232, 20]];
+    for (let ci = 0; ci < clouds.length; ci++) {
+      const [cx0, cy0, cw] = clouds[ci];
+      const cx = toScreenX(cx0 + Math.sin(age * 0.25 + ci) * 8 + age * 1.8);
+      const cy = toScreenY(cy0);
+      c.fillRect(cx | 0, cy | 0, Math.round(cw * zoom), Math.round(4.5 * zoom));
+      c.fillRect((cx + 4 * zoom) | 0, (cy - 2.5 * zoom) | 0, Math.round((cw - 8) * zoom), Math.round(3 * zoom));
+    }
   }
 
-  // Cinematic Letterbox Bars + Nusantara Voyage Telemetry Banner
-  const barH = Math.round(Math.min(46, height * 0.085));
-  c.fillStyle = 'rgba(10, 16, 22, 0.9)';
+  // Animated Nusantara Perahu Layar with Wira waving on deck!
+  const boatSX = toScreenX(ship.x);
+  const boatSY = toScreenY(ship.y);
+  const bob = reducedMotion ? 0 : Math.sin(age * 5.4) * Math.max(1.4, zoom * 1.0);
+  drawSailingPerahu(c, boatSX, boatSY, Math.max(1.45, zoom * 1.18), ship.dx, bob, age);
+
+  if (width >= 480) {
+    drawCompassRose(c, 54, height - 68, 18);
+  }
+
+  // Letterbox Header + Progress Bar + Nautical Telemetry
+  const barH = Math.round(Math.min(48, height * 0.09));
+  c.fillStyle = 'rgba(9, 15, 22, 0.92)';
   c.fillRect(0, 0, width, barH);
   c.fillRect(0, height - barH, width, barH);
-  c.fillStyle = 'rgba(242, 204, 114, 0.55)';
+  c.fillStyle = 'rgba(242, 204, 114, 0.58)';
   c.fillRect(0, barH - 1, width, 1);
   c.fillRect(0, height - barH, width, 1);
 
   c.textAlign = 'center';
-  c.fillStyle = '#f6d883';
+  c.fillStyle = '#ffe082';
   c.font = '700 12px monospace';
   const statusTitle = easedU >= 0.98
-    ? 'BERLABUH DI PULAU BALI · NUSANTARA INDONESIA'
-    : 'PELAYARAN NUSANTARA · KALIMANTAN SELATAN MENUJU PULAU BALI';
+    ? 'PELABUHAN PULAU BALI · PETA KEPULAUAN INDONESIA'
+    : 'KEPULAUAN INDONESIA · PELAYARAN KALIMANTAN KE PULAU BALI';
   c.fillText(statusTitle, Math.round(width * 0.5), Math.round(barH * 0.62));
 
-  // Progress & Nautical Miles footer inside bottom letterbox
+  // Sleek route progress bar in bottom letterbox
+  const barW = Math.min(260, Math.round(width * 0.36));
+  const bx0 = Math.round(width * 0.5 - barW * 0.5);
+  const by0 = height - barH + 8;
+  c.fillStyle = 'rgba(255, 255, 255, 0.14)';
+  c.fillRect(bx0, by0, barW, 4);
+  c.fillStyle = '#ffd563';
+  c.fillRect(bx0, by0, Math.round(barW * easedU), 4);
+
   const miles = Math.round(easedU * 490);
-  c.fillStyle = 'rgba(235, 243, 238, 0.88)';
+  c.fillStyle = 'rgba(238, 246, 240, 0.92)';
   c.font = '600 11px monospace';
-  const subCaption = easedU < 0.25
-    ? `Meninggalkan Dermaga Desa Rantau, Kalimantan · ${miles} / 490 mil laut`
-    : easedU < 0.82
+  const subCaption = easedU < 0.22
+    ? `Berangkat dari Dermaga Desa Rantau, Kalimantan Selatan · ${miles} / 490 mil laut`
+    : easedU < 0.85
       ? `Menyeberangi Laut Jawa menuju Selat Bali · ${miles} / 490 mil laut`
-      : 'Gunung Agung terlihat di cakrawala — Selamat datang di Pulau Bali, Wira!';
-  c.fillText(subCaption, Math.round(width * 0.5), Math.round(height - barH * 0.36));
+      : 'Gunung Agung & Candi Bentar menyambut — Selamat tiba di Pulau Bali, Wira!';
+  c.fillText(subCaption, Math.round(width * 0.5), height - Math.max(8, Math.round(barH * 0.24)));
 
   c.restore();
 }

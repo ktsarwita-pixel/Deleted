@@ -2,7 +2,7 @@ import { soundEngine } from '../audio/soundEngine';
 import { createActiveEmote, stepActiveEmote, type EmoteId } from '../canvas/emotes';
 import { canStand, CUTSCENE, HOUSE_INTERACTIONS, HOUSE_SIZE, INITIAL_COLLECTIBLES, INITIAL_FIRE_HOTSPOTS, VILLAGE_INTERACTIONS, VILLAGE_SIZE } from '../canvas/worldData';
 import { renderGameWorld, warmupWorldAssets } from '../canvas/pixelRenderer';
-import { VOYAGE_DURATION } from '../canvas/nusantaraVoyage';
+import { VOYAGE_DURATION, voyageDepartureOffset } from '../canvas/nusantaraVoyage';
 import { warmupSprites } from '../canvas/sprites';
 import { warmupTrees } from '../canvas/trees';
 import { warmupDecorations } from '../canvas/decorations';
@@ -154,8 +154,9 @@ export class GameEngine {
     const beat = inCut ? CUTSCENE[this.world.cutscene] : null;
     const driftX = beat && !this.world.reducedMotion ? Math.sin(this.world.time * 0.65) * 14 : 0;
     const driftY = beat && !this.world.reducedMotion ? Math.cos(this.world.time * 0.5) * 6 : 0;
-    const rawX = (beat ? beat.camera.x : this.world.player.x) + driftX;
-    const rawY = (beat ? beat.camera.y : this.world.player.y) - (isHouse ? 25 : 0) + driftY;
+    const vDep = inVoyage ? voyageDepartureOffset(this.world.voyageAge) : { dx: 0, dy: 0 };
+    const rawX = (beat ? beat.camera.x : this.world.player.x + vDep.dx) + driftX;
+    const rawY = (beat ? beat.camera.y : this.world.player.y + vDep.dy) - (isHouse ? 25 : 0) + driftY;
     const clamp = (v: number, half: number, total: number) => total <= half * 2 ? total / 2 : Math.max(half, Math.min(total - half, v));
     const tx = clamp(rawX, halfW, size.width), ty = clamp(rawY, halfH, size.height);
     const lerp = snap || this.world.reducedMotion ? 1 : 1 - Math.exp(-dt * (inCut ? 4.4 : 13.5));
@@ -362,8 +363,9 @@ export class GameEngine {
   replayVoyage = () => {
     const w = this.world, p = w.player;
     if (w.scene !== 'village') return;
+    this.clearKeys(); w.path = []; w.destination = null; this.queued = null; w.action = null; w.emote = null;
     w.panel = null; w.dialogue = null; w.aboardBoat = true;
-    p.x = 516; p.y = 1204; p.dir = 'down'; p.isMoving = false;
+    p.x = 516; p.y = 1204; p.dir = 'right'; p.isMoving = false; p.animFrame = 0;
     w.voyageAge = 0;
     soundEngine.playBoatVoyage();
     this.publish(true);
@@ -371,6 +373,7 @@ export class GameEngine {
   private finishVoyage() {
     const w = this.world;
     w.voyageAge = null;
+    w.player.x = 516; w.player.y = 1204; w.player.dir = 'right'; w.player.isMoving = false;
     this.updateCamera(1, true);
     w.dialogue = {
       speaker: 'Wira',
@@ -444,8 +447,9 @@ export class GameEngine {
         soundEngine.playStep(p.hasNewShoes);
         this.notify('Turun kembali ke Dermaga Pelabuhan Rantau.', 'info');
       } else {
+        w.emote = null; w.action = null;
         w.aboardBoat = true;
-        p.x = 516; p.y = 1204; p.dir = 'down';
+        p.x = 516; p.y = 1204; p.dir = 'right'; p.isMoving = false; p.animFrame = 0;
         w.voyageAge = 0;
         soundEngine.playBoatVoyage();
       }
