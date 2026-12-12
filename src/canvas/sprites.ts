@@ -339,7 +339,7 @@ function paint(ctx: CanvasRenderingContext2D, s: FrameSpec) {
         lFoot = 41; rFoot = 41;
       }
       const spread = (crouch >= 2 || s.pose === 'juggle67' || s.pose === 'pour') ? 1 : 0;
-      const workSpread = s.pose === 'roadwork' && s.who !== 'road_worker_d' ? 1 : 0;
+      const workSpread = s.pose === 'roadwork' && s.who !== 'road_worker_d' ? 2 : 0;
       legFront(13 - spread - workSpread, lFoot, 0, false);
       legFront(19 + spread + workSpread, rFoot, 0, false);
     }
@@ -426,14 +426,15 @@ function paint(ctx: CanvasRenderingContext2D, s: FrameSpec) {
     }
 
     if (s.pose === 'roadwork' && !back) {
-      // Sewn vest edging and reflective shoulder tabs.
-      P(13,ty+1,1,8,L.innerShade); P(22,ty+1,1,8,L.innerShade);
-      P(14,ty+1,2,1,L.trim); P(20,ty+1,2,1,L.trim);
-    }
-    if (s.pose === 'roadwork' && !back) {
-      // Pockets, fasteners and a small work badge.
-      P(14,ty+5,2,2,L.innerShade); P(20,ty+5,2,2,L.innerShade);
-      P(14,ty+5,2,1,L.topLight); P(20,ty+5,2,1,L.topLight); P(21,ty+2,1,1,'#f6dc94');
+      // Full-length safety vest, broad reflective straps, pockets and tool belt.
+      P(12,ty,12,10,L.innerShade); P(13,ty,10,9,L.inner);
+      P(13,ty,2,5,L.trim); P(21,ty,2,5,L.trim);
+      P(13,ty+5,10,2,L.trim); P(13,ty+7,10,2,L.inner);
+      P(17,ty+1,2,8,L.innerShade); P(17,ty+2,1,6,'#ffd385');
+      P(13,ty+7,3,2,L.innerShade); P(20,ty+7,3,2,L.innerShade);
+      P(14,ty+7,2,1,'#efbd78'); P(20,ty+7,2,1,'#efbd78');
+      P(12,ty+9,12,2,'#493d30'); P(17,ty+9,2,2,'#e3c478');
+      P(22,ty+8,3,4,'#6c5038'); P(23,ty+8,1,1,'#e4c481');
     }
     if (L.kebaya && !back) {
       // Ibu Sari's embroidered V-neck kebaya lapel & gold brooch (peniti emas)
@@ -572,9 +573,9 @@ function paint(ctx: CanvasRenderingContext2D, s: FrameSpec) {
         P(24,ty+5,4,3,L.skin); P(24,ty+5,3,1,L.skinLight);
       } else {
         P(9,ty+1,3,3,sleeve); P(10,ty+3,4,3,sleeveShade);
-        P(13,ty+4+lift,7,3,L.skinShade); P(19,ty+3+lift,6,3,L.skin);
+        P(13,ty+4+lift,7,3,L.top); P(19,ty+3+lift,6,3,L.topLight);
         P(23,ty+1,3,3,sleeve); P(25,ty+3,3,3,L.skinShade);
-        P(24,ty+5+lift,4,3,L.skin); P(24,ty+5+lift,3,1,L.skinLight);
+        P(24,ty+5+lift,4,3,'#b6a987'); P(24,ty+5+lift,3,1,'#e4d2aa');
       // Work-glove cuffs move with the hands through the four stroke frames.
       P(24,ty+4+lift,3,1,'#d1bc91'); P(25,ty+5+lift,2,1,'#f2dfb1');
       }
@@ -854,8 +855,8 @@ function paint(ctx: CanvasRenderingContext2D, s: FrameSpec) {
     if (!back) P(21, hy + 1, 2, 1, '#e8c464'); // subtle gold peci pin!
   } else if (L.head === 'hardhat') {
     // Rounded safety helmet follows the same head and pose offsets as every citizen.
-    P(11, hy - 2, 14, 1, '#71582e'); P(10, hy - 1, 16, 2, L.accent!);
-    P(9, hy + 1, 18, 3, L.accent!); P(11, hy - 2, 12, 2, L.accentLight!);
+    P(11, hy - 4, 14, 2, '#71582e'); P(10, hy - 2, 16, 3, L.accent!);
+    P(9, hy + 1, 18, 3, L.accent!); P(12, hy - 4, 12, 2, L.accentLight!); P(10,hy-2,2,3,L.accentLight!);
     P(9, hy + 3, 19, 2, '#836223'); P(10, hy + 3, 17, 1, L.accentLight!);
     P(17, hy - 2, 2, 5, s.who === 'road_worker_b' || s.who === 'road_worker_d' ? '#c1b79b' : '#c69934'); P(12, hy, 3, 1, '#fff2bd');
     if (side) P(26, hy + 3, 3, 2, '#836223');
