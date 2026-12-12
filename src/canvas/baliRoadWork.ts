@@ -66,130 +66,105 @@ function rounded(c:CanvasRenderingContext2D,x:number,y:number,w:number,h:number,
   R(c,x+2,y,w-4,h,color);R(c,x+1,y+1,w-2,h-2,color);R(c,x,y+3,w,h-6,color);
 }
 function rollerSprite(frame:number) {
-  let cv=rollerFrames.get(frame);if(cv)return cv;
-  cv=makeSprite(88,55,c=>{
-    // Outlined iron chassis and heavy rear tire: warm earthy shadows match roofs and people.
-    R(c,6,38,75,8,'#4b3b2e');R(c,8,36,70,6,'#7c562c');
-    rounded(c,10,36,19,16,'#292d29');rounded(c,12,37,15,13,'#4d5145');
-    rounded(c,15,39,9,9,'#86897a');R(c,17,41,5,5,'#c2bda3');R(c,19,42,2,3,'#5f665d');
-    for(let j=0;j<4;j++)R(c,11+j*4,48-(j%2),2,2,'#77766a');
-    // Angled engine housing and hood, in the same stepped geometry as the local roofs.
-    R(c,8,27,30,11,'#875a25');R(c,10,23,25,15,'#c58d38');
-    R(c,13,21,18,3,'#e5b95b');R(c,9,28,28,2,'#f4d083');
-    R(c,11,32,19,7,'#9c6c30');R(c,12,33,16,5,'#4c5043');
-    for(let j=0;j<5;j++)R(c,13+j*3,33,1,4,'#b7ad80');
-    R(c,31,31,3,5,'#a86f28');R(c,32,32,1,2,'#edca78');R(c,15,24,11,1,'#f5d48b');
-    R(c,10,35,1,3,'#ecc278');R(c,27,37,2,1,'#e9c77d');
-    // Engine casing seams, latches, tiny weathered paint chips and access plate.
-    R(c,15,25,14,1,'#f3cf85');R(c,16,27,12,1,'#a36d2f');
-    R(c,29,25,1,5,'#956129');R(c,30,26,2,2,'#e9c37c');
-    for(const [dx,dy] of [[13,29],[21,24],[26,29],[30,37]]) {R(c,dx,dy,2,1,'#f3d58f');R(c,dx+1,dy+1,1,1,'#8e5d2b');}
-    R(c,9,38,28,3,'#664723');R(c,11,26,3,2,'#f8de9d');
-    R(c,12,16,3,7,'#454337');R(c,11,15,5,2,'#716b50');R(c,12,15,3,1,'#b3ab87');
-    // Operator station, with a complete driver (head, shoulder, hands) and steering wheel.
-    R(c,32,12,4,27,'#544637');R(c,56,12,4,26,'#544637');
-    R(c,35,14,22,21,'#6d8c83');R(c,37,16,18,17,'#a1b5a0');
-    R(c,38,17,2,12,'#cfceb0');R(c,42,17,8,1,'#d6d9bd');
-    // Driver matches the same warm, dark-outlined human palette as the crew.
-    R(c,39,20,15,13,'#654635');R(c,40,21,13,10,'#be8059');
-    R(c,41,22,10,8,'#dfa979');R(c,41,28,11,2,'#ac704b');
-    R(c,39,19,15,3,'#92702c');R(c,40,17,13,3,'#ddbc62');R(c,42,16,9,2,'#f4d890');
-    R(c,42,24,2,2,'#3b3028');R(c,49,24,2,2,'#3b3028');R(c,45,28,3,1,'#754a35');
-    R(c,38,31,18,7,'#b86830');R(c,40,32,14,2,'#f3d499');
-    R(c,53,31,5,2,'#cd966c');R(c,57,28,2,8,'#42483b');R(c,54,28,7,2,'#42483b');
-    R(c,36,35,22,4,'#695138');R(c,37,36,18,1,'#c39353');
-    // Handrail, footstep and dark seat distinguish the cab from a shop window.
-    R(c,34,29,2,10,'#544535');R(c,33,29,4,1,'#d4ad6c');
-    R(c,34,38,20,2,'#553e2d');R(c,36,39,16,1,'#e0ba73');
-    R(c,50,33,4,2,'#533e2d');R(c,52,34,3,3,'#6f4b30');
-    // Roof is offset, shaded, highlighted and edged like Bali building eaves.
-    R(c,30,11,33,4,'#624a30');R(c,32,9,29,3,'#c69a4a');
-    R(c,35,8,23,2,'#e5c176');R(c,33,11,27,1,'#f3dc9e');R(c,61,8,3,3,'#72542b');R(c,61,8,2,2,'#f3cb5d');
-    R(c,30,14,33,1,'#332c24');R(c,32,15,2,2,'#997548');R(c,59,15,2,2,'#997548');
-    // Massive steel drum, drum frame and scraper bar. Its broad cylindrical surface
-    // carries bands, bolts and slowly rolling grime rather than spinning in place.
-    R(c,56,33,5,13,'#775626');R(c,58,30,4,4,'#d0a44d');
-    rounded(c,57,33,26,18,'#4e5b55');rounded(c,59,34,22,15,'#84948a');
-    rounded(c,61,35,18,13,'#a8b8a8');R(c,62,36,3,10,'#d5d9c0');
-    R(c,78,37,2,9,'#71887d');R(c,61,47,19,2,'#62766d');
-    R(c,63,35,15,1,'#d5ddc8');R(c,67,38,2,1,'#d8e2ce');R(c,74,44,3,1,'#a1b3a3');
-    R(c,57,38,2,7,'#746d50');R(c,80,38,2,7,'#566b60');
-    R(c,59,34,21,1,'#e4d5a0');R(c,60,46,20,1,'#7b8c80');
-    R(c,60,36,2,2,'#454f43');R(c,78,36,2,2,'#454f43');
-    R(c,61,36,1,1,'#e3dcb6');R(c,79,36,1,1,'#e3dcb6');
-    for(let j=0;j<3;j++){const yy=37+(j*4+frame)%10;R(c,66,yy,10,1,'#8e9f91');}
-    R(c,58,33,24,2,'#5f6c5e');R(c,60,32,20,1,'#d2c590');
-    R(c,60,48,22,2,'#4f5c51');R(c,60,43,2,3,'#dfd2a3');
-    R(c,35,40,23,3,'#624b2e');R(c,37,40,18,1,'#e6c16e');
-    for(let j=0;j<4;j++){R(c,39+j*4,42,2,2,'#3c3c31');R(c,41+j*4,42,2,2,'#dbad4b');}
-    R(c,5,28,3,4,'#f6df9f');R(c,7,30,1,2,'#fff3ca');
-    // Hood rivets and access plate.
-    R(c,12,30,1,1,'#f8dc96'); R(c,28,30,1,1,'#694923'); R(c,19,26,5,1,'#ffe1a2');
-    // Exhaust clamp and soot cap.
-    R(c,11,19,5,1,'#b5a375'); R(c,13,14,2,1,'#302e28');
-    // Cab glazing reflections and window gasket.
-    R(c,36,15,1,13,'#455d55'); R(c,37,18,1,7,'#d5dfc4'); R(c,53,16,2,1,'#d5dfc4');
-    // Operator hardhat rim and reflective vest tab.
-    R(c,40,20,13,1,'#f7dc89'); R(c,40,32,3,2,'#fce2a5'); R(c,48,32,3,2,'#fce2a5');
-    // Steering-column hardware and control lever.
-    R(c,56,29,1,5,'#a69c78'); R(c,54,30,2,1,'#d4bf8a'); R(c,54,27,2,2,'#393e34');
-    // Canopy lip, bolts and underside shade.
-    R(c,34,10,25,1,'#f9df9f'); R(c,35,13,1,1,'#e3c681'); R(c,58,13,1,1,'#e3c681');
-    // Tread blocks and wheel hub highlights.
-    R(c,11,42,2,3,'#2e352e'); R(c,26,42,2,3,'#2e352e'); R(c,17,40,4,1,'#d6d1b5');
-    // Drum end caps and bearing bolts.
-    R(c,59,40,1,4,'#d9d8b7'); R(c,80,40,1,4,'#45594f'); R(c,60,45,1,1,'#eee3b9');
-    // Scraper bracket, hose and hydraulic pivot.
-    R(c,55,35,3,1,'#d0ab63'); R(c,55,36,1,4,'#403d30'); R(c,56,39,2,2,'#a18d5e');
-    // Chassis warning stripe and service step.
-    R(c,37,43,2,1,'#efca70'); R(c,45,43,2,1,'#efca70'); R(c,37,45,13,1,'#9c8357');
-    for(const [px,py] of [[12,24],[31,24],[34,38],[54,38],[59,36],[79,36]]) R(c,px,py,1,1,'#f6dda0');
-  });rollerFrames.set(frame,cv);return cv;
+  let cv=rollerFrames.get(frame); if(cv) return cv;
+  cv=makeSprite(96,56,c=>{
+    // Side-elevation single-drum roller: rear traction wheel, engine, open
+    // operator platform and a wide front compaction drum with fork and scraper.
+    R(c,5,38,83,6,'#45392d'); R(c,9,36,71,4,'#8f652e');
+    R(c,8,39,75,2,'#d5a354'); R(c,30,42,31,4,'#413d32');
+    // Rear traction tire with deep, staggered tread and bolted hub.
+    rounded(c,9,33,22,20,'#272e29'); rounded(c,11,35,18,16,'#454d41');
+    for(let k=0;k<5;k++){R(c,10+k*4,35,2,2,'#222a25');R(c,10+k*4,49,2,2,'#222a25');}
+    R(c,11,40,2,3,'#202823'); R(c,27,40,2,3,'#202823');
+    rounded(c,15,38,10,10,'#858c78'); R(c,18,40,5,5,'#c5c6a9');
+    R(c,19,41,3,3,'#68796c'); R(c,20,42,1,1,'#e6dfbe');
+    // Engine hood, service grille, latch, lights and exhaust stack.
+    R(c,7,27,30,10,'#8b5b26'); R(c,10,23,24,14,'#c18b37');
+    R(c,13,21,19,3,'#e0b65d'); R(c,10,26,26,2,'#f2cd7d');
+    R(c,10,30,18,7,'#4b4c3b'); R(c,11,30,17,1,'#d6b46d');
+    for(let k=0;k<5;k++) R(c,12+k*3,32,1,4,'#b0ad86');
+    R(c,29,29,5,6,'#aa742d'); R(c,30,30,3,1,'#e2be75');
+    R(c,9,24,2,3,'#f9dda0'); R(c,8,16,3,8,'#4a4537'); R(c,7,15,5,2,'#746e54');
+    // Real open station, not a glazed cab: roll-over posts and canopy.
+    R(c,35,11,3,28,'#4b4131'); R(c,62,11,3,28,'#4b4131');
+    R(c,32,9,35,4,'#6f512c'); R(c,35,7,29,3,'#cba253');
+    R(c,37,7,25,1,'#f2d48d'); R(c,33,12,33,1,'#302e25');
+    R(c,64,7,3,3,'#edc25d'); R(c,65,7,1,1,'#ffdc86');
+    // Seat, steering column, and small seated operator at the same pixel
+    // scale as the standing crew (a seated figure is shorter, not a giant face).
+    R(c,40,28,5,8,'#554538'); R(c,40,34,12,3,'#5f4b37');
+    R(c,45,18,8,2,'#dfbe67'); R(c,46,16,6,2,'#f5d886');
+    R(c,46,20,7,6,'#ba8058'); R(c,47,20,5,4,'#dfab79');
+    R(c,50,21,1,1,'#3c3028'); R(c,52,23,2,1,'#8d5a3c');
+    R(c,44,26,9,7,'#b86531'); R(c,45,27,7,1,'#f3d391');
+    R(c,51,27,4,2,'#c58c64'); R(c,54,25,2,4,'#dca476');
+    R(c,55,24,5,2,'#373d32'); R(c,58,26,1,8,'#41473a');
+    R(c,45,33,8,2,'#405453'); R(c,50,35,6,2,'#34433c');
+    R(c,36,37,28,3,'#77542d'); R(c,37,38,26,1,'#d1a45b');
+    R(c,37,41,23,2,'#604b32'); for(let k=0;k<5;k++) R(c,39+k*4,41,2,1,'#e0b65e');
+    // Fork and scraper wrap around the steel drum, rather than an unsupported box.
+    R(c,61,30,4,14,'#a47731'); R(c,62,29,4,3,'#dbb35c');
+    R(c,64,32,26,3,'#594e37'); R(c,65,31,23,1,'#d4bd7e');
+    rounded(c,64,34,27,18,'#4d5d55'); rounded(c,66,35,23,16,'#82948a');
+    rounded(c,68,36,19,14,'#acbbab'); R(c,69,37,3,10,'#d5ddc8');
+    R(c,85,38,2,9,'#788e80'); R(c,68,48,19,2,'#60766c');
+    for(let k=0;k<3;k++){const yy=37+(k*4+frame)%11; R(c,73,yy,10,1,'#8fa396');}
+    R(c,65,35,2,13,'#617267'); R(c,88,35,2,13,'#4d6258');
+    R(c,65,39,2,3,'#dacd9c'); R(c,88,39,2,3,'#b4b995');
+    R(c,66,50,24,2,'#526359'); R(c,67,51,21,1,'#a9b6a3');
+    R(c,61,34,4,3,'#d6b772'); R(c,62,35,1,1,'#f3dea7');
+  });
+  rollerFrames.set(frame,cv); return cv;
 }
 export function drawRoadRoller(c:CanvasRenderingContext2D,x:number,y:number,t:number,motion:boolean) {
   // Actual displacement drives drum rotation; no independent bobbing or sliding wheels.
   const travel=motion?Math.sin(t*.65)*15:0;
   const frame=motion?Math.floor((travel+15)/4)%8:0;
   const px=Math.round(x+travel);
-  R(c,px-79,y-4,155,7,'#202c2390');
-  c.drawImage(rollerSprite(frame),px-88,Math.round(y)-102,176,110);
+  R(c,px-91,y-4,182,7,'#202c2390');
+  c.drawImage(rollerSprite(frame),px-96,Math.round(y)-104,192,112);
 }
 function carSprite(variant:number,frame:number) {
-  const key=variant+':'+frame;let cv=carFrames.get(key);if(cv)return cv;
-  const palette=[['#a94e3b','#d47a5a','#71392d'],['#4b7e81','#80a9a1','#365b60'],['#bd9954','#e0c181','#816b42'],['#70855a','#9eaf7d','#506044']][variant%4];
-  const [body,light,shade]=palette;
-  cv=makeSprite(68,36,c=>{
-    // Complete vehicle with wheels, windows, grille and material details at citizen pixel density.
-    R(c,4,21,59,9,'#4c4034'); R(c,6,18,55,11,shade);R(c,8,16,52,11,body);
-    R(c,10,14,46,3,light);R(c,15,11,31,4,shade);
-    R(c,19,8,22,4,body);R(c,21,6,18,3,shade);R(c,22,6,15,1,light);
-    R(c,17,12,28,5,'#414e49');R(c,19,11,10,5,'#8aaba1');R(c,31,11,10,5,'#a7c2ae');
-    R(c,20,12,2,3,'#d3d9bc');R(c,32,12,6,1,'#d4dfc9');R(c,29,10,2,8,'#483c30');
-    // Headrests and a small driver silhouette make the cabin less empty.
-    R(c,34,13,4,3,'#627f75');R(c,35,12,3,3,'#ba8c69');R(c,35,12,3,1,'#40372e');
-    R(c,40,16,2,2,'#50443a');R(c,41,17,3,1,'#e5d4a3');
-    R(c,8,18,50,2,light);R(c,8,22,48,4,body);R(c,29,19,1,7,shade);
-    R(c,32,20,5,1,'#e6cda1');R(c,12,20,5,1,'#e6cda1');
-    R(c,43,19,1,7,shade);R(c,47,21,5,1,light);R(c,9,23,3,1,light);
-    R(c,7,26,3,1,'#d4c19c');R(c,52,24,5,1,light);
-    R(c,10,17,8,1,'#f0d1a5'); R(c,20,18,6,1,light);
-    R(c,44,22,1,4,shade); R(c,11,22,1,4,shade);
-    R(c,54,22,4,1,'#fff0b2'); R(c,57,22,2,2,'#b68d61');
-    R(c,57,26,3,1,'#6c7060');R(c,58,27,2,1,'#dbd5b8');
-    R(c,55,20,4,3,'#f5e4a3');R(c,6,19,2,4,'#d07758');
-    R(c,59,24,3,4,'#3e4840');R(c,56,28,8,2,'#c4bda1');R(c,4,27,4,2,'#c4bda1');
-    R(c,9,25,47,2,shade);
-    for(const xx of [13,45]){
-      rounded(c,xx,24,11,10,'#282f2a');rounded(c,xx+2,25,7,7,'#626f63');
-      R(c,xx+4,27,3,3,'#c8cdb5');R(c,xx+4+(frame%2)*2,27+Math.floor(frame/2)*2,1,1,'#485a50');
+  const key=variant+':'+frame; let cv=carFrames.get(key); if(cv) return cv;
+  const [body,light,shade]=[['#a94e3b','#dc8762','#733d31'],['#4b7e81','#8db4a9','#355c60'],['#b99654','#e2c68b','#796441'],['#72845b','#a7b887','#4f6046']][variant%4];
+  cv=makeSprite(76,36,c=>{
+    // Compact four-door car, consistent side view with the roller and crew.
+    R(c,5,23,66,7,'#423c32'); R(c,7,19,63,9,shade);
+    R(c,9,17,58,10,body); R(c,12,15,49,4,body);
+    R(c,18,11,36,6,shade); R(c,22,8,27,5,body);
+    R(c,24,7,22,2,light); R(c,13,16,47,1,light);
+    // Window opening, two panes, pillars and reflected sky.
+    R(c,19,12,35,5,'#394b47'); R(c,22,11,13,5,'#90afa3');
+    R(c,38,11,11,5,'#a0b9a8'); R(c,22,12,2,3,'#d6dfc6');
+    R(c,39,12,6,1,'#dae2cb'); R(c,35,10,3,8,'#544336');
+    R(c,50,13,4,4,'#73958c'); R(c,51,15,4,2,shade);
+    // Small occupant silhouette, not a full-sized head in the window.
+    R(c,43,12,3,3,'#b78a69'); R(c,43,12,3,1,'#43392f');
+    R(c,42,15,5,1,'#50695e');
+    // Door seams, handles, sill, mirrors and bumpers.
+    R(c,13,18,47,2,light); R(c,13,21,46,5,body);
+    R(c,35,18,1,8,shade); R(c,51,18,1,8,shade);
+    R(c,25,20,5,1,'#ead2aa'); R(c,41,20,5,1,'#ead2aa');
+    R(c,16,23,5,1,light); R(c,54,23,5,1,light);
+    R(c,53,16,4,2,'#4c4939'); R(c,54,16,2,1,'#d7caa3');
+    R(c,7,19,3,3,'#d77d5e'); R(c,64,19,4,3,'#f4dfa0');
+    R(c,6,26,6,2,'#c5b99a'); R(c,64,26,7,2,'#c5b99a');
+    R(c,11,26,55,2,shade); R(c,26,27,24,1,'#d5ab78');
+    // Tires have wheel arches, shaded hubs and distance-linked hub detail.
+    for(const x of [14,54]){
+      rounded(c,x-1,23,14,12,'#342e27'); rounded(c,x,24,12,11,'#282f2a');
+      rounded(c,x+2,25,8,8,'#647368'); R(c,x+4,27,4,4,'#c5cdb6');
+      R(c,x+5+(frame%2),28+Math.floor(frame/2),1,1,'#4d6158');
+      R(c,x+3,25,5,1,'#8b9986');
     }
-  });carFrames.set(key,cv);return cv;
+  });
+  carFrames.set(key,cv); return cv;
 }
 export function drawRoadCar(c:CanvasRenderingContext2D,x:number,y:number,i:number,reverse:boolean,distance:number) {
   const frame=Math.floor(distance/6)%4;
-  R(c,x-63,y-3,126,6,'#202c2390');
+  R(c,x-73,y-3,146,6,'#202c2390');
   c.save();c.translate(Math.round(x),Math.round(y));if(reverse)c.scale(-1,1);
-  c.drawImage(carSprite(i,frame),-68,-62,136,72);c.restore();
+  c.drawImage(carSprite(i,frame),-76,-62,152,72);c.restore();
 }
 export function drawRepairedRoad(c:CanvasRenderingContext2D,width:number) {
   R(c,0,426,width,116,'#535d5c');

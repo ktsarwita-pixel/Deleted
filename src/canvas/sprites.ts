@@ -254,6 +254,12 @@ function paint(ctx: CanvasRenderingContext2D, s: FrameSpec) {
     } else if (!back && s.who === 'bu_sari' && !receded) {
       P(x + 1, footY - 2, 2, 1, shoe.stripe);
     }
+    if (s.pose === 'roadwork') {
+      // Work boots and reinforced trouser knees, in the existing character scale.
+      P(x, shinY, 4, 2, L.pantsShade); P(x+1, shinY, 2, 1, L.pantsLight);
+      P(x, footY-3, 4, 3, '#493b30'); P(x+1, footY-3, 2, 1, '#a48a64');
+      P(x+1, footY-2, 2, 1, '#c2a57c');
+    }
     P(x, footY, 4, 1, showSole ? '#1a1410' : shoe.sole);
     if (showSole && back) P(x + 1, footY - 1, 2, 1, shoe.sole); // lifted heel tread visible from behind
     P(x, footY, 1, 1, '#00000045'); P(x + 3, footY, 1, 1, '#00000045');
@@ -333,8 +339,9 @@ function paint(ctx: CanvasRenderingContext2D, s: FrameSpec) {
         lFoot = 41; rFoot = 41;
       }
       const spread = (crouch >= 2 || s.pose === 'juggle67' || s.pose === 'pour') ? 1 : 0;
-      legFront(13 - spread, lFoot, 0, false);
-      legFront(19 + spread, rFoot, 0, false);
+      const workSpread = s.pose === 'roadwork' && s.who !== 'road_worker_d' ? 1 : 0;
+      legFront(13 - spread - workSpread, lFoot, 0, false);
+      legFront(19 + spread + workSpread, rFoot, 0, false);
     }
   } else {
     if (walking) {
@@ -850,7 +857,7 @@ function paint(ctx: CanvasRenderingContext2D, s: FrameSpec) {
     P(11, hy - 2, 14, 1, '#71582e'); P(10, hy - 1, 16, 2, L.accent!);
     P(9, hy + 1, 18, 3, L.accent!); P(11, hy - 2, 12, 2, L.accentLight!);
     P(9, hy + 3, 19, 2, '#836223'); P(10, hy + 3, 17, 1, L.accentLight!);
-    P(17, hy - 2, 2, 5, '#c69934'); P(12, hy, 3, 1, '#fff2bd');
+    P(17, hy - 2, 2, 5, s.who === 'road_worker_b' || s.who === 'road_worker_d' ? '#c1b79b' : '#c69934'); P(12, hy, 3, 1, '#fff2bd');
     if (side) P(26, hy + 3, 3, 2, '#836223');
   } else if (L.head === 'cap') {
     // Manggala Agni field cap with visor & badge!
