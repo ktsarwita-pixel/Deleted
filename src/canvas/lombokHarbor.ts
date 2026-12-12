@@ -88,6 +88,8 @@ export function renderLombok(c:CanvasRenderingContext2D,w:GameWorld,v:Viewport) 
   for(let xx=70;xx<1440;xx+=210){
     if(xx===700)continue;
     add(373,()=>{
+      // Match the full-size citizen used in Bali; enlarge the building, not Wira.
+      c.save();c.translate(xx+72,373);c.scale(1.12,1.55);c.translate(-xx-72,-373);
       R(c,xx-5,366,155,7,'#796749');R(c,xx+1,372,142,4,'#a89a77');
       R(c,xx+5,299,135,67,'#6c5039');R(c,xx+10,305,125,57,'#d1af80');
       for(let yy=309;yy<360;yy+=6){R(c,xx+11,yy,123,1,'#aa855d');for(let dx=14;dx<125;dx+=12){R(c,xx+dx+(yy%2)*3,yy+1,2,4,'#e2c69b');R(c,xx+dx+4,yy+2,3,1,'#b28e65');}}
@@ -106,10 +108,15 @@ export function renderLombok(c:CanvasRenderingContext2D,w:GameWorld,v:Viewport) 
       R(c,xx+45,319,2,5,'#6f513b');R(c,xx+42,324,8,8,'#ab6745');R(c,xx+44,325,4,5,'#f5cb78');
       for(let j=0;j<4;j++){R(c,xx+10+j*31,320,19,3,'#ae8156');R(c,xx+13+j*31,321,3,1,'#e8c897');}
       for(const dx of [8,130]){R(c,xx+dx,356,7,9,'#aa593e');R(c,xx+dx-2,352,11,5,'#54834d');R(c,xx+dx+1,350,5,3,'#d77c67');}
+      // Deep eaves and carved end beams make each facade read at walking scale.
+      R(c,xx-4,313,151,3,'#3e3027');for(let n=0;n<14;n++){R(c,xx+2+n*10,313,5,2,'#c29b6b');R(c,xx+4+n*10,315,2,3,'#755035');}
+      for(const dx of [19,100]){R(c,xx+dx-3,351,29,2,'#d7af7a');R(c,xx+dx+4,333,5,2,'#d4eee0');R(c,xx+dx+3,342,7,1,'#7fb0a1');}
+      c.restore();
     });
   }
   // Claimed shop is a separate depth-sorted building, not painted over passers-by.
   add(373,()=>{
+    c.save();c.translate(770,373);c.scale(1.12,1.55);c.translate(-770,-373);
     R(c,695,365,151,7,'#6b5540');R(c,701,309,138,58,'#765043');R(c,706,313,128,50,'#eac59c');
     for(let yy=334;yy<362;yy+=7)R(c,707,yy,126,1,'#d3a77c');
     R(c,704,316,132,15,'#963d37');for(let k=0;k<8;k++){R(c,706+k*16,316,8,14,'#f8e5c1');R(c,714+k*16,316,8,14,'#d95850');R(c,706+k*16,329,16,3,k%2?'#9d4037':'#d69a77');}
@@ -118,6 +125,11 @@ export function renderLombok(c:CanvasRenderingContext2D,w:GameWorld,v:Viewport) 
     R(c,699,290,144,23,'#593d31');R(c,702,293,138,17,'#f4dfb9');text(c,w.lombokShopOpened?'STRAWBERRY WIRA':'RUKO KOSONG',771,301,'#9f3536',w.lombokShopOpened?7:8);
     R(c,706,359,29,7,'#654534');for(let j=0;j<3;j++){R(c,710+j*8,355,6,5,'#df4b44');R(c,711+j*8,354,4,2,'#558a48');}
     R(c,774,362,45,4,'#6a4a34');R(c,777,358,39,4,'#a47551');
+    // Hanging berry emblem, display jars and shaded door frame.
+    R(c,817,335,11,15,'#70463b');R(c,819,338,7,8,'#c93f3e');R(c,820,336,5,3,'#5c914d');R(c,820,341,1,1,'#ffe3a1');R(c,823,343,1,1,'#ffe3a1');
+    for(let j=0;j<3;j++){R(c,780+j*10,351,6,5,'#dc6655');R(c,781+j*10,350,4,1,'#f7e1b5');}
+    R(c,747,332,24,2,'#d69b71');R(c,746,334,2,33,'#684834');R(c,771,334,2,33,'#684834');
+    c.restore();
   });
   // Raised beds are split by row so the character can walk behind and in front.
   for(let plot=0;plot<5;plot++){
@@ -170,9 +182,9 @@ export function renderLombok(c:CanvasRenderingContext2D,w:GameWorld,v:Viewport) 
   const residents=[{x:120,y:408},{x:330,y:402},{x:510,y:410},{x:650,y:410},{x:900,y:406},{x:1100,y:408},{x:1310,y:410},{x:95,y:555},{x:360,y:554},{x:610,y:555},{x:920,y:554},{x:1190,y:555},{x:1370,y:555},{x:310,y:686},{x:585,y:680},{x:895,y:686},{x:1195,y:682}];
   const people=['bali_woman','bali_man_blue','bu_sari','bali_man_ochre','bali_woman_rose','budi','bali_woman_gold','pak_rt'] as const;
   residents.forEach((npc,i)=>{const walking=!w.reducedMotion&&i%3===0, phase=w.time*.55+i, dx=walking?Math.round(Math.sin(phase)*12):0, dir=walking?(Math.cos(phase)>=0?'right':'left'):(i%2?'right':'left');
-    add(npc.y,()=>{const img=getFrame({who:people[i%people.length],dir,pose:walking?'walk':'stand',frame:Math.floor(w.time*7+i)%8,blink:false,holding:false,newShoes:false,flutter:0,breath:0,mouth:false,glance:0,sway:0});R(c,npc.x+dx-11,npc.y-3,22,4,'#334a3480');c.drawImage(img,npc.x+dx-27,npc.y-72,54,72);});
+    add(npc.y,()=>{const img=getFrame({who:people[i%people.length],dir,pose:walking?'walk':'stand',frame:Math.floor(w.time*7+i)%8,blink:false,holding:false,newShoes:false,flutter:0,breath:0,mouth:false,glance:0,sway:0});R(c,npc.x+dx-15,npc.y-3,30,5,'#334a3480');c.drawImage(img,npc.x+dx-36,npc.y-90,72,96);});
   });
-  const p=w.player;add(p.y,()=>{const frame=getFrame({who:'wira',dir:p.dir,pose:p.isMoving?'walk':'stand',frame:Math.floor(p.animFrame/10.5)%8,blink:false,holding:false,newShoes:p.hasNewShoes,flutter:0,breath:0,mouth:false,glance:0,sway:0});R(c,p.x-15,p.y-3,30,5,'#253f3580');c.drawImage(frame,p.x-36,p.y-96,72,96);});
+  const p=w.player;add(p.y,()=>{const frame=getFrame({who:'wira',dir:p.dir,pose:p.isMoving?'walk':'stand',frame:Math.floor(p.animFrame/10.5)%8,blink:false,holding:false,newShoes:p.hasNewShoes,flutter:0,breath:0,mouth:false,glance:0,sway:0});R(c,p.x-15,p.y-3,30,5,'#253f3580');c.drawImage(frame,p.x-36,p.y-90,72,96);});
   layers.sort((a,b)=>a.y-b.y);for(const layer of layers)layer.draw();
   c.setTransform(1,0,0,1,0,0);
 }
