@@ -11,7 +11,7 @@ export type Direction = 'up' | 'down' | 'left' | 'right';
 
 export type BucketType = 'none' | 'normal' | 'big';
 
-export type PortraitId = 'wira' | 'budi' | 'pak_rt' | 'radio' | 'info';
+export type PortraitId = 'wira' | 'budi' | 'pak_rt' | 'uwais' | 'radio' | 'info';
 
 export interface DialogueMessage {
   speaker: string;

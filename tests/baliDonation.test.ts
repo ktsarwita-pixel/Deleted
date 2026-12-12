@@ -72,3 +72,33 @@ test('repair waits for five visible seconds, transitions once, and persists', ()
   const restored = new GameEngine(); assert.equal(restored.world.baliRoadRepaired, true);
   restored.update(8); assert.equal(restored.world.baliRepairTransitionAge, null);
 });
+
+test('Uwais meets Wira after repairs, completes once and survives reload', () => {
+  const store = new Map<string,string>();
+  Object.assign(globalThis, { localStorage: { setItem:(k:string,v:string)=>store.set(k,v), getItem:(k:string)=>store.get(k)??null, removeItem:(k:string)=>store.delete(k) }, window: { matchMedia:()=>({matches:false}), location:{search:'?admin'} } });
+  const game = new GameEngine(); game.adminVisitBali();
+  game.world.baliRoadRepaired = true;
+  game.world.baliRepairTransitionAge = 0;
+  game.update(4.3); assert.equal(game.world.uwaisScene, null);
+  game.update(.1); assert.equal(game.world.uwaisScene, 0);
+  assert.equal(game.world.dialogue?.speaker, 'UWAIS');
+  assert.ok(game.world.uwaisPosition);
+  game.setPanel('map'); assert.equal(game.world.panel, null);
+  game.advanceDialogue(); assert.equal(game.world.dialogue?.speaker, 'Wira');
+  game.advanceDialogue(); assert.match(game.world.dialogue!.text, /Pulau Lombok/);
+  game.advanceDialogue(); game.advanceDialogue();
+  assert.equal(game.world.uwaisMet, true); assert.equal(game.world.dialogue, null);
+  const restored = new GameEngine(); restored.update(.1);
+  assert.equal(restored.world.uwaisMet, true); assert.equal(restored.world.uwaisScene, null);
+  assert.deepEqual(restored.world.uwaisPosition, game.world.uwaisPosition);
+});
+
+test('repaired saves encounter Uwais and skipping does not repeat', () => {
+  const store = new Map<string,string>();
+  Object.assign(globalThis, { localStorage: { setItem:(k:string,v:string)=>store.set(k,v), getItem:(k:string)=>store.get(k)??null, removeItem:(k:string)=>store.delete(k) }, window: { matchMedia:()=>({matches:false}), location:{search:'?admin'} } });
+  const game = new GameEngine(); game.adminVisitBali(); game.world.baliRoadRepaired = true;
+  game.update(.1); game.skipCutscene(); game.update(.1);
+  assert.equal(game.world.uwaisMet, true); assert.equal(game.world.dialogue, null);
+  const restored = new GameEngine(); restored.update(.1);
+  assert.equal(restored.world.uwaisScene, null);
+});

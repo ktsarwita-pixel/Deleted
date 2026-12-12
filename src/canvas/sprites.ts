@@ -7,7 +7,7 @@ import { type Wind } from './physics';
  * true 8-frame articulated walk cycles, expressive facial animation, work/idle poses,
  * and detailed calico cat + kampung hens & rooster sprites.
  */
-export type Who = 'wira' | 'budi' | 'pak_rt' | 'bu_sari' | 'manggala' | 'bali_woman' | 'bali_man' | 'bali_woman_rose' | 'bali_woman_gold' | 'bali_man_blue' | 'bali_man_ochre' | 'road_worker_a' | 'road_worker_b' | 'road_worker_c' | 'road_worker_d';
+export type Who = 'wira' | 'budi' | 'pak_rt' | 'bu_sari' | 'manggala' | 'bali_woman' | 'bali_man' | 'bali_woman_rose' | 'bali_woman_gold' | 'bali_man_blue' | 'bali_man_ochre' | 'road_worker_a' | 'road_worker_b' | 'road_worker_c' | 'road_worker_d' | 'uwais';
 export type Pose =
   | 'stand'
   | 'walk'
@@ -112,6 +112,11 @@ const LOOKS: Record<Who, Look> = {
     top:'#b27849', topShade:'#805035', topLight:'#daa579', inner:'#f4e7c9', innerShade:'#cbb990', trim:'#e6c881',
     pants:'#3f554f', pantsShade:'#293a37', pantsLight:'#698077', sarong:'#4e665e', sarongShade:'#34463f', sarongLight:'#82988a',
     head:'kerchief', accent:'#eee1c1', accentLight:'#faf0d3', batik:true, eyeTone:'#34261f',
+  },
+  uwais: {
+    skin:'#c98c60', skinShade:'#985e3d', skinLight:'#ebbb90', hair:'#24201d', hairLight:'#564135',
+    top:'#397375', topShade:'#285052', topLight:'#75a69c', inner:'#ead9b4', innerShade:'#bbab8b', trim:'#e9bd61',
+    pants:'#403c4c', pantsShade:'#292832', pantsLight:'#676274', head:'short', vest:true, strap:true, eyeTone:'#34261f',
   },
   road_worker_a: {
     skin:'#cf9162', skinShade:'#a46b43', skinLight:'#e8b384', hair:'#251e1b', hairLight:'#473932',
@@ -1114,7 +1119,7 @@ export function chickenSprite(frame: number, peck: boolean, rooster = false) {
 export function portraitCanvas(who: PortraitId, mouth: boolean, blink: boolean, tick = 0) {
   const { c, ctx } = blank(26, 26);
   const bg: Record<string, [string, string]> = {
-    wira: ['#35503a', '#2a4130'], budi: ['#4a4f35', '#3b402a'], pak_rt: ['#4f4334', '#3e3428'], radio: ['#283b3b', '#1f2f2f'], info: ['#35503a', '#2a4130'],
+    uwais: ['#31585a', '#243f40'], wira: ['#35503a', '#2a4130'], budi: ['#4a4f35', '#3b402a'], pak_rt: ['#4f4334', '#3e3428'], radio: ['#283b3b', '#1f2f2f'], info: ['#35503a', '#2a4130'],
   };
   const [b1, b2] = bg[who] ?? bg.wira;
   ctx.fillStyle = b1; ctx.fillRect(0, 0, 26, 26);

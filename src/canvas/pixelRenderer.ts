@@ -2165,6 +2165,7 @@ export function renderGameWorld(c: CanvasRenderingContext2D, world: GameWorld, v
     if (world.baliRoadRepaired) {
       for (let i=0;i<4;i++) pushSort(i%2 ? 521 : 465, 22, i);
     }
+    if (world.baliRoadRepaired && world.uwaisPosition && (world.uwaisScene != null || world.uwaisMet)) pushSort(world.uwaisPosition.y, 23);
     // Residents stay clear of the arrival and donation cutscene.
     if (world.baliCutsceneAge == null) { pushSort(706, 16, 0); pushSort(706, 16, 1); }
     for (let i = 0; i < BALI_DECORS.length; i++) {
@@ -2306,6 +2307,16 @@ export function renderGameWorld(c: CanvasRenderingContext2D, world: GameWorld, v
         drawRoadToolGrip(c, wx, wy, slot.idx, spec.frame); break;
       }
       case 21: drawRoadRoller(c, 590, slot.y, t, motion); break;
+      case 23: {
+        const pos = world.uwaisPosition!;
+        const spec = npcSpec('uwais', pos.x, pos.y, world, motion ? t : 0);
+        spec.dir = world.player.x < pos.x ? 'left' : 'right';
+        spec.pose = world.uwaisScene === 0 && motion ? 'wave' : 'stand';
+        spec.mouth = world.uwaisScene != null && world.dialogue?.speaker === 'UWAIS';
+        drawShadow(c, pos.x, pos.y); drawCharacter(c, pos.x, pos.y, spec, npcMotion);
+        R(c, pos.x-24, pos.y-101, 48, 16, '#283d38');
+        text(c, 'UWAIS', pos.x, pos.y-93, '#fff0be', 10); break;
+      }
       case 22: {
         const reverse = slot.idx % 2 === 1;
         const distance = motion ? t * (reverse ? 43 : 51) : 0;
@@ -2684,7 +2695,7 @@ export function renderGameWorld(c: CanvasRenderingContext2D, world: GameWorld, v
     c.drawImage(getVignette(width, height), 0, 0);
     if (cutsceneBarsBlend > 0.02) { c.globalAlpha = cutsceneBarsBlend * 0.28; c.drawImage(getVignette(width, height), 0, 0); }
     c.globalAlpha = 1;
-    const targetBars = (world.cutscene >= 0 || world.baliCutsceneAge != null) ? 1 : 0;
+    const targetBars = (world.cutscene >= 0 || world.baliCutsceneAge != null || world.uwaisScene != null) ? 1 : 0;
     cutsceneBarsBlend = !motion ? targetBars : cutsceneBarsBlend + (targetBars - cutsceneBarsBlend) * Math.min(1, (m?.dt ?? 0.016) * 8);
     if (cutsceneBarsBlend > 0.01) {
       const barH = Math.round(Math.min(38, height * 0.06) * cutsceneBarsBlend);

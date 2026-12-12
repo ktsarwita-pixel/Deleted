@@ -59,6 +59,9 @@ export interface GameWorld {
   baliDonations?: BaliDonationState;
   baliCrewSeenSeconds?: number;
   baliRepairTransitionAge?: number | null;
+  uwaisScene?: number | null;
+  uwaisMet?: boolean;
+  uwaisPosition?: Point;
 }
 export interface GameSnapshot {
   scene: SceneType;
@@ -79,6 +82,7 @@ export interface GameSnapshot {
   voyageActive?: boolean;
   voyageReturning?: boolean;
   baliCutsceneActive?: boolean;
+  uwaisScene?: number | null;
   baliSignReplaced?: boolean;
   baliCrewHired?: boolean;
   baliRoadRepaired?: boolean;

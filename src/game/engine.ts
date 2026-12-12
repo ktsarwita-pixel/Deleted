@@ -8,12 +8,18 @@ import { warmupSprites } from '../canvas/sprites';
 import { warmupTrees } from '../canvas/trees';
 import { warmupDecorations } from '../canvas/decorations';
 import { getBackground } from '../canvas/backgrounds';
-import type { Direction, PlayerState, ShopItem } from '../types/gameTypes';
+import type { DialogueMessage, Direction, PlayerState, ShopItem } from '../types/gameTypes';
 import { formatRupiah } from '../utils/formatRupiah';
 import { findPath } from './pathfinding';
 import { BALI_REPAIR_COST, BALI_DONATION_AMOUNT, newBaliDonationState, stepBaliDonations } from './baliDonation';
 import { FILL_DURATION, SHOP_ITEMS, type Destination, type GameSnapshot, type GameWorld, type Interaction, type Panel, type Point, type Viewport } from './model';
 
+export const UWAIS_DIALOGUE: DialogueMessage[] = [
+  { speaker:'UWAIS', role:'Pengunjung dari Lombok', portrait:'uwais', text:'Halo! Aku Uwais, dari Pulau Lombok. Jalan ini sudah bagus lagi berkat bantuanmu dan warga.' },
+  { speaker:'Wira', role:'Warga Desa Rantau', portrait:'wira', text:'Senang akhirnya jalan ini bisa dilalui lagi. Terima kasih sudah datang, Uwais!' },
+  { speaker:'UWAIS', role:'Pengunjung dari Lombok', portrait:'uwais', text:'Aku akan bertemu denganmu di Pulau Lombok nanti, Wira. Sampai jumpa di sana!' },
+  { speaker:'Wira', role:'Warga Desa Rantau', portrait:'wira', text:'Sampai jumpa di Lombok, Uwais! Aku menantikan perjalanan kita berikutnya.' },
+];
 const SAVE_KEY = 'karhutla-wira-v3';
 export const WALK_SPEED = 225;
 const initialPlayer = (): PlayerState => ({ x: 435, y: 365, dir: 'down', isMoving: false, animFrame: 0, rupiah: 12000, bucketType: 'none', ownsNormalBucket: false, ownsBigBucket: false, hasNewShoes: false, waterUnits: 0, maxWaterUnits: 0, totalWaterPoured: 0 });
@@ -21,7 +27,7 @@ const freshWorld = (): GameWorld => ({
   scene: 'house', player: initialPlayer(), fires: INITIAL_FIRE_HOTSPOTS.map(f => ({ ...f })),
   collectibles: INITIAL_COLLECTIBLES.map(c => ({ ...c })), discovered: false, cutscene: -1,
   dialogue: null, panel: null, prompt: null, path: [], destination: null, effects: [], action: null,
-  time: 0, transition: 0, muted: false, reducedMotion: false, notice: null, emote: null, aboardBoat: false, voyageAge: null, baliCutsceneAge: null, baliSignReplaced: false, baliCrewHired: false, baliRoadRepaired: false, baliCrewSeenSeconds: 0, baliRepairTransitionAge: null, baliDonations: newBaliDonationState(),
+  time: 0, transition: 0, muted: false, reducedMotion: false, notice: null, emote: null, aboardBoat: false, voyageAge: null, baliCutsceneAge: null, baliSignReplaced: false, baliCrewHired: false, baliRoadRepaired: false, baliCrewSeenSeconds: 0, baliRepairTransitionAge: null, uwaisScene: null, uwaisMet: false, baliDonations: newBaliDonationState(),
 });
 
 export class GameEngine {
@@ -59,7 +65,7 @@ export class GameEngine {
     return { scene: w.scene, player: { ...w.player }, progress: this.progress, discovered: w.discovered, cutscene: w.cutscene,
       dialogue: w.dialogue, panel: w.panel, prompt: w.prompt ? { id: w.prompt.id, label: w.prompt.label } : null,
       walking: w.path.length > 0, muted: w.muted, reducedMotion: w.reducedMotion, notice: w.notice, saved: this.saved,
-      activeEmote: w.emote?.id ?? null, aboardBoat: !!w.aboardBoat, voyageActive: w.voyageAge != null, voyageReturning: !!w.voyageReturning, baliCutsceneActive: w.baliCutsceneAge != null, baliSignReplaced: !!w.baliSignReplaced, baliCrewHired: !!w.baliCrewHired, baliRoadRepaired: !!w.baliRoadRepaired };
+      activeEmote: w.emote?.id ?? null, aboardBoat: !!w.aboardBoat, voyageActive: w.voyageAge != null, voyageReturning: !!w.voyageReturning, baliCutsceneActive: w.baliCutsceneAge != null, baliSignReplaced: !!w.baliSignReplaced, baliCrewHired: !!w.baliCrewHired, baliRoadRepaired: !!w.baliRoadRepaired, uwaisScene: w.uwaisScene ?? null };
   }
   private publish(save = false) {
     if (save) this.save();
@@ -73,7 +79,7 @@ export class GameEngine {
         version: 3, scene: this.world.scene, player: this.world.player, discovered: this.world.discovered,
         cutscene: this.world.cutscene, extinguished: this.world.fires.filter(f => f.intensity === 0).map(f => f.id),
         collected: this.world.collectibles.filter(c => c.collected).map(c => c.id), muted: this.world.muted,
-        reducedMotion: this.world.reducedMotion, baliSignReplaced: !!this.world.baliSignReplaced, baliCrewHired: !!this.world.baliCrewHired, baliRoadRepaired: !!this.world.baliRoadRepaired,
+        reducedMotion: this.world.reducedMotion, baliSignReplaced: !!this.world.baliSignReplaced, baliCrewHired: !!this.world.baliCrewHired, baliRoadRepaired: !!this.world.baliRoadRepaired, uwaisMet: !!this.world.uwaisMet, uwaisPosition: this.world.uwaisPosition,
       }));
       this.saved = true;
     } catch { this.saved = false; }
@@ -95,6 +101,8 @@ export class GameEngine {
       this.world.baliSignReplaced = !!data.baliSignReplaced;
       this.world.baliCrewHired = !!data.baliCrewHired;
       this.world.baliRoadRepaired = !!data.baliRoadRepaired;
+      this.world.uwaisMet = !!data.uwaisMet;
+      if (Number.isFinite(data.uwaisPosition?.x) && Number.isFinite(data.uwaisPosition?.y)) this.world.uwaisPosition = data.uwaisPosition;
       this.world.cutscene = Number.isInteger(data.cutscene) && data.cutscene >= 0 && data.cutscene < CUTSCENE.length ? data.cutscene : -1;
       this.world.dialogue = this.world.cutscene >= 0 ? CUTSCENE[this.world.cutscene].dialogue : null;
       this.world.fires.forEach(f => { if (Array.isArray(data.extinguished) && data.extinguished.includes(f.id)) f.intensity = 0; });
@@ -197,6 +205,15 @@ export class GameEngine {
       if (w.baliRepairTransitionAge >= 4.2) { w.baliRepairTransitionAge = null; this.publish(true); }
       p.isMoving = false;
       return;
+    }
+    // Existing saves with repaired roads also receive the encounter once.
+    if (w.scene === 'bali' && w.baliRoadRepaired && !w.uwaisMet && w.uwaisScene == null && !w.dialogue && !w.action) {
+      const nx = p.x > 1290 ? p.x - 76 : p.x + 76;
+      w.uwaisPosition = { x: nx, y: p.y };
+      p.dir = nx > p.x ? 'right' : 'left'; p.isMoving = false;
+      this.clearKeys(); w.path = []; w.destination = null; this.queued = null; w.prompt = null;
+      w.uwaisScene = 0; w.dialogue = UWAIS_DIALOGUE[0];
+      soundEngine.playCutsceneAlert(); this.publish(); return;
     }
     if (w.scene === 'bali' && w.baliCrewHired && !w.baliRoadRepaired && !w.dialogue) {
       // Use the actual camera viewport: time only accrues while a worker or the roller is on screen.
@@ -368,6 +385,7 @@ export class GameEngine {
     if (target) this.walkTo(target.stand, target.id); else this.walkTo(point);
   }
   go(destination: Destination) {
+    if (this.world.uwaisScene != null) return;
     this.world.panel = null;
     if (this.world.cutscene >= 0) { this.notify('Selesaikan cerita atau pilih Lewati cerita terlebih dahulu.'); return; }
     this.world.dialogue = null;
@@ -390,7 +408,11 @@ export class GameEngine {
     this.updateCamera(1, true); this.publish(true);
   }
   advanceDialogue = () => {
-    if (this.world.cutscene >= 0) {
+    if (this.world.uwaisScene != null) {
+      const next = this.world.uwaisScene + 1;
+      if (next >= UWAIS_DIALOGUE.length) { this.world.uwaisScene = null; this.world.uwaisMet = true; this.world.dialogue = null; }
+      else { this.world.uwaisScene = next; this.world.dialogue = UWAIS_DIALOGUE[next]; }
+    } else if (this.world.cutscene >= 0) {
       this.world.cutscene++;
       if (this.world.cutscene >= CUTSCENE.length) { this.world.cutscene = -1; this.world.dialogue = null; }
       else this.world.dialogue = CUTSCENE[this.world.cutscene].dialogue;
@@ -398,6 +420,7 @@ export class GameEngine {
     this.clearKeys(); soundEngine.playBlip(420); this.publish(true);
   };
   skipCutscene = () => {
+    if (this.world.uwaisScene != null) { this.world.uwaisScene = null; this.world.uwaisMet = true; this.world.dialogue = null; this.clearKeys(); this.publish(true); return; }
     if (this.world.voyageAge != null) { this.finishVoyage(); return; }
     if (this.world.baliCutsceneAge != null) { this.finishBaliCutscene(); return; }
     this.world.cutscene = -1; this.world.dialogue = null; this.clearKeys(); this.publish(true);
@@ -675,7 +698,7 @@ export class GameEngine {
     w.player.x = 880; w.player.y = 418; w.player.isMoving = false; w.player.dir = 'up';
     this.updateCamera(1, true); this.refreshPrompt(); this.publish(true);
   };
-  setPanel = (panel: Panel) => { if (panel && this.world.baliRepairTransitionAge != null) return; this.clearKeys(); this.world.player.isMoving=false; this.world.panel=panel; this.publish(); };
+  setPanel = (panel: Panel) => { if (panel && (this.world.baliRepairTransitionAge != null || this.world.uwaisScene != null)) return; this.clearKeys(); this.world.player.isMoving=false; this.world.panel=panel; this.publish(); };
   toggleMute = () => {this.world.muted=!this.world.muted;soundEngine.muted=this.world.muted;this.publish(true);};
   toggleMotion = () => {this.world.reducedMotion=!this.world.reducedMotion;this.publish(true);};
   reset = () => {
