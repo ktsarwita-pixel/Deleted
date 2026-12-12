@@ -25,6 +25,18 @@ export function drawModernFerry(c: CanvasRenderingContext2D, x:number, y:number,
   R(c,x+44,y-32,72,2,'#819f9d'); R(c,x+71,y-46,2,4,'#dae9df');
   R(c,x+73,y-45,11,3,'#d34c3c');R(c,x+73,y-42,11,2,'#f5efdf');
   for(let i=0;i<6;i++)R(c,x+40+i*13,y-21,5,1,'#bddbd6');
+  // Cabin mullions, window reflections, boarding door, fenders and deck fittings.
+  for(let i=0;i<6;i++) { const wx=x+37+i*13;
+    R(c,wx+1,y-25,1,6,'#729ea4'); R(c,wx+5,y-24,3,1,'#d7efdf');
+    R(c,wx,y-17,10,1,'#f8f3df');
+  }
+  R(c,x+112,y-27,5,15,'#536f72');R(c,x+113,y-26,3,13,'#b8d5cc');
+  R(c,x+115,y-20,1,2,'#f9dd9c');
+  for(const dx of [27,145]){R(c,x+dx,y-9,7,11,'#30494d');R(c,x+dx+2,y-8,3,8,'#708b84');}
+  R(c,x+19,y+3,137,1,'#fff7dc');R(c,x+36,y+10,8,1,'#e1c484');
+  R(c,x+85,y-40,12,3,'#758e86');R(c,x+88,y-42,7,2,'#f2e8cd');
+  R(c,x+65,y-46,2,3,'#5b706c');R(c,x+58,y-47,16,1,'#70877f');
+  R(c,x+158,y-9,6,2,'#e7b667');R(c,x+16,y-10,5,2,'#f5dfac');
 }
 export function drawLombokDock(c:CanvasRenderingContext2D,t:number,motion:boolean){
   // The pier joins the beach and stays separate from the original jukung dock.
@@ -115,6 +127,8 @@ function gangway(c:CanvasRenderingContext2D,x1:number,y1:number,x2:number,y2:num
   c.strokeStyle='#535f58';c.lineWidth=5;c.beginPath();c.moveTo(x1,y1+3);c.lineTo(x2,y2+3);c.stroke();
   c.strokeStyle='#e4d5ad';c.lineWidth=3;c.beginPath();c.moveTo(x1,y1);c.lineTo(x2,y2);c.stroke();
   for(let i=1;i<6;i++){const u=i/6,x=x1+(x2-x1)*u,y=y1+(y2-y1)*u;R(c,x,y-1,2,3,'#a2906e');}
+  c.strokeStyle='#c7c9ae';c.lineWidth=1;c.beginPath();c.moveTo(x1,y1-7);c.lineTo(x2,y2-7);c.stroke();
+  for(let i=0;i<=4;i++){const u=i/4,x=x1+(x2-x1)*u,y=y1+(y2-y1)*u;R(c,x,y-7,1,7,'#d6d5b9');}
 }
 function harborWake(c:CanvasRenderingContext2D,x:number,t:number,strength:number,reduced:boolean) {
   if(strength<=0)return;
@@ -122,6 +136,48 @@ function harborWake(c:CanvasRenderingContext2D,x:number,t:number,strength:number
     const phase=reduced?i/13:((t*0.48+i/13)%1), xx=x-12-phase*100*strength, yy=242+(i%5)*4;
     R(c,Math.round(xx),yy,Math.max(2,Math.round((1-phase)*16)),2,i%2?'#d1eee1':'#a5d9d1');
   }
+}
+/** A side-on passage shot complements the atlas rather than resizing its map icon. */
+function renderPassage(c:CanvasRenderingContext2D,age:number,returning:boolean,reduced:boolean){
+  const t=age-6, drift=reduced?0:t;
+  // Long atmospheric layers give the vessel a sense of scale and distance.
+  R(c,0,0,700,390,'#a7d3cf');R(c,0,92,700,57,'#c8ded0');
+  R(c,543,32,23,23,'#f8e1a3');R(c,547,28,15,31,'#f8e1a3');
+  for(let i=0;i<7;i++) {const x=((i*151-drift*3+800)%800)-80,y=38+(i%3)*20;
+    R(c,x,y,68,5,'#e6eee0');R(c,x+12,y-5,37,5,'#e6eee0');R(c,x+20,y+5,42,2,'#cee4db');}
+  poly(c,[[0,151],[0,143],[67,132],[120,135],[177,112],[222,129],[275,137],[340,150]],'#a3c3ae');
+  poly(c,[[245,151],[300,138],[342,140],[396,110],[440,128],[483,133],[550,146],[700,145],[700,151]],'#89ae9b');
+  R(c,0,151,700,239,'#317d8d');R(c,0,151,700,9,'#6fb4b6');R(c,0,160,700,23,'#529daa');
+  for(let i=0;i<110;i++){
+    const y=165+(i*47)%222, depth=(y-155)/235;
+    const x=((i*131-drift*(10+depth*50)*(returning?-1:1))%800+800)%800-50;
+    R(c,Math.round(x),y,5+Math.round(depth*25)+(i%9),depth>.6?2:1,i%3?'#75bbb9':'#c1e2d5');
+  }
+  // Foam streams aft, expanding and fading as it trails away from the hull.
+  const left=returning?535:165, sign=returning?1:-1;
+  for(let i=0;i<28;i++){
+    const q=reduced?i/28:(t*.27+i/28)%1;
+    const x=left+sign*(8+q*220),y=266+(i%7-3)*(4+q*4);
+    R(c,Math.round(x),Math.round(y),Math.max(2,Math.round(17*(1-q))),2,i%3?'#c8eee0':'#8fd2cb');
+  }
+  // The whole ship and its passengers share the same small heave.
+  const bob=reduced?0:Math.round(Math.sin(age*2.2)*2);
+  c.save();c.translate(returning?535:165,248+bob);if(returning)c.scale(-1,1);c.scale(2,2);
+  drawModernFerry(c,0,0,age,false);
+  // Wira stands on the open deck, facing the direction of travel.
+  voyagePlayer(c,23,-12,0,false);
+  // Fluttering red-and-white ensign and a subtle engine exhaust plume.
+  const flutter=reduced?0:Math.round(Math.sin(age*7));
+  R(c,73,-45,10+flutter,2,'#c64638');R(c,73,-43,10+flutter,2,'#faf1dc');
+  for(let i=0;i<4;i++) {const q=reduced?i/4:(age*.22+i/4)%1;
+    R(c,Math.round(82-q*15),Math.round(-48-q*18),Math.max(2,Math.round(5-q*3)),2,i%2?'#c0d3cb':'#d6e2d5');}
+  c.restore();
+  // Bow spray and water pass in front of the hull, not over the cabin.
+  for(let i=0;i<9;i++){const q=reduced?i/9:(age*.75+i/9)%1;
+    const x=(returning?187:513)+(returning?-1:1)*q*24;
+    R(c,Math.round(x),Math.round(274+q*8+(i%3)*3),Math.round(4+(1-q)*9),2,'#d9f0df');}
+  for(let i=0;i<18;i++){const x=((i*91-drift*37)%780+780)%780-35;
+    R(c,Math.round(x),316+(i*23)%67,18+(i%5)*8,2,i%2?'#87c6bf':'#c6e5d8');}
 }
 export function renderModernVoyage(c:CanvasRenderingContext2D,w:number,h:number,age:number,returning:boolean,reduced:boolean){
   c.setTransform(1,0,0,1,0,0); c.imageSmoothingEnabled=false;
@@ -136,7 +192,7 @@ export function renderModernVoyage(c:CanvasRenderingContext2D,w:number,h:number,
     const bx=departing ? 174+smooth((local-2.25)/1.75)*560 : -200+smooth(local/1.25)*550;
     const wake=departing?smooth((local-2.25)/.7):1-smooth(local/.95);
     harborWake(c,bx,age,wake,reduced);
-    drawModernFerry(c,bx,229,age,!reduced);
+    drawModernFerry(c,bx,229,age,!reduced && (departing ? local>2.25 : local<1.25));
     if(departing && local<2.25) {
       gangway(c,150,216,204,217);
       const u=smooth(local/1.85);voyagePlayer(c,92+u*122,216+u,Math.floor(local*8),!reduced && local<1.85);
@@ -144,11 +200,16 @@ export function renderModernVoyage(c:CanvasRenderingContext2D,w:number,h:number,
       // Wira remains on the deck as the ferry clears the harbor.
       voyagePlayer(c,bx+40,217,0,false);
     }
+    if(!departing && local<=1.25) voyagePlayer(c,bx+138,217,0,false);
     if(!departing && local>1.25) {
       gangway(c,505,217,545,216);
       const u=smooth((local-1.35)/1.35);voyagePlayer(c,488+u*83,217-u,Math.floor(local*8),!reduced && local<2.7);
     }
     c.restore();
+  } else if(age>=6 && age<9) {
+    const scale=Math.max(.01,Math.min(w/700,(h-76)/390));
+    c.save();c.translate((w-700*scale)/2,(h-390*scale)/2);c.scale(scale,scale);
+    renderPassage(c,age,returning,reduced);c.restore();
   } else {
     // The existing high-resolution atlas remains unchanged. A fixed-world-size
     // ferry crosses open water north of Bali and Lombok, not over the islands.
@@ -170,7 +231,7 @@ export function renderModernVoyage(c:CanvasRenderingContext2D,w:number,h:number,
     text(c,'LOMBOK',Math.round(w/2+(bx-cx)*zoom),Math.round(h/2+(by-cy)*zoom)-16,'#fff1c4',11);
   }
   c.setTransform(1,0,0,1,0,0);
-  const cutDistance=Math.min(Math.abs(age-4),Math.abs(age-11));
+  const cutDistance=Math.min(Math.abs(age-4),Math.abs(age-6),Math.abs(age-9),Math.abs(age-11));
   if(cutDistance<.22){c.save();c.globalAlpha=1-cutDistance/.22;R(c,0,0,w,h,'#173d45');c.restore();}
   R(c,0,0,w,36,'#172e32');R(c,0,h-36,w,36,'#172e32');
   text(c,`${origin}  →  ${destination}`,w/2,19,'#f9e7b8',13);
