@@ -127,6 +127,8 @@ function rollerSprite(frame:number) {
     // Both drums are broad cylindrical steel, in protective forks. Grime
     // bands move with the roller's displacement rather than independently.
     for(const x of [9,77]) {
+      // Reverse only the drum faces, keeping the vehicle and driver unchanged.
+      c.save(); c.translate(2*x+29,0); c.scale(-1,1);
       // Far rim, cylindrical surface, and the near circular end cap.
       R(c,x+5,34,19,3,'#76633c'); R(c,x+3,36,23,3,'#e4bf72');
       R(c,x+1,39,26,3,'#554b37');
@@ -140,6 +142,7 @@ function rollerSprite(frame:number) {
       R(c,x+25,46,3,8,'#a8b9a6'); R(c,x+26,48,2,4,'#d0d7bf');
       R(c,x+25,49,2,2,'#61766a'); R(c,x+2,59,24,2,'#43594e');
       R(c,x+3,60,20,1,'#a3b6a5');
+      c.restore();
     }
     // Fork fasteners and work lights.
     R(c,38,40,4,4,'#d9b365'); R(c,39,41,1,1,'#fff0bb');
@@ -154,9 +157,7 @@ export function drawRoadRoller(c:CanvasRenderingContext2D,x:number,y:number,t:nu
   const frame=motion?Math.floor((travel+15)/4)%8:0;
   const px=Math.round(x+travel);
   R(c,px-109,y-4,218,7,'#202c2390');
-  // Mirror the complete sprite, including its operator and drums, to face left.
-  c.save(); c.translate(px,Math.round(y)); c.scale(-1,1);
-  c.drawImage(rollerSprite(frame),-112,-122,224,130); c.restore();
+  c.drawImage(rollerSprite(frame),px-112,Math.round(y)-122,224,130);
 }
 function carSprite(variant:number,frame:number) {
   const key=variant+':'+frame; let cv=carFrames.get(key); if(cv) return cv;
