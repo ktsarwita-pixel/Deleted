@@ -20,19 +20,32 @@ for (let i = 0; i < RING_N; i++) {
 
 export class FxSystem {
   list: Fx[] = [];
+  private pool: Fx[] = [];
   private max = 320;
 
   add(p: Partial<Fx> & { kind: FxKind; x: number; y: number }) {
+    let slot: Fx;
     if (this.list.length >= this.max) {
-      // Overwrite oldest non-coin/non-text slot to avoid splice shifting when full
-      this.list.shift();
+      slot = this.list[0];
+      this.list[0] = this.list[this.list.length - 1];
+      this.list.pop();
+    } else {
+      slot = this.pool.pop() ?? {
+        kind: 'px', x: 0, y: 0, vx: 0, vy: 0, ay: 0, drag: 0,
+        age: 0, life: 1, size: 2, grow: 0, color: '#ffffff', alpha: 1, seed: 0,
+      };
     }
-    this.list.push({
-      vx: 0, vy: 0, ay: 0, drag: 0, age: 0, life: 1, size: 2, grow: 0, color: '#ffffff', alpha: 1,
-      seed: Math.random() * 100, ...p,
-    });
+    slot.kind = p.kind; slot.x = p.x; slot.y = p.y;
+    slot.vx = p.vx ?? 0; slot.vy = p.vy ?? 0; slot.ay = p.ay ?? 0; slot.drag = p.drag ?? 0;
+    slot.age = p.age ?? 0; slot.life = p.life ?? 1; slot.size = p.size ?? 2; slot.grow = p.grow ?? 0;
+    slot.color = p.color ?? '#ffffff'; slot.alpha = p.alpha ?? 1;
+    slot.seed = p.seed ?? Math.random() * 100;
+    slot.text = p.text; slot.ox = p.ox; slot.oy = p.oy; slot.tx = p.tx; slot.ty = p.ty; slot.ground = p.ground;
+    this.list.push(slot);
   }
-  clear() { this.list.length = 0; }
+  clear() {
+    while (this.list.length) this.pool.push(this.list.pop()!);
+  }
 
   update(dt: number, target: { x: number; y: number }) {
     if (dt <= 0) return;
@@ -41,7 +54,7 @@ export class FxSystem {
     for (let i = 0, len = arr.length; i < len; i++) {
       const p = arr[i];
       p.age += dt;
-      if (p.age >= p.life) continue;
+      if (p.age >= p.life) { this.pool.push(p); continue; }
       if (p.kind === 'coin') {
         p.tx = target.x; p.ty = target.y - 50;
       } else if (p.kind !== 'fish') {

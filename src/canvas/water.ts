@@ -11,7 +11,7 @@ export const CANAL_BRIDGE = { x0: 1340, x1: 1424, y0: 476, y1: 524 };
 /** Eastern Suaka Gambut stream (Sungai Sebuku): the far side of the expanded map. */
 export const STREAM = { x0: 2270, x1: 2330, y0: 128, y1: 1126 };
 /** Exact smooth S-meander + flared coastal estuary span [x0, x1] for the Suaka River (y=124..1180). */
-export function suakaStreamSpan(y: number): [number, number] {
+function computeSuakaStreamSpan(y: number): [number, number] {
   const meander = Math.round(Math.sin(y * 0.017) * 3.5 + Math.cos(y * 0.041) * 1.5);
   let flare = 0;
   if (y > 936) {
@@ -20,6 +20,21 @@ export function suakaStreamSpan(y: number): [number, number] {
     flare = Math.round((u * u * (3 - 2 * u)) * 44);
   }
   return [2270 + meander - flare, 2330 + meander + flare];
+}
+
+const STREAM_SPAN_LUT = new Int16Array(1400 * 2);
+const STREAM_SPAN_OUT: [number, number] = [0, 0];
+for (let y = 0; y < 1400; y++) {
+  const [x0, x1] = computeSuakaStreamSpan(y);
+  STREAM_SPAN_LUT[y * 2] = x0;
+  STREAM_SPAN_LUT[y * 2 + 1] = x1;
+}
+export function suakaStreamSpan(y: number): [number, number] {
+  const iy = y <= 0 ? 0 : y >= 1399 ? 1399 : (y | 0);
+  STREAM_SPAN_OUT[0] = STREAM_SPAN_LUT[iy * 2];
+  STREAM_SPAN_LUT[iy * 2 + 1];
+  STREAM_SPAN_OUT[1] = STREAM_SPAN_LUT[iy * 2 + 1];
+  return STREAM_SPAN_OUT;
 }
 
 /** Kayu ulin patrol footbridge. The deck is walkable; the water under it is not. */

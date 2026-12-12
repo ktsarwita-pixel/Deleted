@@ -212,19 +212,22 @@ export function sampleSplinePoints(pts: [number, number][], step = 2.2): [number
   return out;
 }
 
-let cachedTrailSamples: [number, number, number][] | null = null;
+let cachedTrailFlat: Float32Array | null = null;
 export function isOnUnifiedPath(x: number, y: number, pad = 10): boolean {
-  if (!cachedTrailSamples) {
-    cachedTrailSamples = [];
+  if (!cachedTrailFlat) {
+    const tmp: number[] = [];
     for (const r of UNIFIED_PATH_RIBBONS) {
       const pts = sampleSplinePoints(r.points, 6);
-      for (const [px, py] of pts) cachedTrailSamples.push([px, py, r.halfWidth]);
+      for (let i = 0; i < pts.length; i++) tmp.push(pts[i][0], pts[i][1], r.halfWidth);
     }
+    cachedTrailFlat = new Float32Array(tmp);
   }
-  for (let i = 0; i < cachedTrailSamples.length; i++) {
-    const [px, py, hw] = cachedTrailSamples[i];
-    const lim = hw + pad;
-    const dx = x - px, dy = (y - py) * 1.25;
+  const arr = cachedTrailFlat;
+  for (let i = 0, n = arr.length; i < n; i += 3) {
+    const lim = arr[i + 2] + pad;
+    const dx = x - arr[i];
+    if (dx > lim || dx < -lim) continue;
+    const dy = (y - arr[i + 1]) * 1.25;
     if (dx * dx + dy * dy < lim * lim) return true;
   }
   return false;
@@ -233,7 +236,11 @@ export function isOnUnifiedPath(x: number, y: number, pad = 10): boolean {
 export function canStand(scene: SceneType, x: number, y: number): boolean {
   if (scene === 'house') {
     if (x < 129 || x > 751 || y < 194 || y > 523) return false;
-    return !HOUSE_OBSTACLES.some(r => x > r.x - 9 && x < r.x + r.w + 9 && y > r.y - 5 && y < r.y + r.h + 7);
+    for (let i = 0; i < HOUSE_OBSTACLES.length; i++) {
+      const r = HOUSE_OBSTACLES[i];
+      if (x > r.x - 9 && x < r.x + r.w + 9 && y > r.y - 5 && y < r.y + r.h + 7) return false;
+    }
+    return true;
   }
   if (x < 34 || x > VILLAGE_SIZE.width - 38 || y < 68 || y > 1324) return false;
   // Forest & Suaka southern mangrove/cliff treeline east of the coastal beach (x >= 1040)
@@ -253,5 +260,9 @@ export function canStand(scene: SceneType, x: number, y: number): boolean {
       (y >= 726 && y <= 758)
     )) return false;
   }
-  return !VILLAGE_OBSTACLES.some(r => x > r.x - 8 && x < r.x + r.w + 8 && y > r.y && y < r.y + r.h + 10);
+  for (let i = 0; i < VILLAGE_OBSTACLES.length; i++) {
+    const r = VILLAGE_OBSTACLES[i];
+    if (x > r.x - 8 && x < r.x + r.w + 8 && y > r.y && y < r.y + r.h + 10) return false;
+  }
+  return true;
 }

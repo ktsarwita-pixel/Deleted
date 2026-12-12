@@ -218,7 +218,11 @@ function pushSort(y: number, kind: number, idx = 0, a = 0, b = 0, cFlag = false)
   sortCount++;
 }
 
-const progressOf = (w: GameWorld) => w.fires.filter(f => f.intensity === 0).length * 10;
+const progressOf = (w: GameWorld) => {
+  let out = 0;
+  for (let i = 0; i < w.fires.length; i++) if (w.fires[i].intensity === 0) out += 10;
+  return out;
+};
 
 function freshMem(w: GameWorld, prevDoors?: DoorRig): Mem {
   const doors = prevDoors ?? createDoorRig(w.scene);
@@ -533,7 +537,13 @@ function spawnAmbient(w: GameWorld, m: Mem, dt: number, view: Viewport) {
         }
       }
     }
-    if (m.jumpShadows.length) m.jumpShadows = m.jumpShadows.filter(jf => w.time < jf.tEnd);
+    if (m.jumpShadows.length) {
+      let jw = 0;
+      for (let ji = 0; ji < m.jumpShadows.length; ji++) {
+        if (w.time < m.jumpShadows[ji].tEnd) m.jumpShadows[jw++] = m.jumpShadows[ji];
+      }
+      m.jumpShadows.length = jw;
+    }
   } else if (Math.random() < dt * 0.5) {
     // dust motes catching the light inside the house
     fx.add({ kind: 'leaf', x: 320 + Math.random() * 220, y: 200 + Math.random() * 120, vx: 4, vy: 6, life: 5, color: '#f3d999', alpha: 0.5 });
