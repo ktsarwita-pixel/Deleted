@@ -653,6 +653,43 @@ export function drawBaliShopSignAndBooth(
   pixelSignText(c, 'BUKA DONASI', cx, sy - 10, '#fff1b2');
   pixelSignText(c, 'PERBAIKAN JALAN', cx, sy, '#fff1b2');
 
+  // Twenty small, coordinated details turn the formerly shuttered shop into an
+  // inviting, open community post. They only appear after the sign is replaced.
+  // 1–4: recessed service opening, lit interior, plaster reveals and raised shutter.
+  R(c,823,338,58,53,'#523b2d'); R(c,826,340,52,48,'#2d4539');
+  R(c,829,342,46,42,'#536e52'); R(c,830,343,44,5,'#789276');
+  R(c,825,338,3,50,'#d5ae78'); R(c,876,338,3,50,'#825c3b');
+  R(c,825,337,54,5,'#5a3b2a'); R(c,827,337,50,2,'#d0a06a');
+  for(let xx=829;xx<875;xx+=6) { R(c,xx,339,4,2,'#a97a4e'); }
+  // 5–8: shelf, road-repair supplies, ledger and a small framed road plan.
+  R(c,830,353,44,3,'#7b5135'); R(c,830,353,44,1,'#d5ae75');
+  for(let j=0;j<5;j++) { const xx=832+j*8; R(c,xx,347,5,6,j%2?'#d3ad70':'#a9503c'); R(c,xx+1,346,3,1,'#e6cf9e'); }
+  R(c,830,359,13,15,'#d9c9a7'); R(c,831,360,11,1,'#f3e4c2');
+  R(c,832,363,8,1,'#967d63'); R(c,832,366,7,1,'#967d63'); R(c,832,369,9,1,'#967d63');
+  R(c,851,358,20,14,'#634c36'); R(c,853,360,16,10,'#d8c9a6');
+  R(c,855,366,12,2,'#7a8d6c'); R(c,861,361,2,7,'#b1815d');
+  // 9–12: counter, carved front, open guest book and pencil.
+  R(c,824,377,56,5,'#59402d'); R(c,825,376,54,3,'#d6aa71');
+  R(c,827,382,50,8,'#966747'); R(c,829,384,46,1,'#bd9161');
+  for(let xx=832;xx<875;xx+=8) { R(c,xx,386,4,2,'#cc9b68'); R(c,xx+1,387,2,1,'#6e4b35'); }
+  R(c,843,373,17,3,'#f2e5c5'); R(c,851,373,1,3,'#a89c83'); R(c,844,374,5,1,'#aa9a7d');
+  R(c,861,374,8,1,'#513a2b'); R(c,868,374,2,1,'#ead09b');
+  // 13–16: welcoming open doorway, door leaf, floor tiles and wall lantern.
+  R(c,892,341,39,51,'#493529'); R(c,895,343,31,46,'#293e35');
+  R(c,898,346,25,40,'#4b6250'); R(c,899,346,23,3,'#789077');
+  R(c,920,343,8,46,'#8a5c3b'); R(c,921,345,5,42,'#ad7c50');
+  for(let yy=349;yy<383;yy+=10){R(c,922,yy,3,6,'#c3945e');} R(c,921,368,2,3,'#f1d28b');
+  R(c,897,386,26,4,'#b9a482'); for(let xx=898;xx<922;xx+=6)R(c,xx,388,1,2,'#8c806b');
+  R(c,886,344,5,10,'#604730'); R(c,887,346,3,5,'#f3cf7a'); R(c,885,343,7,2,'#614a31');
+  // 17–20: entrance mat, notice, hanging plant and welcoming flowers.
+  R(c,891,397,37,3,'#5a4b38'); R(c,894,396,31,2,'#ae8b5b');
+  for(let xx=896;xx<923;xx+=5)R(c,xx,397,3,1,'#e3c18a');
+  R(c,934,344,13,17,'#73543a'); R(c,935,345,11,15,'#f1dfb7');
+  R(c,937,348,7,1,'#b88958'); R(c,937,351,7,1,'#a99576'); R(c,937,354,6,1,'#a99576'); R(c,937,357,8,1,'#a99576');
+  R(c,812,333,1,6,'#725737'); R(c,808,338,9,3,'#ae754c'); R(c,809,341,7,4,'#8b5639');
+  R(c,808,335,3,5,'#588448'); R(c,813,334,3,5,'#7da65d'); R(c,806,336,4,3,'#8cb770');
+  for(const fx of [809,946]) { R(c,fx,390,8,7,'#9a5037'); R(c,fx-1,389,10,2,'#d88a59'); R(c,fx+3,384,2,6,'#5b8b49'); R(c,fx+1,383,3,3,'#f0cf72'); R(c,fx+5,385,3,3,'#f6dfc2'); }
+
   // Wooden Community Donation Table & Glass-Front Kotak Donasi in front of shop (`x=926, y=396`)
   R(c, 904, 404, 46, 6, 'rgba(0,0,0,0.28)');
   R(c, 906, 386, 42, 18, '#8c6239');
@@ -666,6 +703,11 @@ export function drawBaliShopSignAndBooth(
   R(c, 915, 370, 24, 2, '#ffd859');
   R(c, 923, 371, 8, 1, '#1a1a1a'); // coin slot
   R(c, 919, 376, 16, 6, '#aef0d2'); // donation notes visible inside!
+  R(c, 917, 372, 1, 11, '#b7dec1'); R(c, 936, 372, 1, 11, '#19482e');
+  R(c, 920, 378, 6, 2, '#f1e4b4'); R(c, 928, 379, 5, 2, '#e5c96f');
+  R(c, 908, 400, 3, 4, '#523c2d'); R(c, 944, 400, 3, 4, '#523c2d');
+  R(c, 907, 385, 40, 1, '#f0c58b');
+
   if (motion) {
     c.globalAlpha = 0.25 + 0.12 * Math.sin(t * 3.8 + wind.gust);
     R(c, cx - 74, sy - 18, 148, 2, '#ffe891');
