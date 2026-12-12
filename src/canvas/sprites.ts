@@ -7,7 +7,7 @@ import { type Wind } from './physics';
  * true 8-frame articulated walk cycles, expressive facial animation, work/idle poses,
  * and detailed calico cat + kampung hens & rooster sprites.
  */
-export type Who = 'wira' | 'budi' | 'pak_rt' | 'bu_sari' | 'manggala' | 'bali_woman' | 'bali_man' | 'bali_woman_rose' | 'bali_woman_gold' | 'bali_man_blue' | 'bali_man_ochre';
+export type Who = 'wira' | 'budi' | 'pak_rt' | 'bu_sari' | 'manggala' | 'bali_woman' | 'bali_man' | 'bali_woman_rose' | 'bali_woman_gold' | 'bali_man_blue' | 'bali_man_ochre' | 'road_worker_a' | 'road_worker_b' | 'road_worker_c' | 'road_worker_d';
 export type Pose =
   | 'stand'
   | 'walk'
@@ -31,7 +31,7 @@ interface Look {
   inner: string; innerShade: string; trim: string;
   pants: string; pantsShade: string; pantsLight: string;
   sarong?: string; sarongShade?: string; sarongLight?: string;
-  head: 'kerchief' | 'peci' | 'short' | 'bun' | 'cap';
+  head: 'kerchief' | 'peci' | 'short' | 'bun' | 'cap' | 'hardhat';
   accent?: string; accentLight?: string;
   ponytail?: boolean; vest?: boolean; apron?: boolean; batik?: boolean;
   glasses?: boolean; mustache?: string; strap?: boolean;
@@ -111,6 +111,26 @@ const LOOKS: Record<Who, Look> = {
     top:'#b27849', topShade:'#805035', topLight:'#daa579', inner:'#f4e7c9', innerShade:'#cbb990', trim:'#e6c881',
     pants:'#3f554f', pantsShade:'#293a37', pantsLight:'#698077', sarong:'#4e665e', sarongShade:'#34463f', sarongLight:'#82988a',
     head:'kerchief', accent:'#eee1c1', accentLight:'#faf0d3', batik:true, eyeTone:'#34261f',
+  },
+  road_worker_a: {
+    skin:'#cf9162', skinShade:'#a46b43', skinLight:'#e8b384', hair:'#251e1b', hairLight:'#473932',
+    top:'#3f6575', topShade:'#293f4a', topLight:'#7293a0', inner:'#ef782a', innerShade:'#b74c1a', trim:'#f5edb8',
+    pants:'#344a59', pantsShade:'#24323b', pantsLight:'#607780', head:'hardhat', accent:'#e9b72e', accentLight:'#ffe071', hiVis:true, eyeTone:'#30241e',
+  },
+  road_worker_b: {
+    skin:'#a9734e', skinShade:'#7a4b33', skinLight:'#d8a87c', hair:'#241e1b', hairLight:'#4b3b32',
+    top:'#777b65', topShade:'#4c5549', topLight:'#abb19a', inner:'#eaa929', innerShade:'#af711b', trim:'#fff2c1',
+    pants:'#454b50', pantsShade:'#2a3439', pantsLight:'#68777b', head:'hardhat', accent:'#f0e3c3', accentLight:'#fff8dd', hiVis:true, mustache:'#35251f', eyeTone:'#30241e',
+  },
+  road_worker_c: {
+    skin:'#e0a676', skinShade:'#b77750', skinLight:'#f5caa1', hair:'#2b201d', hairLight:'#553a30',
+    top:'#79584c', topShade:'#513a34', topLight:'#ac8873', inner:'#e56428', innerShade:'#aa421b', trim:'#f5efbf',
+    pants:'#3a5256', pantsShade:'#26393c', pantsLight:'#6c8580', head:'hardhat', accent:'#e8ae2d', accentLight:'#ffe375', hiVis:true, eyeTone:'#30241e',
+  },
+  road_worker_d: {
+    skin:'#bc8056', skinShade:'#8f5839', skinLight:'#e3b387', hair:'#211b19', hairLight:'#514037',
+    top:'#5b7080', topShade:'#384957', topLight:'#91a4a8', inner:'#db7b32', innerShade:'#a74e22', trim:'#fff1bf',
+    pants:'#54564e', pantsShade:'#363b37', pantsLight:'#7b8275', head:'hardhat', accent:'#e9e1c8', accentLight:'#fff9e5', hiVis:true, eyeTone:'#30241e',
   },
   manggala: {
     skin: '#cf9162', skinShade: '#a46b43', skinLight: '#e8b384',
@@ -654,7 +674,7 @@ function paint(ctx: CanvasRenderingContext2D, s: FrameSpec) {
     const ex1 = 13 + poseGlance, ex2 = 20 + poseGlance, ey = hy + 7 + lookUp;
 
     // Hair framing & bangs
-    if (L.head === 'peci' || L.head === 'cap') {
+    if (L.head === 'peci' || L.head === 'cap' || L.head === 'hardhat') {
       P(10, hy + 4, 1, 4, L.hair); P(25, hy + 4, 1, 4, L.hair);
     } else {
       for (let r = 2; r <= 4; r++) row(r, 10, 25, L.hair);
@@ -793,6 +813,13 @@ function paint(ctx: CanvasRenderingContext2D, s: FrameSpec) {
     P(12, hy - 1, 10, 1, '#433d39');
     P(11, hy + 3, 14, 1, '#2b2724');
     if (!back) P(21, hy + 1, 2, 1, '#e8c464'); // subtle gold peci pin!
+  } else if (L.head === 'hardhat') {
+    // Rounded safety helmet follows the same head and pose offsets as every citizen.
+    P(11, hy - 2, 14, 1, '#71582e'); P(10, hy - 1, 16, 2, L.accent!);
+    P(9, hy + 1, 18, 3, L.accent!); P(11, hy - 2, 12, 2, L.accentLight!);
+    P(9, hy + 3, 19, 2, '#836223'); P(10, hy + 3, 17, 1, L.accentLight!);
+    P(17, hy - 2, 2, 5, '#c69934'); P(12, hy, 3, 1, '#fff2bd');
+    if (side) P(26, hy + 3, 3, 2, '#836223');
   } else if (L.head === 'cap') {
     // Manggala Agni field cap with visor & badge!
     P(10, hy - 1, 16, 5, '#414f33');

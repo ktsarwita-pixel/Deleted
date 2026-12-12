@@ -1,4 +1,4 @@
-import { drawRoadWorker, drawRoadRoller, drawRoadCar, drawRepairedRoad } from './baliRoadWork';
+import { drawRoadTools, drawRoadRoller, drawRoadCar, drawRepairedRoad } from './baliRoadWork';
 import { BALI_DECORS } from './worldData';
 import { FILL_DURATION, type GameWorld, type Viewport } from '../game/model';
 import type { CollectibleItem, Direction, FireHotspot, PlayerState, SceneType } from '../types/gameTypes';
@@ -2291,7 +2291,15 @@ export function renderGameWorld(c: CanvasRenderingContext2D, world: GameWorld, v
         drawShadow(c, donor.x, donor.y); drawCharacter(c, donor.x, donor.y, spec, npcMotion);
         break;
       }
-      case 20: drawRoadWorker(c, [350,750,1030,890][slot.idx], slot.y, slot.idx, t, motion); break;
+      case 20: {
+        const wx = [350,750,1030,890][slot.idx], wy = slot.y;
+        const who = (['road_worker_a','road_worker_b','road_worker_c','road_worker_d'] as Who[])[slot.idx];
+        const spec = npcSpec(who, wx, wy, world, motion ? t + slot.idx : 0);
+        spec.dir = 'down'; spec.mouth = false; spec.glance = 0;
+        spec.pose = motion && Math.sin(t * 3 + slot.idx * 2) > 0 ? 'point' : 'stand';
+        drawShadow(c, wx, wy); drawCharacter(c, wx, wy, spec, npcMotion);
+        drawRoadTools(c, wx, wy, slot.idx, t, motion); break;
+      }
       case 21: drawRoadRoller(c, 590 + (motion ? Math.sin(t*.65)*15 : 0), slot.y, t, motion); break;
       case 22: {
         const reverse = slot.idx % 2 === 1;
