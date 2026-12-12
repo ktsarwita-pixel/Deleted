@@ -50,6 +50,7 @@ export interface GameWorld {
   emote?: ActiveEmote | null;
   aboardBoat?: boolean;
   voyageAge?: number | null;
+  voyageReturning?: boolean;
   baliCutsceneAge?: number | null;
   baliSignReplaced?: boolean;
 }
@@ -70,6 +71,7 @@ export interface GameSnapshot {
   activeEmote?: EmoteId | null;
   aboardBoat?: boolean;
   voyageActive?: boolean;
+  voyageReturning?: boolean;
   baliCutsceneActive?: boolean;
   baliSignReplaced?: boolean;
 }

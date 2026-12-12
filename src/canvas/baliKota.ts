@@ -1,5 +1,6 @@
 import { R, poly, hash } from './backgrounds';
 import type { Wind } from './physics';
+import { drawTree } from './trees';
 
 export const BALI_CUTSCENE_DURATION = 9.2;
 
@@ -28,32 +29,53 @@ function pixelSignText(c: CanvasRenderingContext2D, text: string, cx: number, y:
 }
 
 function drawFrangipaniTree(c: CanvasRenderingContext2D, x: number, y: number, scale = 1) {
-  c.save();
-  c.translate(x, y);
-  c.scale(scale, scale);
-  // Soft shadow + fallen white-gold jepun blossoms
-  R(c, -26, -4, 52, 10, 'rgba(12, 22, 16, 0.28)');
-  for (let i = 0; i < 5; i++) {
-    const fx = -20 + i * 9, fy = 2 + ((i * 7) % 5);
-    R(c, fx, fy, 3, 3, '#fffdf5');
-    R(c, fx + 1, fy + 1, 1, 1, '#f5b82e');
+  // Use the same layered, outlined pixel-tree sprites as the Kalimantan mainland.
+  drawTree(c, x, y, scale * 0.8);
+  for (let i = 0; i < 13; i++) {
+    const dx = Math.round((hash(i, x) - .5) * 48 * scale);
+    const dy = Math.round((-47 - hash(i, y) * 29) * scale);
+    R(c, x + dx, y + dy, 3, 3, '#fff4d6');
+    R(c, x + dx + 1, y + dy + 1, 1, 1, '#eac45d');
   }
-  // Sculpted grey-brown Balinese kemboja trunk & forked branches
-  R(c, -4, -36, 8, 36, '#6e5c4f');
-  R(c, -2, -36, 3, 36, '#8f7a6a');
-  poly(c, [[-3, -32], [-18, -48], [-14, -51], [0, -35]], '#6e5c4f');
-  poly(c, [[2, -34], [18, -50], [14, -53], [-1, -36]], '#6e5c4f');
-  // Lush layered tropical crown + white-gold jepun flower clusters
-  const blobs: [number, number, number, number, string][] = [
-    [-30, -64, 28, 18, '#2b6b3a'], [4, -66, 28, 18, '#2b6b3a'], [-16, -76, 32, 20, '#368247'],
-    [-26, -60, 22, 12, '#479c56'], [6, -62, 22, 12, '#479c56'], [-12, -72, 24, 13, '#58b366'],
-  ];
-  for (const [bx, by, bw, bh, col] of blobs) R(c, bx, by, bw, bh, col);
-  for (const [fx, fy] of [[-20, -62], [-8, -70], [8, -66], [16, -58], [-4, -58]]) {
-    R(c, fx, fy, 4, 4, '#ffffff');
-    R(c, fx + 1, fy + 1, 2, 2, '#f7be38');
+}
+
+// Balinese tiled house, drawn from deliberately stepped, outlined pixels.
+function drawBaliHouse(c: CanvasRenderingContext2D, x: number, y: number, variant: number) {
+  R(c, x - 8, y + 3, 188, 12, '#30452e');
+  R(c, x, y - 86, 172, 92, '#453329');
+  R(c, x + 5, y - 80, 162, 80, variant ? '#d8b88b' : '#ddd0ab');
+  R(c, x + 5, y - 12, 162, 12, '#8b7861');
+  for (let row = 0; row < 9; row++) {
+    const inset = (8 - row) * 5;
+    R(c, x - 12 + inset, y - 126 + row * 6, 196 - inset * 2, 7, row % 2 ? '#9d442d' : '#b65537');
+    for (let tile = x - 8 + inset + (row % 2) * 6; tile < x + 178 - inset; tile += 12) {
+      R(c, tile, y - 124 + row * 6, 8, 1, '#dc8052');
+      R(c, tile + 8, y - 123 + row * 6, 1, 3, '#783528');
+    }
   }
-  c.restore();
+  R(c, x + 27, y - 127, 118, 4, '#70402c');
+  R(c, x - 13, y - 74, 198, 5, '#5a3425');
+  R(c, x - 12, y - 77, 196, 3, '#e4b15d');
+  for (const wx of [x + 19, x + 119]) {
+    R(c, wx - 4, y - 60, 38, 43, '#61442f');
+    R(c, wx, y - 56, 30, 34, '#779693');
+    R(c, wx + 3, y - 53, 9, 9, '#b9d3c4');
+    R(c, wx + 14, y - 56, 3, 34, '#634933');
+    R(c, wx, y - 42, 30, 3, '#634933');
+    R(c, wx - 5, y - 17, 40, 4, '#b78c60');
+  }
+  R(c, x + 66, y - 62, 41, 62, '#4b3326');
+  R(c, x + 70, y - 58, 33, 58, '#82593a');
+  R(c, x + 73, y - 55, 12, 22, '#a6784c');
+  R(c, x + 89, y - 55, 11, 22, '#a6784c');
+  R(c, x + 97, y - 30, 2, 3, '#f5cb76');
+  R(c, x + 59, y, 55, 5, '#c0ab87');
+  for (let xx = x + 9; xx < x + 163; xx += 21) R(c, xx, y - 9, 18, 1, '#ab9880');
+  for (const px of [x - 3, x + 162]) {
+    R(c, px, y - 13, 12, 13, '#ac5639'); R(c, px - 2, y - 15, 16, 3, '#d88b59');
+    R(c, px + 2, y - 23, 8, 9, '#56804a'); R(c, px, y - 26, 12, 5, '#76a85a');
+    R(c, px + 5, y - 27, 3, 3, '#ffefc8');
+  }
 }
 
 function drawCandiBentar(c: CanvasRenderingContext2D, cx: number, baseY: number) {
@@ -163,7 +185,12 @@ export function getBaliBackground(width: number, height: number): HTMLCanvasElem
   R(c, 280, 96, 4, 158, '#cfa56e');
 
   // 2. Kota Singaraja Lush Courtyard Grass, Stone Pavements & Terracotta Sidewalks (y = 248..height)
-  R(c, 0, 248, width, height - 248, '#5ea154');
+  R(c, 0, 248, width, height - 248, '#648b55');
+  // The same earthy, stippled ground palette used in the Kalimantan village.
+  for (let y = 250; y < height; y += 8) for (let x = 0; x < width; x += 8) {
+    const v = hash(x * 0.13, y * 0.13);
+    if (v > .46) R(c, x, y, v > .84 ? 6 : 4, 2, v > .84 ? '#819b62' : '#547b48');
+  }
   for (let i = 0; i < 240; i++) {
     const gx = Math.round(hash(i, 1) * (width - 16)) + 8;
     const gy = 256 + Math.round(hash(i, 2) * (height - 270));
@@ -240,6 +267,37 @@ export function getBaliBackground(width: number, height: number): HTMLCanvasElem
   R(c, 1054, 268, 174, 128, '#8c3b28');
   R(c, 1060, 274, 162, 116, '#6ca85e');
   drawPuraMeru(c, 1140, 366);
+
+  // Residential neighborhood south of the boulevard: tiled homes, gardens and paths.
+  // Stone footpaths tie the houses into the same continuous town as the main road.
+  for (const px of [348, 1128]) {
+    R(c, px - 29, 562, 58, 198, '#9b927b');
+    for (let yy = 568; yy < 760; yy += 12) for (let xx = px - 26; xx < px + 24; xx += 13)
+      R(c, xx + ((yy / 12 | 0) % 2) * 4, yy, 10, 9, (xx + yy) % 3 ? '#b5ad96' : '#c2b89d');
+  }
+  drawBaliHouse(c, 390, 718, 0);
+  drawBaliHouse(c, 1140, 718, 1);
+  // Layered garden hedges, fences, planters and small roadside stalls.
+  for (const [x, y, len] of [[64, 584, 182], [752, 581, 168], [1250, 584, 130]] as [number, number, number][]) {
+    R(c, x, y + 7, len, 7, '#45603a');
+    for (let dx = 0; dx < len; dx += 14) {
+      R(c, x + dx, y, 13, 11, dx % 28 ? '#54834b' : '#609250');
+      R(c, x + dx + 2, y - 2, 8, 3, '#82aa67');
+      if (dx % 42 === 0) R(c, x + dx + 6, y, 2, 2, '#f4e3ca');
+    }
+  }
+  for (const x of [66, 680, 1000, 1332]) {
+    R(c, x, 623, 4, 29, '#604a35'); R(c, x + 44, 623, 4, 29, '#604a35');
+    R(c, x - 3, 627, 54, 4, '#bc9462'); R(c, x - 3, 640, 54, 4, '#bc9462');
+    for (let dx = 1; dx < 49; dx += 8) R(c, x + dx, 621, 4, 28, '#a37a4c');
+  }
+  // Dense paving, shrubs and little offering baskets add fine pixel detail.
+  for (let i = 0; i < 90; i++) {
+    const x = 70 + Math.floor(hash(i, 113) * 1300), y = 574 + Math.floor(hash(i, 114) * 174);
+    if ((x > 330 && x < 580) || (x > 1110 && x < 1330)) continue;
+    const col = i % 3 === 0 ? '#9ab37a' : i % 3 === 1 ? '#476e42' : '#71965b';
+    R(c, x, y, 5, 2, col); R(c, x + 2, y - 2, 2, 3, col);
+  }
 
   // Candi Bentar Harbor Gateway & Frangipani Trees
   drawCandiBentar(c, 250, 304);

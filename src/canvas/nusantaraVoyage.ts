@@ -589,6 +589,7 @@ export function renderNusantaraVoyageOverlay(
   height: number,
   age: number,
   reducedMotion: boolean,
+  returning = false,
 ) {
   const fadeIn = Math.max(0, Math.min(1, (age - 0.8) / 0.8));
   const fadeOut = age > VOYAGE_DURATION - 0.6 ? Math.max(0, (VOYAGE_DURATION - age) / 0.6) : 1;
@@ -597,7 +598,9 @@ export function renderNusantaraVoyageOverlay(
 
   const sailU = Math.max(0, Math.min(1, (age - 1.45) / 10.1));
   const easedU = sailU < 0.5 ? 2 * sailU * sailU : 1 - Math.pow(-2 * sailU + 2, 2) * 0.5;
-  const ship = sampleRoute(easedU);
+  const routeU = returning ? 1 - easedU : easedU;
+  const ship = sampleRoute(routeU);
+  if (returning) ship.angle += Math.PI;
   const atlas = getArchipelagoAtlas();
   const boatFrames = getBoatFrames();
 
@@ -639,8 +642,8 @@ export function renderNusantaraVoyageOverlay(
   const headCos = Math.cos(ship.angle), headSin = Math.sin(ship.angle);
   if (sailU > 0.01 && sailU < 0.995) {
     for (let w = 1; w <= 12; w++) {
-      const wu = Math.max(0, easedU - w * 0.012);
-      if (wu <= 0) break;
+      const wu = returning ? routeU + w * 0.012 : routeU - w * 0.012;
+      if (wu <= 0 || wu >= 1) break;
       const wp = sampleRoute(wu);
       const nx = -Math.sin(wp.angle), ny = Math.cos(wp.angle);
       const spread = 2.2 + w * 0.85;
@@ -653,11 +656,11 @@ export function renderNusantaraVoyageOverlay(
   // Clean golden sea-lane route dashes
   c.fillStyle = 'rgba(255, 236, 176, 0.36)';
   for (let k = 0; k < ROUTE_N; k += 6) {
-    if (k / (ROUTE_N - 1) > easedU) c.fillRect(routeX[k] - 1.1, routeY[k] - 1.1, 2.2, 2.2);
+    if (returning ? k / (ROUTE_N - 1) < routeU : k / (ROUTE_N - 1) > routeU) c.fillRect(routeX[k] - 1.1, routeY[k] - 1.1, 2.2, 2.2);
   }
   c.fillStyle = '#ffd966';
   for (let k = 0; k < ROUTE_N; k += 6) {
-    if (k / (ROUTE_N - 1) <= easedU) c.fillRect(routeX[k] - 1.5, routeY[k] - 1.5, 3, 3);
+    if (returning ? k / (ROUTE_N - 1) >= routeU : k / (ROUTE_N - 1) <= routeU) c.fillRect(routeX[k] - 1.5, routeY[k] - 1.5, 3, 3);
   }
 
   // Harbor beacons
@@ -705,9 +708,9 @@ export function renderNusantaraVoyageOverlay(
   c.fillStyle = 'rgba(242, 204, 114, 0.55)';
   c.fillRect(0, barH - 1, width, 1); c.fillRect(0, height - barH, width, 1);
   c.fillStyle = '#ffe082'; c.font = '700 12px monospace';
-  c.fillText('PELAYARAN NUSANTARA · KALIMANTAN KE PULAU BALI', width * 0.5, barH * 0.62);
+  c.fillText(returning ? 'PELAYARAN NUSANTARA · BALI KE KALIMANTAN' : 'PELAYARAN NUSANTARA · KALIMANTAN KE PULAU BALI', width * 0.5, barH * 0.62);
   c.fillStyle = 'rgba(238, 246, 240, 0.92)'; c.font = '600 11px monospace';
-  const leg = sailU < 0.42 ? 'Laut Jawa' : sailU < 0.82 ? 'Laut Bali' : 'Pelabuhan Buleleng · Pulau Bali';
+  const leg = returning ? (sailU < 0.18 ? 'Pelabuhan Buleleng · Bali' : sailU < 0.58 ? 'Laut Bali' : sailU < 0.90 ? 'Laut Jawa' : 'Dermaga Rantau · Kalimantan') : (sailU < 0.42 ? 'Laut Jawa' : sailU < 0.82 ? 'Laut Bali' : 'Pelabuhan Buleleng · Pulau Bali');
   c.fillText(`${leg} · ${Math.round(easedU * 490)} / 490 mil laut`, width * 0.5, height - barH * 0.35);
   c.restore();
 }

@@ -58,7 +58,7 @@ export class GameEngine {
     return { scene: w.scene, player: { ...w.player }, progress: this.progress, discovered: w.discovered, cutscene: w.cutscene,
       dialogue: w.dialogue, panel: w.panel, prompt: w.prompt ? { id: w.prompt.id, label: w.prompt.label } : null,
       walking: w.path.length > 0, muted: w.muted, reducedMotion: w.reducedMotion, notice: w.notice, saved: this.saved,
-      activeEmote: w.emote?.id ?? null, aboardBoat: !!w.aboardBoat, voyageActive: w.voyageAge != null, baliCutsceneActive: w.baliCutsceneAge != null, baliSignReplaced: !!w.baliSignReplaced };
+      activeEmote: w.emote?.id ?? null, aboardBoat: !!w.aboardBoat, voyageActive: w.voyageAge != null, voyageReturning: !!w.voyageReturning, baliCutsceneActive: w.baliCutsceneAge != null, baliSignReplaced: !!w.baliSignReplaced };
   }
   private publish(save = false) {
     if (save) this.save();
@@ -396,6 +396,14 @@ export class GameEngine {
   };
   private finishVoyage() {
     const w = this.world, p = w.player;
+    if (w.voyageReturning) {
+      w.voyageReturning = false; w.voyageAge = null; w.scene = 'village'; w.aboardBoat = false;
+      w.transition = w.reducedMotion ? 0 : 0.36;
+      p.x = 434; p.y = 1204; p.dir = 'up'; p.isMoving = false;
+      this.updateCamera(1, true); this.refreshPrompt();
+      this.notify('Tiba kembali di Dermaga Desa Rantau, Kalimantan.', 'info');
+      this.publish(true); return;
+    }
     w.voyageAge = null;
     w.aboardBoat = false;
     w.scene = 'bali';
@@ -553,13 +561,9 @@ export class GameEngine {
         text: 'Aspalnya pecah dan tergenang air, berbahaya bagi warga yang lewat. Untung Posko Donasi Perbaikan Jalan di ruko seberang sudah kita buka!',
       };
     } else if (target.kind === 'bali_boat') {
-      w.scene = 'village';
-      w.aboardBoat = false;
-      w.transition = w.reducedMotion ? 0 : 0.36;
-      p.x = 434; p.y = 1204; p.dir = 'up'; p.isMoving = false;
-      soundEngine.playDoorOpen();
-      this.updateCamera(1, true);
-      this.notify('Berlayar kembali ke Dermaga Desa Rantau, Kalimantan.', 'info');
+      w.voyageReturning = true; w.voyageAge = 0; w.aboardBoat = false;
+      w.path = []; w.destination = null; w.prompt = null; p.isMoving = false;
+      soundEngine.playBoatVoyage();
     } else if (target.kind === 'boat') {
       if (w.aboardBoat) {
         w.aboardBoat = false;
@@ -570,7 +574,7 @@ export class GameEngine {
         w.emote = null; w.action = null;
         w.aboardBoat = true;
         p.x = 516; p.y = 1204; p.dir = 'right'; p.isMoving = false; p.animFrame = 0;
-        w.voyageAge = 0;
+        w.voyageReturning = false; w.voyageAge = 0;
         soundEngine.playBoatVoyage();
       }
     } else if (target.kind === 'lake') {

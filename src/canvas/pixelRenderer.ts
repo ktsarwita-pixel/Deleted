@@ -2614,7 +2614,7 @@ export function renderGameWorld(c: CanvasRenderingContext2D, world: GameWorld, v
     }
   }
   if (world.voyageAge != null && !preview) {
-    renderNusantaraVoyageOverlay(c, width, height, world.voyageAge, world.reducedMotion);
+    renderNusantaraVoyageOverlay(c, width, height, world.voyageAge, world.reducedMotion, !!world.voyageReturning);
   }
   if (world.transition > 0 && !preview) {
     const alpha = world.transition / 0.38, b = 8;

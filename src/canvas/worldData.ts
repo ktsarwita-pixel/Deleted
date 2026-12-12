@@ -50,6 +50,8 @@ const BALI_OBSTACLES = [
   { x: 424, y: 274, w: 170, h: 128 },// West Balinese Bale
   { x: 798, y: 274, w: 164, h: 126 },// Posko Donasi Shop building
   { x: 1052, y: 268, w: 178, h: 132 },// Pura Meru courtyard
+  { x: 390, y: 602, w: 172, h: 116 },
+  { x: 1140, y: 602, w: 172, h: 116 },
 ];
 
 export const CUTSCENE: { camera: Point; zoom?: number; dialogue: DialogueMessage }[] = [
