@@ -154,7 +154,9 @@ export function drawRoadRoller(c:CanvasRenderingContext2D,x:number,y:number,t:nu
   const frame=motion?Math.floor((travel+15)/4)%8:0;
   const px=Math.round(x+travel);
   R(c,px-109,y-4,218,7,'#202c2390');
-  c.drawImage(rollerSprite(frame),px-112,Math.round(y)-122,224,130);
+  // Mirror the complete sprite, including its operator and drums, to face left.
+  c.save(); c.translate(px,Math.round(y)); c.scale(-1,1);
+  c.drawImage(rollerSprite(frame),-112,-122,224,130); c.restore();
 }
 function carSprite(variant:number,frame:number) {
   const key=variant+':'+frame; let cv=carFrames.get(key); if(cv) return cv;
