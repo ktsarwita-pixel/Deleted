@@ -1,8 +1,9 @@
 import type { CollectibleItem, DialogueMessage, FireHotspot, PlayerState, SceneType, ShopItem } from '../types/gameTypes';
+import type { BaliDonationState } from './baliDonation';
 import type { ActiveEmote, EmoteId } from '../canvas/emotes';
 
 export interface Point { x: number; y: number }
-export type Panel = 'shop' | 'map' | 'help' | 'pause' | 'victory' | null;
+export type Panel = 'shop' | 'map' | 'help' | 'pause' | 'victory' | 'bali_donation' | null;
 export type Destination = 'exit' | 'savings' | 'wallet' | 'radio' | 'window' | 'home' | 'shop' | 'lake' | 'canal' | 'stream' | 'fire' | 'chief' | 'boat' | 'bali_shop' | 'bali_road' | 'bali_boat';
 
 /**
@@ -53,6 +54,8 @@ export interface GameWorld {
   voyageReturning?: boolean;
   baliCutsceneAge?: number | null;
   baliSignReplaced?: boolean;
+  baliCrewHired?: boolean;
+  baliDonations?: BaliDonationState;
 }
 export interface GameSnapshot {
   scene: SceneType;
@@ -74,6 +77,7 @@ export interface GameSnapshot {
   voyageReturning?: boolean;
   baliCutsceneActive?: boolean;
   baliSignReplaced?: boolean;
+  baliCrewHired?: boolean;
 }
 export interface Viewport { x: number; y: number; scale: number; width: number; height: number }
 

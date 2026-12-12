@@ -684,3 +684,17 @@ kbd { font-family: 'IBM Plex Mono',monospace; border: 1px solid #4b563b; backgro
 
 .map-player { position:absolute; z-index:3; width:10px; height:10px; border:2px solid #fff4c7; border-radius:50%; background:#dc6844; box-shadow:0 1px 4px #172719; transform:translate(-50%,-50%); pointer-events:none; }
 .map-player span { position:absolute; left:10px; top:-6px; padding:2px 4px; background:#243b2bdd; color:#fff2d3; font-size:9px; white-space:nowrap; }
+
+.bali-fund-status { position:absolute; left:14px; top:43px; z-index:4; display:flex; flex-direction:column; gap:3px; padding:8px 10px; background:#17291fdf; border:1px solid #d2b46d88; color:#f7e9c2; font:600 10px 'IBM Plex Mono',monospace; pointer-events:none; }
+.bali-fund-status span { color:#f2cd77; }
+.bali-fund-panel { display:grid; gap:14px; }
+.bali-fund-panel p { margin:0; }
+.bali-fund-panel progress { width:100%; accent-color:#c99b43; height:12px; }
+.bali-fund-numbers { display:flex; flex-wrap:wrap; gap:24px; }
+.bali-fund-numbers span { display:grid; gap:5px; font-size:12px; }
+.bali-fund-numbers strong { color:#397052; font-size:17px; }
+.local-admin { position:fixed; right:12px; bottom:12px; z-index:100; }
+.local-admin-panel { display:grid; gap:10px; width:min(320px,calc(100vw - 24px)); padding:16px; margin-bottom:8px; background:#fff9eb; color:#253a2b; border:2px solid #af8e53; box-shadow:0 8px 28px #0006; }
+.local-admin-panel p { font-size:12px; margin:0; }
+.local-admin-panel label { display:grid; gap:4px; font-size:12px; }
+.local-admin-panel input { width:100%; padding:8px; border:1px solid #a79c80; background:white; color:#23362b; }

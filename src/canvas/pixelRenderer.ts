@@ -2153,6 +2153,12 @@ export function renderGameWorld(c: CanvasRenderingContext2D, world: GameWorld, v
           pushSort(y, 17, i, Math.round(nx), vx);
       });
     }
+    // A donating citizen has a real encounter state controlled by the engine.
+    const donor = world.baliDonations?.donor;
+    if (donor && world.baliCutsceneAge == null) pushSort(donor.y, 19);
+    if (world.baliCrewHired) {
+      for (const [i, yy] of [457, 487, 507].entries()) pushSort(yy, 20, i);
+    }
     // Residents stay clear of the arrival and donation cutscene.
     if (world.baliCutsceneAge == null) { pushSort(706, 16, 0); pushSort(706, 16, 1); }
     for (let i = 0; i < BALI_DECORS.length; i++) {
@@ -2264,6 +2270,32 @@ export function renderGameWorld(c: CanvasRenderingContext2D, world: GameWorld, v
     const slot = sortPool[sortOrder[n]];
     switch (slot.kind) {
       case 18: drawBaliHouse(c, slot.idx); break;
+      case 19: {
+        const donor = world.baliDonations?.donor;
+        if (!donor) break;
+        const who: Who = (['bali_woman','bali_man_blue','bali_woman_gold','bali_man','bali_woman_rose','bali_man_ochre'] as Who[])[donor.appearance];
+        const duration = Math.abs(donor.fromX - 858) / 48;
+        const walking = motion && (donor.age < duration || donor.age > duration + 1.5);
+        const toward = donor.age < duration;
+        const dir = (donor.fromX < 858) === toward ? 'right' : 'left';
+        const spec = npcSpec(who, donor.x, donor.y, world, motion ? t : 0);
+        spec.pose = walking ? 'walk' : 'stand'; spec.dir = walking ? dir : 'up';
+        spec.frame = walking ? Math.floor(Math.abs(donor.x - donor.fromX) / 10.5) & 7 : 0;
+        spec.mouth = false; spec.glance = 0; spec.sway = 0;
+        drawShadow(c, donor.x, donor.y); drawCharacter(c, donor.x, donor.y, spec, npcMotion);
+        break;
+      }
+      case 20: {
+        const wx = [350, 750, 1030][slot.idx], wy = slot.y;
+        const spec = npcSpec('manggala', wx, wy, world, motion ? t + slot.idx : 0);
+        spec.pose = motion && Math.sin(t * 1.5 + slot.idx) > 0 ? 'point' : 'stand';
+        spec.dir = 'down'; spec.mouth = false; spec.glance = 0;
+        drawShadow(c, wx, wy); drawCharacter(c, wx, wy, spec, npcMotion);
+        // Repair equipment remains present; the holes are not marked finished.
+        R(c, wx + 16, wy - 13, 2, 15, '#805838');
+        R(c, wx + 14, wy - 2, 7, 4, '#77776a');
+        break;
+      }
       case 15: drawBaliDecor(c, slot.idx, t, motion); break;
       case 17: {
         const who: Who = (['bali_woman', 'bali_man_blue', 'bali_woman_gold', 'bali_man', 'bali_woman_rose', 'bali_man_ochre'] as Who[])[slot.idx];

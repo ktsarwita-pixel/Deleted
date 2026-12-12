@@ -2,6 +2,7 @@ import { useEffect, useRef, useState, useSyncExternalStore } from 'react';
 import { createPortal } from 'react-dom';
 import { GameEngine } from './game/engine';
 import type { Destination, GameSnapshot } from './game/model';
+import { BALI_REPAIR_COST } from './game/baliDonation';
 import { BALI_SIZE, CUTSCENE, VILLAGE_SIZE } from './canvas/worldData';
 import { renderGameWorld, warmupWorldAssets } from './canvas/pixelRenderer';
 import { warmupSprites } from './canvas/sprites';
@@ -55,7 +56,7 @@ function currentMission(s: GameSnapshot): { number: string; title: string; descr
     return {
       number: 'BALI',
       title: 'Donasi Perbaikan Jalan.',
-      description: 'Wira tiba di Kota Singaraja, melihat jalan kota yang rusak, dan membuka Posko Donasi di ruko kosong untuk memperbaikinya.',
+      description: s.baliCrewHired ? 'Tim perbaikan sudah dipekerjakan dan bersiap menambal lubang jalan.' : `Kumpulkan ${formatRupiah(BALI_REPAIR_COST)} untuk mempekerjakan tim. Dekati posko agar warga dapat berdonasi.`,
       button: 'Cek Posko Donasi',
       destination: 'bali_shop',
       icon: 'pin',
@@ -166,6 +167,10 @@ export default function App() {
   const [isFullscreen,setFullscreen]=useState(false);
   const [emoteWheelOpen,setEmoteWheelOpen]=useState(false);
   const [resetConfirmOpen,setResetConfirmOpen]=useState(false);
+  const adminEnabled = typeof window !== 'undefined' && new URLSearchParams(window.location.search).has('admin');
+  const [adminOpen,setAdminOpen]=useState(false);
+  const [adminAmount,setAdminAmount]=useState('50000');
+  const [adminMessage,setAdminMessage]=useState('');
 
   useEffect(()=>{
     const idle = (window as unknown as { requestIdleCallback?: (cb: () => void) => number }).requestIdleCallback;
@@ -215,7 +220,7 @@ export default function App() {
     catch { engine.notify('Peramban tidak mengizinkan layar penuh.'); }
   };
   const closePanel=()=>engine.setPanel(null);
-  const panelTitle=state.panel==='shop'?'Warung Budi':state.panel==='map'?(state.scene==='bali'?'Peta Kota Singaraja · Bali':'Peta Desa Rantau'):state.panel==='help'?'Bekal petualanganmu':state.panel==='victory'?'Hutan kembali bernapas.':'Permainan dijeda';
+  const panelTitle=state.panel==='bali_donation'?'Posko Donasi Jalan':state.panel==='shop'?'Warung Budi':state.panel==='map'?(state.scene==='bali'?'Peta Kota Singaraja · Bali':'Peta Desa Rantau'):state.panel==='help'?'Bekal petualanganmu':state.panel==='victory'?'Hutan kembali bernapas.':'Permainan dijeda';
   const canAct=!!state.prompt&&!state.dialogue&&!state.panel;
 
   return <div className={`app-shell ${state.reducedMotion?'reduce-motion':''}`}>
@@ -237,6 +242,7 @@ export default function App() {
           <div className="mobile-wallet"><span><RupiahCoinIcon size={19}/>Uang Wira</span><strong>{formatRupiah(state.player.rupiah)}</strong>{state.player.bucketType!=='none'&&<span className="mobile-water"><Icon name="drop" size={15}/>{state.player.waterUnits}/{state.player.maxWaterUnits}</span>}</div>
           <div className={`canvas-stage ${(state.cutscene>=0||state.voyageActive||state.baliCutsceneActive)?'is-cinematic':''}`}>
             <GameCanvas engine={engine}/>
+            {state.scene==='bali'&&!state.baliCutsceneActive&&<div className="bali-fund-status" role="status"><strong>{state.baliCrewHired?'TIM PERBAIKAN DIPEKERJAKAN':'DANA PERBAIKAN JALAN'}</strong><span>{state.baliCrewHired?'Tim bersiap bekerja':`${formatRupiah(Math.min(state.player.rupiah,BALI_REPAIR_COST))} / ${formatRupiah(BALI_REPAIR_COST)}`}</span></div>}
             <div className="stage-location"><span className="tiny-square"/>{state.voyageActive?(state.voyageReturning?'NUSANTARA · BALI KE KALIMANTAN':'NUSANTARA · KALIMANTAN KE BALI'):state.baliCutsceneActive?'KOTA SINGARAJA · JALAN RUSAK & POSKO DONASI':state.scene==='bali'?'KOTA SINGARAJA · PULAU BALI':state.cutscene>=0?'KABUT DI UJUNG DESA':state.scene==='house'?'RUMAH PANGGUNG WIRA':'DESA RANTAU'}</div>
              {!state.discovered&&<div className="canvas-hint"><span className="hint-dot"/>Sentuh atau klik objek untuk berinteraksi</div>}
             {(state.cutscene>=0||state.voyageActive||state.baliCutsceneActive)&&<button className="skip-scene" onClick={engine.skipCutscene}>{state.voyageActive?'Lewati pelayaran':'Lewati cerita'}<Icon name="chevron" size={13}/></button>}
@@ -270,12 +276,20 @@ export default function App() {
     </main>
 
     {state.panel&&createPortal(<Modal title={panelTitle} eyebrow={state.panel==='shop'?'PERLENGKAPAN WARGA':state.panel==='victory'?'MISI SELESAI 100%':'KARHUTLA / PETUALANGAN WIRA'} onClose={closePanel} wide={state.panel==='shop'||state.panel==='map'}>
+      {state.panel==='bali_donation'&&<div className="bali-fund-panel">
+        <p className="modal-description">{state.baliCrewHired?'Tim perbaikan sudah dipekerjakan. Jalan masih menunggu perbaikan.':'Tunggu di dekat posko. Setiap kesempatan memiliki 50% kemungkinan warga datang dan memberikan Rp 50.000,00 ke uang Wira. Gunakan uang Wira untuk menyewa tim.'}</p>
+        <div className="bali-fund-numbers"><span>Uang tersedia<strong>{formatRupiah(state.player.rupiah)}</strong></span><span>Biaya tim<strong>{formatRupiah(BALI_REPAIR_COST)}</strong></span></div>
+        <progress aria-label="Dana tersedia untuk perbaikan jalan" max={BALI_REPAIR_COST} value={Math.min(state.player.rupiah,BALI_REPAIR_COST)}/>
+        <p>{state.baliCrewHired?'Tim sudah dipekerjakan.':state.player.rupiah>=BALI_REPAIR_COST?'Dana cukup untuk mempekerjakan tim.':`Masih membutuhkan ${formatRupiah(BALI_REPAIR_COST-state.player.rupiah)}.`}</p>
+        {!state.baliCrewHired&&<button className="button button-primary" disabled={state.player.rupiah<BALI_REPAIR_COST} onClick={()=>{const result=engine.hireBaliRoadCrew();if(!result.ok)engine.notify(result.message,'error');}}>Pekerjakan tim · {formatRupiah(BALI_REPAIR_COST)}</button>}
+      </div>}
       {state.panel==='shop'&&<WarungBudiModal player={state.player} nearby={engine.nearShop()} inHouse={state.scene==='house'} onBuyItem={engine.buy} onTravel={()=>engine.go(state.scene==='house'?'exit':'shop')}/>}
       {state.panel==='map'&&<VillageMap engine={engine} state={state}/>}
       {state.panel==='help'&&<Help/>}
       {state.panel==='pause'&&<PauseSettings engine={engine} state={state}/>}
       {state.panel==='victory'&&<div className="victory-content"><div className="victory-art"><Icon name="leaf" size={46}/></div><p>Sepuluh titik api padam. Kabut mulai menghilang.<br/>Terima kasih sudah menjaga Kalimantan, Wira.</p><div className="victory-summary"><span>Pemadaman<strong>100%</strong></span><span>Uang Wira<strong>{formatRupiah(state.player.rupiah)}</strong></span></div><button className="button button-primary" onClick={closePanel}>Jelajahi desa kembali<Icon name="arrow" size={17}/></button><button className="text-button" onClick={engine.reset}>Mulai petualangan baru</button></div>}
     </Modal>,consoleRef.current??document.body)}
+    {adminEnabled&&<div className="local-admin"><button type="button" className="button button-secondary" onClick={()=>setAdminOpen(!adminOpen)} aria-expanded={adminOpen}>Admin lokal</button>{adminOpen&&<div className="local-admin-panel"><strong>Admin / Cheat lokal</strong><p>Hanya mengubah simpanan game di perangkat ini. URL ini tidak dilindungi sandi.</p><label>Tambah rupiah<input type="number" min="1" max="100000000" step="1" value={adminAmount} onChange={e=>setAdminAmount(e.target.value)}/></label><button className="button button-primary" onClick={()=>setAdminMessage(engine.adminAddMoney(Number(adminAmount))?'Uang ditambahkan.':'Masukkan angka bulat 1–100.000.000.')}>Tambah uang</button><button className="button button-secondary" onClick={()=>{engine.adminVisitBali();setAdminOpen(false);}}>Kunjungi posko Bali</button>{adminMessage&&<p role="status">{adminMessage}</p>}</div>}</div>}
     {resetConfirmOpen&&!state.panel&&createPortal(<Modal title="Mulai ulang permainan?" eyebrow="KONFIRMASI RESET" onClose={()=>setResetConfirmOpen(false)}>
       <div className="reset-modal-body">
         <p className="modal-description">Semua progres saat ini akan dihapus, api hutan kembali menyala, dan Wira akan mulai kembali dari dalam rumah.</p>

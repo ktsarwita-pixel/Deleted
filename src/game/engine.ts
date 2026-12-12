@@ -11,6 +11,7 @@ import { getBackground } from '../canvas/backgrounds';
 import type { Direction, PlayerState, ShopItem } from '../types/gameTypes';
 import { formatRupiah } from '../utils/formatRupiah';
 import { findPath } from './pathfinding';
+import { BALI_REPAIR_COST, BALI_DONATION_AMOUNT, newBaliDonationState, stepBaliDonations } from './baliDonation';
 import { FILL_DURATION, SHOP_ITEMS, type Destination, type GameSnapshot, type GameWorld, type Interaction, type Panel, type Point, type Viewport } from './model';
 
 const SAVE_KEY = 'karhutla-wira-v3';
@@ -20,7 +21,7 @@ const freshWorld = (): GameWorld => ({
   scene: 'house', player: initialPlayer(), fires: INITIAL_FIRE_HOTSPOTS.map(f => ({ ...f })),
   collectibles: INITIAL_COLLECTIBLES.map(c => ({ ...c })), discovered: false, cutscene: -1,
   dialogue: null, panel: null, prompt: null, path: [], destination: null, effects: [], action: null,
-  time: 0, transition: 0, muted: false, reducedMotion: false, notice: null, emote: null, aboardBoat: false, voyageAge: null, baliCutsceneAge: null, baliSignReplaced: false,
+  time: 0, transition: 0, muted: false, reducedMotion: false, notice: null, emote: null, aboardBoat: false, voyageAge: null, baliCutsceneAge: null, baliSignReplaced: false, baliCrewHired: false, baliDonations: newBaliDonationState(),
 });
 
 export class GameEngine {
@@ -58,7 +59,7 @@ export class GameEngine {
     return { scene: w.scene, player: { ...w.player }, progress: this.progress, discovered: w.discovered, cutscene: w.cutscene,
       dialogue: w.dialogue, panel: w.panel, prompt: w.prompt ? { id: w.prompt.id, label: w.prompt.label } : null,
       walking: w.path.length > 0, muted: w.muted, reducedMotion: w.reducedMotion, notice: w.notice, saved: this.saved,
-      activeEmote: w.emote?.id ?? null, aboardBoat: !!w.aboardBoat, voyageActive: w.voyageAge != null, voyageReturning: !!w.voyageReturning, baliCutsceneActive: w.baliCutsceneAge != null, baliSignReplaced: !!w.baliSignReplaced };
+      activeEmote: w.emote?.id ?? null, aboardBoat: !!w.aboardBoat, voyageActive: w.voyageAge != null, voyageReturning: !!w.voyageReturning, baliCutsceneActive: w.baliCutsceneAge != null, baliSignReplaced: !!w.baliSignReplaced, baliCrewHired: !!w.baliCrewHired };
   }
   private publish(save = false) {
     if (save) this.save();
@@ -72,7 +73,7 @@ export class GameEngine {
         version: 3, scene: this.world.scene, player: this.world.player, discovered: this.world.discovered,
         cutscene: this.world.cutscene, extinguished: this.world.fires.filter(f => f.intensity === 0).map(f => f.id),
         collected: this.world.collectibles.filter(c => c.collected).map(c => c.id), muted: this.world.muted,
-        reducedMotion: this.world.reducedMotion, baliSignReplaced: !!this.world.baliSignReplaced,
+        reducedMotion: this.world.reducedMotion, baliSignReplaced: !!this.world.baliSignReplaced, baliCrewHired: !!this.world.baliCrewHired,
       }));
       this.saved = true;
     } catch { this.saved = false; }
@@ -92,6 +93,7 @@ export class GameEngine {
       this.world.scene = data.scene; this.world.player = p;
       this.world.discovered = !!data.discovered;
       this.world.baliSignReplaced = !!data.baliSignReplaced;
+      this.world.baliCrewHired = !!data.baliCrewHired;
       this.world.cutscene = Number.isInteger(data.cutscene) && data.cutscene >= 0 && data.cutscene < CUTSCENE.length ? data.cutscene : -1;
       this.world.dialogue = this.world.cutscene >= 0 ? CUTSCENE[this.world.cutscene].dialogue : null;
       this.world.fires.forEach(f => { if (Array.isArray(data.extinguished) && data.extinguished.includes(f.id)) f.intensity = 0; });
@@ -187,6 +189,16 @@ export class GameEngine {
     if (w.baliCutsceneAge != null) {
       this.stepBaliCutscene(dt);
       return;
+    }
+    // Encounters run only in active Bali gameplay and never depend on animation settings.
+    if (!w.dialogue) {
+      const near = w.scene === 'bali' && Math.hypot(p.x - 880, p.y - 418) <= 105;
+      if (stepBaliDonations(w.baliDonations!, dt, w.scene === 'bali' && !!w.baliSignReplaced && !w.baliCrewHired, near)) {
+        p.rupiah += BALI_DONATION_AMOUNT;
+        soundEngine.playCoinCollect();
+        this.notify('Warga berdonasi +Rp 50.000,00 untuk jalan!', 'success');
+        this.publish(true);
+      }
     }
     if (w.emote) {
       const nextEmote = stepActiveEmote(w.emote, dt);
@@ -546,19 +558,14 @@ export class GameEngine {
     } else if (target.kind === 'chief') {
       w.dialogue={speaker:'Pak RT Daman',role:'Ketua RT',portrait:'pak_rt',text:`Sudah ${this.progress}% titik api padam. Semangat, Wira! Setiap titik api yang kamu padamkan mendapat bantuan Rp 6.000,00 untuk perlengkapan.`};
     } else if (target.kind === 'bali_shop') {
-      w.baliSignReplaced = true;
-      w.dialogue = {
-        speaker: 'Wira',
-        role: 'Posko Donasi · Kota Singaraja, Bali',
-        portrait: 'wira',
-        text: 'Posko Donasi Perbaikan Jalan sudah aktif! Kotak donasi di depan ruko ini siap menampung dukungan untuk menambal seluruh jalan kota yang berlubang.',
-      };
+      if (!w.baliSignReplaced) { this.notify('Tunggu posko donasi dibuka.', 'info'); return; }
+      w.panel = 'bali_donation';
     } else if (target.kind === 'bali_road') {
       w.dialogue = {
         speaker: 'Wira',
         role: 'Jalan Raya Kota Singaraja',
         portrait: 'wira',
-        text: 'Aspalnya pecah dan tergenang air, berbahaya bagi warga yang lewat. Untung Posko Donasi Perbaikan Jalan di ruko seberang sudah kita buka!',
+        text: w.baliCrewHired ? 'Tim perbaikan sudah dipekerjakan dan bersiap menambal jalan. Terima kasih kepada semua warga!' : 'Jalan berlubang ini membutuhkan Rp 1.500.000,00. Kunjungi posko donasi dan kumpulkan bantuan warga untuk mempekerjakan tim.',
       };
     } else if (target.kind === 'bali_boat') {
       w.voyageReturning = true; w.voyageAge = 0; w.aboardBoat = false;
@@ -627,6 +634,31 @@ export class GameEngine {
     if(id==='new_boots') p.hasNewShoes=true;
     soundEngine.playBuySuccess();this.publish(true);
     return {ok:true,message:`${item.name} berhasil dibeli dan langsung dipakai, Wira!`};
+  };
+  hireBaliRoadCrew = (): { ok: boolean; message: string } => {
+    const w = this.world;
+    if (w.scene !== 'bali' || !w.baliSignReplaced || Math.hypot(w.player.x - 880, w.player.y - 418) > 105)
+      return { ok: false, message: 'Kunjungi posko donasi yang sudah dibuka.' };
+    if (w.baliCrewHired) return { ok: false, message: 'Tim perbaikan sudah dipekerjakan.' };
+    if (w.player.rupiah < BALI_REPAIR_COST) return { ok: false, message: 'Dana belum cukup untuk mempekerjakan tim.' };
+    w.player.rupiah -= BALI_REPAIR_COST; w.baliCrewHired = true;
+    w.baliDonations = newBaliDonationState(); w.panel = null;
+    this.publish(true); this.notify('Tim perbaikan jalan berhasil dipekerjakan!', 'success');
+    return { ok: true, message: 'Tim perbaikan dipekerjakan.' };
+  };
+  // This is a local cheat, not authentication or a server administration API.
+  adminAddMoney = (amount: number): boolean => {
+    if (typeof window === 'undefined' || !new URLSearchParams(window.location.search).has('admin') || !Number.isSafeInteger(amount) || amount <= 0 || amount > 100_000_000) return false;
+    this.world.player.rupiah = Math.min(Number.MAX_SAFE_INTEGER, this.world.player.rupiah + amount);
+    this.publish(true); return true;
+  };
+  adminVisitBali = () => {
+    if (typeof window === 'undefined' || !new URLSearchParams(window.location.search).has('admin')) return;
+    const w = this.world; this.clearKeys(); this.queued = null;
+    w.scene = 'bali'; w.aboardBoat = false; w.voyageAge = null; w.baliCutsceneAge = null; w.cutscene = -1;
+    w.baliSignReplaced = true; w.panel = null; w.dialogue = null; w.path = []; w.destination = null; w.action = null;
+    w.player.x = 880; w.player.y = 418; w.player.isMoving = false; w.player.dir = 'up';
+    this.updateCamera(1, true); this.refreshPrompt(); this.publish(true);
   };
   setPanel = (panel: Panel) => { this.clearKeys(); this.world.player.isMoving=false; this.world.panel=panel; this.publish(); };
   toggleMute = () => {this.world.muted=!this.world.muted;soundEngine.muted=this.world.muted;this.publish(true);};

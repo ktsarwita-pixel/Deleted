@@ -1,0 +1,57 @@
+import { strict as assert } from 'node:assert';
+import { test } from 'node:test';
+import { BALI_REPAIR_COST, BALI_DONATION_AMOUNT, newBaliDonationState, stepBaliDonations } from '../src/game/baliDonation';
+import { GameEngine } from '../src/game/engine';
+
+const sequence = (...values: number[]) => () => values.shift() ?? 0;
+test('one half of encounters visit, one donation on arrival only', () => {
+  const s = newBaliDonationState();
+  assert.equal(stepBaliDonations(s, 3, true, true, sequence(.5)), false);
+  assert.equal(s.donor, null);
+  stepBaliDonations(s, 8, true, true, sequence(.49, 0, .2));
+  assert.ok(s.donor);
+  assert.equal(stepBaliDonations(s, 3, true, true), false);
+  assert.equal(stepBaliDonations(s, 2, true, true), true);
+  assert.equal(stepBaliDonations(s, 1, true, true), false);
+  stepBaliDonations(s, 20, true, true);
+  assert.equal(s.donor, null);
+});
+test('no donation while away, closed, or leaving before arrival', () => {
+  const s = newBaliDonationState();
+  stepBaliDonations(s, 30, true, false, sequence(0));
+  assert.equal(s.donor, null);
+  stepBaliDonations(s, 3, true, true, sequence(0, 0, 0));
+  assert.ok(s.donor);
+  assert.equal(stepBaliDonations(s, 10, true, false), false);
+  assert.equal(stepBaliDonations(s, 1, true, true), false);
+  stepBaliDonations(s, 1, false, true);
+  assert.equal(s.donor, null);
+});
+test('engine pays, checks affordability, spends once, and restores hired state', () => {
+  const store = new Map<string,string>();
+  Object.assign(globalThis, {
+    localStorage: { setItem: (k:string,v:string)=>store.set(k,v), getItem: (k:string)=>store.get(k) ?? null, removeItem:(k:string)=>store.delete(k) },
+    window: { matchMedia: ()=>({ matches:false }), location: { search:'?admin' } },
+  });
+  const game = new GameEngine();
+  game.adminVisitBali();
+  assert.equal(game.world.scene, 'bali');
+  assert.equal(game.hireBaliRoadCrew().ok, false);
+  const before=game.world.player.rupiah;
+  game.world.baliDonations!.donor={x:858,y:419,fromX:650,age:4.33,paid:false,appearance:0};
+  game.update(.1);
+  assert.equal(game.world.player.rupiah,before+BALI_DONATION_AMOUNT);
+  game.update(.1);
+  assert.equal(game.world.player.rupiah,before+BALI_DONATION_AMOUNT);
+  assert.equal(game.adminAddMoney(-1), false);
+  assert.equal(game.adminAddMoney(BALI_REPAIR_COST), true);
+  const total=game.world.player.rupiah;
+  assert.equal(game.hireBaliRoadCrew().ok, true);
+  assert.equal(game.world.player.rupiah,total-BALI_REPAIR_COST);
+  assert.equal(game.hireBaliRoadCrew().ok, false);
+  const restored = new GameEngine();
+  assert.equal(restored.world.baliCrewHired,true);
+  assert.equal(restored.world.player.rupiah,total-BALI_REPAIR_COST);
+  (globalThis as unknown as {window:{location:{search:string}}}).window.location.search='';
+  assert.equal(game.adminAddMoney(100),false);
+});
