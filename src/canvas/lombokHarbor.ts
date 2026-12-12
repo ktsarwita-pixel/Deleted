@@ -189,13 +189,40 @@ export function renderLombok(c:CanvasRenderingContext2D,w:GameWorld,v:Viewport) 
   // Raised beds are split by row so the character can walk behind and in front.
   for(let plot=0;plot<5;plot++){
     const cx=[180,450,750,1050,1270][plot],left=cx-118,picked=(w.strawberryPicked??[]).includes(`strawberry_${plot}`);
-    R(c,left,568,236,136,'#6f8752');R(c,left+4,572,228,128,'#8c6848');
+    // Layered, hand-tended beds with crumbly soil, mulch and irrigation channels.
+    R(c,left,568,236,136,'#5f7a4d');R(c,left+3,571,230,130,'#73543b');
+    R(c,left+6,573,224,124,'#986e49');
     for(let row=0;row<4;row++){const yy=578+row*29;
-      R(c,left+7,yy+17,222,6,'#765237');R(c,left+7,yy+16,222,2,'#be9160');R(c,left+9,yy+24,218,2,'#668382');
-      for(let j=0;j<20;j++)R(c,left+9+j*11,yy+21,5,1,'#a77d51');
-      add(yy+18,()=>{for(let col=0;col<10;col++){const xx=left+15+col*21+(row%2)*5;
-        R(c,xx-4,yy+8,12,3,'#315b37');R(c,xx-3,yy+5,5,5,'#396d3d');R(c,xx+1,yy+3,4,8,'#4c894b');R(c,xx+4,yy+6,5,4,'#82ae60');R(c,xx-2,yy+6,2,1,'#9dc379');
-        if(!picked){R(c,xx,yy+10,6,6,'#a82f35');R(c,xx+1,yy+11,4,5,'#ed5149');R(c,xx+1,yy+12,1,1,'#ffe38c');R(c,xx+4,yy+14,1,1,'#ffd88a');}else R(c,xx+1,yy+11,3,2,'#83a55b');
+      R(c,left+7,yy+2,222,18,'#6b4934');R(c,left+8,yy+3,220,14,'#916443');
+      R(c,left+10,yy+4,216,2,'#b58a5a');R(c,left+8,yy+17,220,3,'#bf9160');R(c,left+7,yy+20,222,4,'#684a36');
+      R(c,left+9,yy+24,218,3,'#547d7c');R(c,left+10,yy+24,216,1,'#9dc2ae');
+      for(let j=0;j<25;j++){const sx=left+10+j*8+(row%2)*2;R(c,sx,yy+5+(j*7)%11,3,1,j%3?'#be9462':'#503d30');}
+      // Animated glints stay within the irrigation channel, not over the plants.
+      if(!w.reducedMotion){const glint=(Math.floor(w.time*17+plot*31+row*19)%210);R(c,left+12+glint,yy+24,5,1,'#d4e9d1');}
+      add(yy+19,()=>{for(let col=0;col<10;col++){
+        const xx=left+15+col*21+(row%2)*5;
+        const phase=w.time*1.2+plot*.9+row*.65+col*.47;
+        const sway=w.reducedMotion?0:Math.round(Math.sin(phase)*1.3);
+        // Soft soil contact and stems anchor every plant to its own depth row.
+        R(c,xx-6,yy+14,15,3,'#4f5433');R(c,xx-1,yy+7,2,8,'#345e38');R(c,xx+2,yy+5,1,10,'#4e7d3d');
+        const lx=xx+sway;
+        // Layered serrated leaves and veins: darker undersides, sunlit tips.
+        R(c,lx-7,yy+7,7,4,'#285c3a');R(c,lx-8,yy+6,5,3,'#3f7f44');R(c,lx-6,yy+5,4,2,'#67a25b');R(c,lx-5,yy+8,5,1,'#8abf70');
+        R(c,lx-3,yy+3,5,6,'#346c3b');R(c,lx-2,yy+1,3,4,'#5e9d54');R(c,lx-1,yy+2,1,4,'#a4c978');
+        R(c,lx+3,yy+5,7,5,'#285e3a');R(c,lx+5,yy+4,5,3,'#55964b');R(c,lx+6,yy+5,3,1,'#a7cd78');R(c,lx+3,yy+8,5,1,'#80b368');
+        R(c,lx-2,yy+8,7,4,'#4d8846');R(c,lx,yy+8,2,2,'#a1c779');
+        if(!picked){
+          // Two ripe berries have leafy caps, lit shoulders and tiny seeds.
+          const bx=lx+(col%2?2:-3), by=yy+10;
+          R(c,bx,by+1,6,6,'#9f3031');R(c,bx+1,by,5,6,'#d6403b');R(c,bx+1,by+1,3,3,'#f66a57');R(c,bx+2,by+6,3,1,'#ae3332');
+          R(c,bx,by-1,6,2,'#4c8241');R(c,bx+2,by-2,2,2,'#83ae5a');
+          R(c,bx+1,by+2,1,1,'#ffe59a');R(c,bx+4,by+3,1,1,'#f9cf84');R(c,bx+2,by+5,1,1,'#ffdc92');
+          if((col+row)%3===0){R(c,lx+5,yy+11,4,4,'#bb3935');R(c,lx+6,yy+11,2,2,'#f2775f');R(c,lx+6,yy+10,2,1,'#568843');}
+        } else if((col+row)%2===0){
+          // Harvested beds remain leafy and carry small blossoms, never ripe fruit.
+          R(c,lx+3,yy+9,3,1,'#eee8ca');R(c,lx+4,yy+8,1,3,'#f7efd7');R(c,lx+4,yy+9,1,1,'#eac36e');
+        }
+        if((col+row+plot)%5===0){R(c,lx-7,yy+3,3,1,'#f8eedb');R(c,lx-6,yy+2,1,3,'#fff4df');R(c,lx-6,yy+3,1,1,'#e2bd60');}
       }});
     }
     // Short red fence sections have their own depths instead of overlaying the player.
