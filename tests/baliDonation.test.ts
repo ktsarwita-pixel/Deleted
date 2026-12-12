@@ -106,3 +106,20 @@ test('repaired saves encounter Uwais and skipping does not repeat', () => {
   const restored = new GameEngine(); restored.update(.1);
   assert.equal(restored.world.uwaisScene, null);
 });
+
+test('Jakarta ferry unlocks after Uwais and travels both ways with saved destination', () => {
+  const store = new Map<string,string>();
+  Object.assign(globalThis, { localStorage: { setItem:(k:string,v:string)=>store.set(k,v), getItem:(k:string)=>store.get(k)??null, removeItem:(k:string)=>store.delete(k) }, window: { matchMedia:()=>({matches:false}), location:{search:'?admin'} } });
+  const game = new GameEngine(); game.adminVisitBali();
+  game.world.baliRoadRepaired = true;
+  assert.equal(game.interactions().some(i=>i.id==='bali_ferry'),false);
+  game.world.uwaisMet = true;
+  assert.equal(game.interactions().some(i=>i.id==='bali_ferry'),true);
+  game.world.player.x=1100; game.world.player.y=200;
+  game.interact('bali_ferry'); assert.equal(game.world.modernVoyageAge,0); assert.equal(game.blocked,true);
+  game.update(8); assert.equal(game.world.scene,'jakarta');
+  assert.equal(new GameEngine().world.scene,'jakarta');
+  game.interact('jakarta_boat'); assert.equal(game.world.modernVoyageReturning,true);
+  game.skipCutscene(); assert.equal(game.world.scene,'bali');
+  assert.equal(game.world.uwaisMet,true); assert.equal(new GameEngine().world.scene,'bali');
+});

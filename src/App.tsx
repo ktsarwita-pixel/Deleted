@@ -3,7 +3,7 @@ import { createPortal } from 'react-dom';
 import { GameEngine } from './game/engine';
 import type { Destination, GameSnapshot } from './game/model';
 import { BALI_REPAIR_COST } from './game/baliDonation';
-import { BALI_SIZE, CUTSCENE, VILLAGE_SIZE } from './canvas/worldData';
+import { BALI_SIZE, CUTSCENE, JAKARTA_SIZE, VILLAGE_SIZE } from './canvas/worldData';
 import { renderGameWorld, warmupWorldAssets } from './canvas/pixelRenderer';
 import { warmupSprites } from './canvas/sprites';
 import { warmupTrees } from './canvas/trees';
@@ -52,13 +52,14 @@ function MobileJoystick({ engine }: { engine: GameEngine }) {
 }
 
 function currentMission(s: GameSnapshot): { number: string; title: string; description: string; button: string; destination: Destination; icon: IconName } {
+  if (s.scene === 'jakarta') return { number:'JAKARTA', title:'Selamat datang di Jakarta!', description:'Jelajahi pelabuhan dan kota, atau naik kapal kembali ke Bali.', button:'Kapal ke Bali', destination:'jakarta_boat', icon:'pin' };
   if (s.scene === 'bali') {
     return {
       number: 'BALI',
-      title: 'Donasi Perbaikan Jalan.',
-      description: s.baliRoadRepaired ? 'Jalan sudah bersih dan lalu lintas kembali ramai!' : s.baliCrewHired ? 'Tim sedang memperbaiki jalan. Lihat mereka bekerja!'  : `Kumpulkan ${formatRupiah(BALI_REPAIR_COST)} untuk mempekerjakan tim. Dekati posko agar warga dapat berdonasi.`,
-      button: 'Cek Posko Donasi',
-      destination: 'bali_shop',
+      title: s.uwaisMet ? 'Berlayar ke Jakarta.' : 'Donasi Perbaikan Jalan.',
+      description: s.uwaisMet ? 'Dermaga baru terbuka. Naik kapal modern menuju Jakarta!' : s.baliRoadRepaired ? 'Jalan sudah bersih dan lalu lintas kembali ramai!' : s.baliCrewHired ? 'Tim sedang memperbaiki jalan. Lihat mereka bekerja!'  : `Kumpulkan ${formatRupiah(BALI_REPAIR_COST)} untuk mempekerjakan tim. Dekati posko agar warga dapat berdonasi.`,
+      button: s.uwaisMet ? 'Menuju kapal Jakarta' : 'Cek Posko Donasi',
+      destination: s.uwaisMet ? 'bali_ferry' : 'bali_shop',
       icon: 'pin',
     };
   }
@@ -108,16 +109,18 @@ function Sidebar({ state:s, engine }: { state:GameSnapshot; engine:GameEngine })
 function VillageMap({ engine,state }: {engine:GameEngine;state:GameSnapshot}) {
   const ref=useRef<HTMLCanvasElement>(null);
   const inBali = state.scene === 'bali';
-  const mapSize = inBali ? BALI_SIZE : VILLAGE_SIZE;
+  const inJakarta = state.scene === 'jakarta';
+  const mapSize = inBali ? BALI_SIZE : inJakarta ? JAKARTA_SIZE : VILLAGE_SIZE;
   const mapH=Math.round(745*mapSize.height/mapSize.width);
   useEffect(()=>{
     const ctx=ref.current!.getContext('2d')!;
-    const world={...engine.world,scene:(inBali?'bali':'village') as 'bali'|'village',prompt:null,path:[],destination:null,effects:[],action:null,transition:0,reducedMotion:true,player:{...engine.world.player,x:state.scene==='house'?210:engine.world.player.x,y:state.scene==='house'?300:engine.world.player.y}};
+    const world={...engine.world,scene:(inBali?'bali':inJakarta?'jakarta':'village') as 'bali'|'jakarta'|'village',prompt:null,path:[],destination:null,effects:[],action:null,transition:0,reducedMotion:true,player:{...engine.world.player,x:state.scene==='house'?210:engine.world.player.x,y:state.scene==='house'?300:engine.world.player.y}};
     renderGameWorld(ctx,world,{x:mapSize.width/2,y:mapSize.height/2,width:745,height:mapH,scale:745/mapSize.width},{preview:true});
-  },[engine,state.scene,state.progress,state.baliSignReplaced,state.player.x,state.player.y,inBali,mapSize.width,mapSize.height,mapH]);
+  },[engine,state.scene,state.progress,state.baliSignReplaced,state.player.x,state.player.y,inBali,inJakarta,mapSize.width,mapSize.height,mapH]);
   return <><p className="modal-description">{state.scene==='house'?'Kamu masih di dalam rumah. Keluar dahulu untuk menjelajahi desa.':inBali?'Peta Kota Singaraja: pilih pelabuhan, jalan rusak, atau posko donasi. Wira akan mencari jalan.':'Pilih tujuan di Desa Rantau, Pelabuhan Selatan, atau Hutan Gambut. Wira akan otomatis mencari jalan.'}</p>
     <div className="village-map"><canvas ref={ref} width={745} height={mapH} aria-label={inBali?'Peta Kota Singaraja: pelabuhan, jalan rusak, dan posko donasi':'Peta Desa Rantau dengan rumah, warung, danau dan hutan'}/>
-      {((inBali ? [
+      {((inJakarta ? [{id:'jakarta_boat',label:'Kapal ke Bali',x:19,y:27,icon:'pin'}] : inBali ? [
+        ...(state.uwaisMet ? [{id:'bali_ferry',label:'Kapal Jakarta',x:76,y:27,icon:'pin'}] : []),
         {id:'bali_boat',label:'Pelabuhan',x:18,y:27,icon:'pin'},
         {id:'bali_road',label:'Jalan Rusak',x:39,y:65,icon:'shield'},
         {id:'bali_shop',label:'Posko Donasi',x:62,y:49,icon:'bag'},
@@ -220,7 +223,7 @@ export default function App() {
     catch { engine.notify('Peramban tidak mengizinkan layar penuh.'); }
   };
   const closePanel=()=>engine.setPanel(null);
-  const panelTitle=state.panel==='bali_donation'?'Posko Donasi Jalan':state.panel==='shop'?'Warung Budi':state.panel==='map'?(state.scene==='bali'?'Peta Kota Singaraja · Bali':'Peta Desa Rantau'):state.panel==='help'?'Bekal petualanganmu':state.panel==='victory'?'Hutan kembali bernapas.':'Permainan dijeda';
+  const panelTitle=state.panel==='bali_donation'?'Posko Donasi Jalan':state.panel==='shop'?'Warung Budi':state.panel==='map'?(state.scene==='bali'?'Peta Kota Singaraja · Bali':state.scene==='jakarta'?'Peta Pelabuhan Jakarta':'Peta Desa Rantau'):state.panel==='help'?'Bekal petualanganmu':state.panel==='victory'?'Hutan kembali bernapas.':'Permainan dijeda';
   const canAct=!!state.prompt&&!state.dialogue&&!state.panel;
 
   return <div className={`app-shell ${state.reducedMotion?'reduce-motion':''}`}>
@@ -240,19 +243,19 @@ export default function App() {
         <section className="game-console" ref={consoleRef} aria-label="Permainan Karhutla">
           <div className="console-header"><div className="location"><Icon name={state.scene==='house'?'home':'pin'} size={17}/><strong>{state.scene==='house'?'Rumah Wira':state.scene==='bali'?'Kota Singaraja':'Desa Rantau'}</strong><span className="location-divider"/><span className="location-caption">{state.scene==='house'?'Awal sebuah perjalanan':state.scene==='bali'?'Pulau Bali, Indonesia':'Kalimantan, Indonesia'}</span></div><div className="console-tools"><span className="chapter">BAB {state.scene==='bali'?'03':state.discovered?'02':'01'}</span><button className="console-reset-button" onClick={()=>{setEmoteWheelOpen(false);setResetConfirmOpen(true);}} aria-label="Reset permainan" title="Ulang permainan dari awal"><Icon name="reset" size={13}/><span>Reset</span></button><button className="icon-button" onClick={toggleFullscreen} aria-label={isFullscreen?'Keluar layar penuh':'Layar penuh'}><Icon name="expand" size={17}/></button></div></div>
           <div className="mobile-wallet"><span><RupiahCoinIcon size={19}/>Uang Wira</span><strong>{formatRupiah(state.player.rupiah)}</strong>{state.player.bucketType!=='none'&&<span className="mobile-water"><Icon name="drop" size={15}/>{state.player.waterUnits}/{state.player.maxWaterUnits}</span>}</div>
-          <div className={`canvas-stage ${(state.cutscene>=0||state.voyageActive||state.baliCutsceneActive||state.uwaisScene!=null)?'is-cinematic':''}`}>
+          <div className={`canvas-stage ${(state.cutscene>=0||state.voyageActive||state.baliCutsceneActive||state.uwaisScene!=null||state.modernVoyageActive)?'is-cinematic':''}`}>
             <GameCanvas engine={engine}/>
             {engine.world.baliRepairTransitionAge != null && <div className="repair-timeskip" role="status"><span>3 jam kemudian.....</span></div>}
             {state.scene==='bali'&&!state.baliCutsceneActive&&<div className="bali-fund-status" role="status"><strong>{state.baliRoadRepaired?'JALAN SELESAI DIPERBAIKI':state.baliCrewHired?'TIM SEDANG BEKERJA':'DANA PERBAIKAN JALAN'}</strong><span>{state.baliRoadRepaired?'Terima kasih, warga Bali!':state.baliCrewHired?'Lihat tim bekerja':`${formatRupiah(Math.min(state.player.rupiah,BALI_REPAIR_COST))} / ${formatRupiah(BALI_REPAIR_COST)}`}</span></div>}
-            <div className="stage-location"><span className="tiny-square"/>{state.voyageActive?(state.voyageReturning?'NUSANTARA · BALI KE KALIMANTAN':'NUSANTARA · KALIMANTAN KE BALI'):state.baliCutsceneActive?'KOTA SINGARAJA · JALAN RUSAK & POSKO DONASI':state.scene==='bali'?'KOTA SINGARAJA · PULAU BALI':state.cutscene>=0?'KABUT DI UJUNG DESA':state.scene==='house'?'RUMAH PANGGUNG WIRA':'DESA RANTAU'}</div>
+            <div className="stage-location"><span className="tiny-square"/>{state.modernVoyageActive?(state.modernVoyageReturning?'NUSANTARA · JAKARTA KE BALI':'NUSANTARA · BALI KE JAKARTA'):state.voyageActive?(state.voyageReturning?'NUSANTARA · BALI KE KALIMANTAN':'NUSANTARA · KALIMANTAN KE BALI'):state.baliCutsceneActive?'KOTA SINGARAJA · JALAN RUSAK & POSKO DONASI':state.scene==='bali'?'KOTA SINGARAJA · PULAU BALI':state.scene==='jakarta'?'PELABUHAN · JAKARTA':state.cutscene>=0?'KABUT DI UJUNG DESA':state.scene==='house'?'RUMAH PANGGUNG WIRA':'DESA RANTAU'}</div>
              {!state.discovered&&<div className="canvas-hint"><span className="hint-dot"/>Sentuh atau klik objek untuk berinteraksi</div>}
-            {(state.cutscene>=0||state.voyageActive||state.baliCutsceneActive||state.uwaisScene!=null)&&<button className="skip-scene" onClick={engine.skipCutscene}>{state.voyageActive?'Lewati pelayaran':'Lewati cerita'}<Icon name="chevron" size={13}/></button>}
-            {((state.aboardBoat&&!state.voyageActive)||state.scene==='bali')&&!state.baliCutsceneActive&&state.uwaisScene==null&&!state.dialogue&&<button className="skip-scene" onClick={engine.replayVoyage}>{state.scene==='bali'?'Ulangi adegan Kota Bali':'Berlayar ke Bali lagi'}<Icon name="arrow" size={13}/></button>}
+            {(state.cutscene>=0||state.voyageActive||state.baliCutsceneActive||state.uwaisScene!=null||state.modernVoyageActive)&&<button className="skip-scene" onClick={engine.skipCutscene}>{state.voyageActive||state.modernVoyageActive?'Lewati pelayaran':'Lewati cerita'}<Icon name="chevron" size={13}/></button>}
+            {((state.aboardBoat&&!state.voyageActive)||state.scene==='bali')&&!state.baliCutsceneActive&&!state.modernVoyageActive&&state.uwaisScene==null&&!state.dialogue&&<button className="skip-scene" onClick={engine.replayVoyage}>{state.scene==='bali'?'Ulangi adegan Kota Bali':'Berlayar ke Bali lagi'}<Icon name="arrow" size={13}/></button>}
             {state.dialogue&&<div className="dialogue" key={state.dialogue.text} role="region" aria-label="Dialog cerita"><PortraitPixelArt portrait={state.dialogue.portrait} size={48} animated/><div className="dialogue-text"><div><strong>{state.dialogue.speaker}</strong><span>{state.cutscene>=0?`${state.cutscene+1} / ${CUTSCENE.length}`:state.dialogue.role}</span></div><p>{state.dialogue.text}</p></div><button className="dialogue-next" onClick={engine.advanceDialogue} aria-label={state.cutscene>=0||state.uwaisScene!=null?'Lanjutkan cerita':'Tutup dialog'}><span>{state.cutscene===CUTSCENE.length-1?'Mulai misi':state.cutscene>=0||state.uwaisScene!=null?'Lanjut':'Tutup'}</span><Icon name="arrow" size={18}/></button></div>}
             {state.notice&&!state.panel&&<div className={`game-notice notice-${state.notice.tone}`} key={state.notice.id} role="status"><Icon name={state.notice.tone==='success'?'check':state.notice.tone==='error'?'help':'leaf'} size={17}/><span>{state.notice.text}</span></div>}
             <EmoteWheel
               open={emoteWheelOpen}
-              disabled={!!state.panel || !!state.dialogue || state.cutscene >= 0 || !!state.voyageActive || !!state.baliCutsceneActive || state.uwaisScene!=null}
+              disabled={!!state.panel || !!state.dialogue || state.cutscene >= 0 || !!state.voyageActive || !!state.baliCutsceneActive || state.uwaisScene!=null || !!state.modernVoyageActive}
               activeEmote={state.activeEmote ?? null}
               onToggle={() => setEmoteWheelOpen(v => !v)}
               onClose={() => setEmoteWheelOpen(false)}

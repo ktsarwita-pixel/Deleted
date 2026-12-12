@@ -1,6 +1,6 @@
 import { soundEngine } from '../audio/soundEngine';
 import { createActiveEmote, stepActiveEmote, type EmoteId } from '../canvas/emotes';
-import { BALI_INTERACTIONS, BALI_SIZE, canStand, CUTSCENE, HOUSE_INTERACTIONS, HOUSE_SIZE, INITIAL_COLLECTIBLES, INITIAL_FIRE_HOTSPOTS, VILLAGE_INTERACTIONS, VILLAGE_SIZE } from '../canvas/worldData';
+import { BALI_INTERACTIONS, BALI_SIZE, JAKARTA_INTERACTIONS, JAKARTA_SIZE, canStand, CUTSCENE, HOUSE_INTERACTIONS, HOUSE_SIZE, INITIAL_COLLECTIBLES, INITIAL_FIRE_HOTSPOTS, VILLAGE_INTERACTIONS, VILLAGE_SIZE } from '../canvas/worldData';
 import { renderGameWorld, warmupWorldAssets } from '../canvas/pixelRenderer';
 import { VOYAGE_DURATION, voyageDepartureOffset } from '../canvas/nusantaraVoyage';
 import { BALI_CUTSCENE_DURATION } from '../canvas/baliKota';
@@ -58,14 +58,14 @@ export class GameEngine {
   subscribe = (listener: () => void) => { this.listeners.add(listener); return () => { this.listeners.delete(listener); }; };
   getSnapshot = () => this.snapshot;
   get progress() { let n = 0; const fs = this.world.fires; for (let i = 0; i < fs.length; i++) if (fs[i].intensity === 0) n++; return n * 10; }
-  get blocked() { return !!this.world.panel || !!this.world.dialogue || !!this.world.action || this.world.voyageAge != null || this.world.baliCutsceneAge != null || this.world.baliRepairTransitionAge != null || this.world.uwaisScene != null; }
+  get blocked() { return !!this.world.panel || !!this.world.dialogue || !!this.world.action || this.world.voyageAge != null || this.world.baliCutsceneAge != null || this.world.baliRepairTransitionAge != null || this.world.uwaisScene != null || this.world.modernVoyageAge != null; }
 
   private makeSnapshot(): GameSnapshot {
     const w = this.world;
     return { scene: w.scene, player: { ...w.player }, progress: this.progress, discovered: w.discovered, cutscene: w.cutscene,
       dialogue: w.dialogue, panel: w.panel, prompt: w.prompt ? { id: w.prompt.id, label: w.prompt.label } : null,
       walking: w.path.length > 0, muted: w.muted, reducedMotion: w.reducedMotion, notice: w.notice, saved: this.saved,
-      activeEmote: w.emote?.id ?? null, aboardBoat: !!w.aboardBoat, voyageActive: w.voyageAge != null, voyageReturning: !!w.voyageReturning, baliCutsceneActive: w.baliCutsceneAge != null, baliSignReplaced: !!w.baliSignReplaced, baliCrewHired: !!w.baliCrewHired, baliRoadRepaired: !!w.baliRoadRepaired, uwaisScene: w.uwaisScene ?? null };
+      activeEmote: w.emote?.id ?? null, aboardBoat: !!w.aboardBoat, voyageActive: w.voyageAge != null, voyageReturning: !!w.voyageReturning, baliCutsceneActive: w.baliCutsceneAge != null, baliSignReplaced: !!w.baliSignReplaced, baliCrewHired: !!w.baliCrewHired, baliRoadRepaired: !!w.baliRoadRepaired, uwaisMet: !!w.uwaisMet, modernVoyageActive: w.modernVoyageAge != null, modernVoyageReturning: !!w.modernVoyageReturning, uwaisScene: w.uwaisScene ?? null };
   }
   private publish(save = false) {
     if (save) this.save();
@@ -87,14 +87,14 @@ export class GameEngine {
   private restore() {
     try {
       const data = JSON.parse(localStorage.getItem(SAVE_KEY) ?? 'null');
-      if (data?.version !== 3 || !data.player || !['house', 'village', 'bali'].includes(data.scene) || !Number.isFinite(data.player.rupiah)) return;
+      if (data?.version !== 3 || !data.player || !['house', 'village', 'bali', 'jakarta'].includes(data.scene) || !Number.isFinite(data.player.rupiah)) return;
       const p = { ...initialPlayer(), ...data.player, isMoving: false } as PlayerState;
       if (!['none', 'normal', 'big'].includes(p.bucketType)) return;
       p.maxWaterUnits = p.bucketType === 'big' ? 2 : p.bucketType === 'normal' ? 1 : 0;
       p.waterUnits = Math.max(0, Math.min(p.maxWaterUnits, Number(p.waterUnits) || 0));
       p.rupiah = Math.max(0, Math.floor(p.rupiah));
       if (!Number.isFinite(p.x) || !Number.isFinite(p.y) || !canStand(data.scene, p.x, p.y)) {
-        p.x = data.scene === 'house' ? 435 : data.scene === 'bali' ? 880 : 210; p.y = data.scene === 'house' ? 365 : data.scene === 'bali' ? 418 : 310;
+        p.x = data.scene === 'house' ? 435 : data.scene === 'bali' ? 880 : data.scene === 'jakarta' ? 270 : 210; p.y = data.scene === 'house' ? 365 : data.scene === 'bali' ? 418 : data.scene === 'jakarta' ? 245 : 310;
       }
       this.world.scene = data.scene; this.world.player = p;
       this.world.discovered = !!data.discovered;
@@ -155,7 +155,7 @@ export class GameEngine {
     const { width, height } = this.view;
     const isHouse = this.world.scene === 'house';
     const isBali = this.world.scene === 'bali';
-    const size = isHouse ? HOUSE_SIZE : isBali ? BALI_SIZE : VILLAGE_SIZE;
+    const size = isHouse ? HOUSE_SIZE : isBali ? BALI_SIZE : this.world.scene === 'jakarta' ? JAKARTA_SIZE : VILLAGE_SIZE;
     const fit = Math.min(width / 840, height / 570);
     const inVoyage = !isHouse && !isBali && this.world.voyageAge != null;
     const voyageZoom = inVoyage ? Math.max(0.35, 1 - Math.min(1, (this.world.voyageAge ?? 0) / 1.7) * 0.65) : 1;
@@ -188,6 +188,11 @@ export class GameEngine {
     if (w.panel) { p.isMoving = false; return; }
     w.time += dt;
     w.transition = Math.max(0, w.transition - dt);
+    if (w.modernVoyageAge != null) {
+      w.modernVoyageAge += dt;
+      if (w.modernVoyageAge >= 8) this.finishModernVoyage();
+      return;
+    }
     if (w.voyageAge != null) {
       w.voyageAge += dt;
       if (w.voyageAge >= VOYAGE_DURATION) {
@@ -338,7 +343,7 @@ export class GameEngine {
 
   interactions(): Interaction[] {
     const w = this.world;
-    const base = w.scene === 'house' ? HOUSE_INTERACTIONS : w.scene === 'bali' ? BALI_INTERACTIONS : VILLAGE_INTERACTIONS;
+    const base = w.scene === 'house' ? HOUSE_INTERACTIONS : w.scene === 'bali' ? [...BALI_INTERACTIONS, ...(w.uwaisMet ? [{ id:'bali_ferry', kind:'bali_ferry', x:1100, y:195, stand:{x:1100,y:200}, radius:75, label:'Naik kapal ke Jakarta' } as Interaction] : [])] : w.scene === 'jakarta' ? JAKARTA_INTERACTIONS : VILLAGE_INTERACTIONS;
     const list = base.filter(i => i.kind !== 'collect' || !w.collectibles.find(c => c.id === i.id)?.collected);
     if (w.scene === 'village') {
       const boatIdx = list.findIndex(i => i.id === 'boat');
@@ -400,7 +405,7 @@ export class GameEngine {
     if (target) this.walkTo(target.stand, target.id); else this.walkTo(point);
   }
   go(destination: Destination) {
-    if (this.world.uwaisScene != null) return;
+    if (this.world.uwaisScene != null || this.world.modernVoyageAge != null) return;
     this.world.panel = null;
     if (this.world.cutscene >= 0) { this.notify('Selesaikan cerita atau pilih Lewati cerita terlebih dahulu.'); return; }
     this.world.dialogue = null;
@@ -435,6 +440,7 @@ export class GameEngine {
     this.clearKeys(); soundEngine.playBlip(420); this.publish(true);
   };
   skipCutscene = () => {
+    if (this.world.modernVoyageAge != null) { this.finishModernVoyage(); return; }
     if (this.world.uwaisScene != null) { this.world.uwaisScene = null; this.world.uwaisMet = true; this.world.dialogue = null; this.clearKeys(); this.publish(true); return; }
     if (this.world.voyageAge != null) { this.finishVoyage(); return; }
     if (this.world.baliCutsceneAge != null) { this.finishBaliCutscene(); return; }
@@ -459,6 +465,15 @@ export class GameEngine {
     soundEngine.playBoatVoyage();
     this.publish(true);
   };
+  private finishModernVoyage() {
+    const w = this.world, p = w.player, back = !!w.modernVoyageReturning;
+    w.modernVoyageAge = null; w.modernVoyageReturning = false;
+    w.scene = back ? 'bali' : 'jakarta'; w.aboardBoat = false;
+    p.x = back ? 1100 : 270; p.y = 220; p.dir = 'down'; p.isMoving = false;
+    w.transition = w.reducedMotion ? 0 : .36;
+    this.clearKeys(); this.updateCamera(1, true); this.refreshPrompt();
+    this.notify(back ? 'Tiba kembali di Bali.' : 'Selamat datang di Jakarta!', 'success'); this.publish(true);
+  }
   private finishVoyage() {
     const w = this.world, p = w.player;
     if (w.voyageReturning) {
@@ -588,7 +603,7 @@ export class GameEngine {
 
   interact = (id?: string) => {
     if (this.world.dialogue) { this.advanceDialogue(); return; }
-    if (this.world.panel || this.world.action || this.world.uwaisScene != null) return;
+    if (this.blocked) return;
     const target = id ? this.interactions().find(i => i.id === id) : this.world.prompt;
     const w = this.world, p = w.player;
     if (!target || Math.hypot(target.x-p.x,target.y-p.y)>target.radius+5) return;
@@ -620,6 +635,10 @@ export class GameEngine {
         portrait: 'wira',
         text: w.baliRoadRepaired ? 'Jalan sudah diperbaiki. Terima kasih kepada semua warga!' : w.baliCrewHired ? 'Tim perbaikan sedang menambal jalan. Terima kasih kepada semua warga!' : 'Jalan berlubang ini membutuhkan Rp 1.500.000,00. Kunjungi posko donasi dan kumpulkan bantuan warga untuk mempekerjakan tim.',
       };
+    } else if (target.kind === 'bali_ferry' || target.kind === 'jakarta_boat') {
+      w.modernVoyageReturning = target.kind === 'jakarta_boat'; w.modernVoyageAge = 0;
+      w.path = []; w.destination = null; w.prompt = null; p.isMoving = false;
+      soundEngine.playBoatVoyage();
     } else if (target.kind === 'bali_boat') {
       w.voyageReturning = true; w.voyageAge = 0; w.aboardBoat = false;
       w.path = []; w.destination = null; w.prompt = null; p.isMoving = false;
@@ -713,7 +732,7 @@ export class GameEngine {
     w.player.x = 880; w.player.y = 418; w.player.isMoving = false; w.player.dir = 'up';
     this.updateCamera(1, true); this.refreshPrompt(); this.publish(true);
   };
-  setPanel = (panel: Panel) => { if (panel && (this.world.baliRepairTransitionAge != null || this.world.uwaisScene != null)) return; this.clearKeys(); this.world.player.isMoving=false; this.world.panel=panel; this.publish(); };
+  setPanel = (panel: Panel) => { if (panel && (this.world.baliRepairTransitionAge != null || this.world.uwaisScene != null || this.world.modernVoyageAge != null)) return; this.clearKeys(); this.world.player.isMoving=false; this.world.panel=panel; this.publish(); };
   toggleMute = () => {this.world.muted=!this.world.muted;soundEngine.muted=this.world.muted;this.publish(true);};
   toggleMotion = () => {this.world.reducedMotion=!this.world.reducedMotion;this.publish(true);};
   reset = () => {

@@ -5,6 +5,7 @@ import type { Interaction, Point } from '../game/model';
 export const HOUSE_SIZE = { width: 880, height: 620 };
 /** Village + peat forest + the eastern Suaka Gambut sanctuary (widened 1960 -> 2680). */
 export const VILLAGE_SIZE = { width: 2680, height: 1360 };
+export const JAKARTA_SIZE = { width: 1440, height: 760 };
 export const BALI_SIZE = { width: 1440, height: 760 };
 
 export const INITIAL_COLLECTIBLES: CollectibleItem[] = [
@@ -42,6 +43,10 @@ export const BALI_INTERACTIONS: Interaction[] = [
   { id: 'bali_shop', kind: 'bali_shop', x: 880, y: 392, stand: { x: 880, y: 418 }, radius: 96, label: 'Posko Donasi Perbaikan Jalan' },
   { id: 'bali_road', kind: 'bali_road', x: 560, y: 478, stand: { x: 560, y: 462 }, radius: 94, label: 'Periksa jalan kota yang rusak' },
   { id: 'bali_boat', kind: 'bali_boat', x: 268, y: 176, stand: { x: 250, y: 196 }, radius: 98, label: 'Kembali berlayar ke Kalimantan' },
+];
+
+export const JAKARTA_INTERACTIONS: Interaction[] = [
+  { id: 'jakarta_boat', kind: 'jakarta_boat', x: 270, y: 195, stand: { x: 270, y: 202 }, radius: 75, label: 'Berlayar kembali ke Bali' },
 ];
 
 // Ground contact points shared by rendering and collision. Decorative canopies do not block walking.
@@ -266,10 +271,15 @@ export function isOnUnifiedPath(x: number, y: number, pad = 10): boolean {
 }
 
 export function canStand(scene: SceneType, x: number, y: number): boolean {
+  if (scene === 'jakarta') {
+    if (x < 56 || x > 1384 || y < 126 || y > 712 || (y < 228 && !(x >= 238 && x <= 302))) return false;
+    for (let bx = 70; bx < 1440; bx += 210) if (x > bx - 12 && x < bx + 152 && y > 344 && y < 377) return false;
+    return true;
+  }
   if (scene === 'bali') {
     if (x < 56 || x > BALI_SIZE.width - 56 || y < 126 || y > BALI_SIZE.height - 48) return false;
     // Bali Sea northern water (only wooden Pelabuhan Singaraja pier x=220..280 is walkable north of beach y=214!)
-    if (y < 214 && !(x >= 222 && x <= 278 && y >= 132)) return false;
+    if (y < 214 && !((x >= 222 && x <= 278 && y >= 132) || (x >= 1070 && x <= 1132 && y >= 132))) return false;
     for (let i = 0; i < BALI_OBSTACLES.length; i++) {
       const r = BALI_OBSTACLES[i];
       if (x > r.x - 8 && x < r.x + r.w + 8 && y > r.y && y < r.y + r.h + 8) return false;
