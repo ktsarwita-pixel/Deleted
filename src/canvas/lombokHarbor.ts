@@ -207,7 +207,7 @@ export function renderLombok(c:CanvasRenderingContext2D,w:GameWorld,v:Viewport) 
   });
   // Raised beds are split by row so the character can walk behind and in front.
   for(let plot=0;plot<5;plot++){
-    const cx=[180,450,750,1050,1270][plot],left=cx-118,picked=(w.strawberryPicked??[]).includes(`strawberry_${plot}`);
+    const cx=[180,450,750,1050,1270][plot],left=cx-118,picked=(w.strawberryPicked??[]).includes(`strawberry_${plot}`) && !(w.action?.type==='pick_strawberry' && w.action.target.x===cx && w.action.age<.8);
     // Layered, hand-tended beds with crumbly soil, mulch and irrigation channels.
     R(c,left,568,236,136,'#5f7a4d');R(c,left+3,571,230,130,'#73543b');
     R(c,left+6,573,224,124,'#986e49');
@@ -294,15 +294,9 @@ export function renderLombok(c:CanvasRenderingContext2D,w:GameWorld,v:Viewport) 
     });
   });
   const p=w.player;add(p.y,()=>{
-    const pick=w.action?.type==='pick_strawberry' ? w.action : null, age=pick?.age ?? 0;
-    // Kneel, reach, pluck and lift the berry; the familiar Wira sprite stays intact.
-    const pose=pick?(age<.17?'stand':age<.78?'fill':'point'):(p.isMoving?'walk':'stand');
-    const frame=getFrame({who:'wira',dir:p.dir,pose,frame:Math.floor(p.animFrame/10.5)%8,blink:false,holding:false,newShoes:p.hasNewShoes,flutter:0,breath:0,mouth:false,glance:0,sway:0});
+    const pick=w.action?.type==='pick_strawberry' ? w.action : null;
+    const frame=getFrame({who:'wira',dir:p.dir,pose:pick?'pick_strawberry':p.isMoving?'walk':'stand',frame:pick?Math.min(7,Math.floor(pick.age/0.2)):Math.floor(p.animFrame/10.5)%8,blink:false,holding:false,newShoes:p.hasNewShoes,flutter:0,breath:0,mouth:false,glance:0,sway:0});
     lombokShadow(c,p.x,p.y,30,20);c.drawImage(frame,p.x-36,p.y-90,72,96);
-    if(pick && age>=.48){
-      const lift=Math.max(0,Math.min(1,(age-.48)/.38)), bx=p.x+14,by=p.y-22-Math.round(lift*15);
-      R(c,bx-1,by,7,7,'#9c2d31');R(c,bx,by+1,5,5,'#ed5148');R(c,bx+1,by+2,1,1,'#ffe19a');R(c,bx+4,by+3,1,1,'#ffe19a');R(c,bx,by-1,5,2,'#548a46');
-    }
   });
   layers.sort((a,b)=>a.y-b.y);for(const layer of layers)layer.draw();
   c.setTransform(1,0,0,1,0,0);

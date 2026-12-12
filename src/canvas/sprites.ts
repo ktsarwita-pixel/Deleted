@@ -13,6 +13,7 @@ export type Pose =
   | 'walk'
   | 'pour'
   | 'fill'
+  | 'pick_strawberry'
   | 'wave'
   | 'point'
   | 'cough'
@@ -199,6 +200,7 @@ export function upperOffset(s: Pick<FrameSpec, 'pose' | 'frame' | 'breath'>) {
   if (s.pose === 'celebrate') return [1, -1, -1, 0][f4];
   if (s.pose === 'walk') return WALK_BOB_8[f8];
   if (s.pose === 'roadwork') return [0, 1, 2, 1][f4];
+  if (s.pose === 'pick_strawberry') return [0, 2, 4, 5, 5, 4, 2, 0][f8];
   const crouch = s.pose === 'fill' ? 3 : s.pose === 'pour' ? 1 : s.pose === 'cough' ? 1 : 0;
   return crouch - (s.pose === 'stand' || s.pose === 'wipe' || s.pose === 'radio_check' ? s.breath : 0);
 }
@@ -214,7 +216,7 @@ function paint(ctx: CanvasRenderingContext2D, s: FrameSpec) {
   const f8 = s.frame & 7;
   const walking = s.pose === 'walk';
   const Ub = upperOffset(s);
-  const crouch = s.pose === 'fill' ? 3 : s.pose === 'cough' ? 1 : s.pose === 'pour' ? 1 : 0;
+  const crouch = s.pose === 'pick_strawberry' ? [0, 2, 4, 5, 5, 4, 2, 0][f8] : s.pose === 'fill' ? 3 : s.pose === 'cough' ? 1 : s.pose === 'pour' ? 1 : 0;
   const legTop = 33 + (walking ? WALK_BOB_8[f8] : crouch);
 
   const shoe = s.newShoes
@@ -590,6 +592,20 @@ function paint(ctx: CanvasRenderingContext2D, s: FrameSpec) {
         P(ax, ty - 5, 3, 5, L.skin);
         P(ax + 1, ty - 6, 2, 1, L.skinLight);
       }
+    } else if (s.pose === 'pick_strawberry') {
+      // Eight hand-drawn phases: bend, reach, pinch, detach, lift, inspect, rise.
+      const hx = [24, 24, 25, 26, 26, 25, 23, 22][f8];
+      const handY = ty + [7, 9, 11, 12, 11, 8, 5, 4][f8];
+      P(9,ty+1,3,3,sleeve); P(9,ty+4,3,5,L.skinShade); P(10,ty+6,3,3,L.skin);
+      P(24,ty+1,3,3,sleeve); P(24,ty+3,3,Math.max(2,handY-ty-2),L.skinShade);
+      P(25,ty+3,2,Math.max(2,handY-ty-2),L.skin);
+      P(hx,handY,4,3,L.skin); P(hx,handY,3,1,L.skinLight);
+      if(f8>=4){
+        // Fruit travels with the actual hand, with fingers pinching the green cap.
+        P(hx+1,handY+2,4,4,'#9c2d31'); P(hx+1,handY+2,3,3,'#ed5148');
+        P(hx+2,handY+3,1,1,'#ffe19a'); P(hx+3,handY+4,1,1,'#ffe19a');
+        P(hx+1,handY+1,4,1,'#548a46'); P(hx,handY+1,1,2,L.skinLight);
+      } else if(f8===3) { P(hx+3,handY+2,2,1,L.skinLight); }
     } else if (s.pose === 'fill') {
       P(10, ty + 1, 3, 3, sleeve); P(23, ty + 1, 3, 3, sleeve);
       P(12, ty + 4, 3, 4, L.skin); P(21, ty + 4, 3, 4, L.skin);
@@ -885,7 +901,7 @@ function paint(ctx: CanvasRenderingContext2D, s: FrameSpec) {
 
 const frameCache = new Map<string, HTMLCanvasElement>();
 export function getFrame(s: FrameSpec): HTMLCanvasElement {
-  const frameMod = s.pose === 'walk' ? (s.frame & 7) : (s.frame & 3);
+  const frameMod = s.pose === 'walk' || s.pose === 'pick_strawberry' ? (s.frame & 7) : (s.frame & 3);
   const walking = s.pose === 'walk';
   const key = `${s.who}|${s.dir}|${s.pose}|${frameMod}|${walking ? 0 : +s.blink}|${+s.holding}|${+s.newShoes}|${walking ? 0 : s.flutter % 2}|${walking ? 0 : s.breath}|${+s.mouth}|${walking ? 0 : s.glance}`;
   const hit = frameCache.get(key);
