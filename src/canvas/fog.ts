@@ -179,6 +179,10 @@ function getSmokeBank(variant: number, tone: 'peat' | 'ash' | 'warm' | 'mist'): 
   return built;
 }
 
+const MIST_SPOTS: readonly [number, number][] = [
+  [1382, 434], [1384, 586], [2298, 224], [2296, 488], [2302, 664], [2298, 868],
+];
+
 /** Low-lying mist over Lake Rantau & peat smoke creeping out of the eastern forest. */
 export function drawWorldGroundFog(
   c: CanvasRenderingContext2D,
@@ -225,9 +229,7 @@ export function drawWorldGroundFog(
       }
     }
     // 3. Cool jade-cyan peat-hollow river mist hugging Sekat Bakar & Suaka Gambut stream banks (ARI #12)
-    const mistSpots: [number, number][] = [
-      [1382, 434], [1384, 586], [2298, 224], [2296, 488], [2302, 664], [2298, 868],
-    ];
+    const mistSpots = MIST_SPOTS;
     const vL = view.x - view.width / view.scale / 2 - 220;
     const vR = view.x + view.width / view.scale / 2 + 220;
     const vT = view.y - view.height / view.scale / 2 - 140;

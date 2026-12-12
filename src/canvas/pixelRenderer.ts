@@ -10,7 +10,7 @@ import {
 import { canopyCenter, drawProp, drawTree } from './trees';
 import { FxSystem } from './fx';
 import { canStand, CUTSCENE, INITIAL_FIRE_HOTSPOTS, isOnUnifiedPath } from './worldData';
-import { DropletField, Pendulum, RippleField, Spring, windAt, type Wind } from './physics';
+import { DropletField, Pendulum, RippleField, Spring, windAt, windAtFast, type Wind } from './physics';
 import { drawPierFoam, drawPierReflections, fishJumpStaysInWater, isOceanWater, isStreamWater, isWater, OCEAN, OCEAN_DOCK, onPier, pierRippleSpots, PIER, STREAM, STREAM_BRIDGE, suakaStreamSpan } from './water';
 import { drawFireGround, drawFirePit, fireLightRadius } from './fire';
 import { drawScreenAtmosphere, drawWorldCanopySmoke, drawWorldGroundFog } from './fog';
@@ -2091,7 +2091,7 @@ export function renderGameWorld(c: CanvasRenderingContext2D, world: GameWorld, v
       const since = st ? world.time - st.since : 99;
       let sway = 0;
       if (motion) {
-        const w2 = windAt(tx, ty, t);
+        const w2 = windAtFast(tx, ty, t);
         sway = (w2.dir * (1.2 + w2.gust * 2.1) + Math.sin(t * 1.15 + tx * 0.07 + ty * 0.03) * 0.85) * (0.65 + s * 0.3);
       }
       pushSort(ty, 6, i, sway, since, burnt);
@@ -2116,7 +2116,7 @@ export function renderGameWorld(c: CanvasRenderingContext2D, world: GameWorld, v
       const parted = d2 < 900 ? (dxP / 30) * 5 : 0;
       let sway = parted;
       if (motion) {
-        const pw = windAt(pr.x, pr.y, t);
+        const pw = windAtFast(pr.x, pr.y, t);
         sway += pw.dir * (1.3 + pw.gust * 2.4) + Math.sin(t * 1.6 + pr.x * 0.05) * 0.75;
       }
       pushSort(pr.y, 7, i, sway, eased);
@@ -2156,8 +2156,16 @@ export function renderGameWorld(c: CanvasRenderingContext2D, world: GameWorld, v
   }
 
   // Sort active command indices in-place and execute without a single closure allocation
-  sortOrder.length = sortCount;
-  sortOrder.sort((ia, ib) => sortPool[ia].y - sortPool[ib].y);
+  for (let i = 1; i < sortCount; i++) {
+    const keyIdx = sortOrder[i];
+    const keyY = sortPool[keyIdx].y;
+    let j = i - 1;
+    while (j >= 0 && sortPool[sortOrder[j]].y > keyY) {
+      sortOrder[j + 1] = sortOrder[j];
+      j--;
+    }
+    sortOrder[j + 1] = keyIdx;
+  }
 
   for (let n = 0; n < sortCount; n++) {
     const slot = sortPool[sortOrder[n]];
