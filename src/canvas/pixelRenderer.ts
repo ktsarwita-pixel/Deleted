@@ -2296,16 +2296,17 @@ export function renderGameWorld(c: CanvasRenderingContext2D, world: GameWorld, v
         const who = (['road_worker_a','road_worker_b','road_worker_c','road_worker_d'] as Who[])[slot.idx];
         const spec = npcSpec(who, wx, wy, world, motion ? t + slot.idx : 0);
         spec.dir = 'down'; spec.mouth = false; spec.glance = 0;
-        spec.pose = motion && Math.sin(t * 3 + slot.idx * 2) > 0 ? 'point' : 'stand';
-        drawShadow(c, wx, wy); drawCharacter(c, wx, wy, spec, npcMotion);
-        drawRoadTools(c, wx, wy, slot.idx, t, motion); break;
+        spec.pose = 'roadwork'; spec.breath = 0;
+        spec.frame = motion ? Math.floor((t * 3 + slot.idx * 1.7) % 4) : 0;
+        drawShadow(c, wx, wy); drawRoadTools(c, wx, wy, slot.idx, spec.frame);
+        drawCharacter(c, wx, wy, spec, npcMotion); break;
       }
       case 21: drawRoadRoller(c, 590 + (motion ? Math.sin(t*.65)*15 : 0), slot.y, t, motion); break;
       case 22: {
         const reverse = slot.idx % 2 === 1;
         const distance = motion ? t * (reverse ? 43 : 51) : 0;
         const pos = ((distance + slot.idx * 410) % 1640 + 1640) % 1640 - 90;
-        drawRoadCar(c, reverse ? 1440-pos : pos, slot.y, slot.idx, reverse); break;
+        drawRoadCar(c, reverse ? 1440-pos : pos, slot.y, slot.idx, reverse, motion ? distance : 0); break;
       }
       case 15: drawBaliDecor(c, slot.idx, t, motion); break;
       case 17: {

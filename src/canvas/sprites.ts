@@ -19,7 +19,8 @@ export type Pose =
   | 'juggle67'
   | 'celebrate'
   | 'wipe'
-  | 'radio_check';
+  | 'radio_check'
+  | 'roadwork';
 
 export const SCALE = 2;
 const W = 36, H = 48;
@@ -539,7 +540,14 @@ function paint(ctx: CanvasRenderingContext2D, s: FrameSpec) {
 
   if (!side) {
     const holdLeft = s.holding && back, holdRight = s.holding && !back;
-    if (s.pose === 'pour') {
+    if (s.pose === 'roadwork') {
+      // Two bent arms reach the tool, shifting together on each work stroke.
+      const lift = [0, -1, -2, -1][f4];
+      P(9, ty+1, 3, 3, sleeve); P(11, ty+3, 4, 3, sleeve);
+      P(14, ty+4+lift, 6, 3, L.skinShade); P(17, ty+3+lift, 4, 3, L.skin);
+      P(24, ty+1, 3, 3, sleeve); P(24, ty+3, 3, 3, L.skinShade);
+      P(23, ty+5+lift, 4, 3, L.skin); P(24, ty+5+lift, 2, 1, L.skinLight);
+    } else if (s.pose === 'pour') {
       for (const ax of [10, 23]) {
         P(ax, ty, 3, 3, sleeve);
         P(ax, ty - 5, 3, 5, L.skin);
