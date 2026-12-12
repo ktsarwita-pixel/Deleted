@@ -122,7 +122,8 @@ test('Lombok ferry unlocks after Uwais and travels both ways with saved destinat
   game.update(.1); assert.equal(game.world.scene,'lombok');
   assert.equal(new GameEngine().world.scene,'lombok');
   game.interact('lombok_boat'); assert.equal(game.world.modernVoyageReturning,true);
-  game.skipCutscene(); assert.equal(game.world.scene,'bali');
+  game.update(19.9); assert.equal(game.world.scene,'lombok'); assert.equal(game.blocked,true);
+  game.update(.1); assert.equal(game.world.scene,'bali'); assert.equal(game.blocked,false);
   assert.equal(game.world.uwaisMet,true); assert.equal(new GameEngine().world.scene,'bali');
 });
 

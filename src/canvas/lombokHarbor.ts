@@ -95,37 +95,50 @@ function voyagePlayer(c:CanvasRenderingContext2D,x:number,y:number,frame:number,
   c.drawImage(sprite,Math.round(x)-18,Math.round(y)-48,36,48);
 }
 function harborBackdrop(c:CanvasRenderingContext2D, t:number, departing:boolean, reduced:boolean, island:string) {
-  // Layers are deliberately pixel-aligned and move at different speeds.
-  R(c,0,0,700,390,'#aed8d0');R(c,0,100,700,50,'#d2e5d0');
-  R(c,568,29,27,27,'#f8e4ad');R(c,573,25,17,35,'#f8e4ad');
-  for(let i=0;i<5;i++){const x=((i*181+(reduced?0:t*2))%820)-80,y=35+(i%3)*21;R(c,x,y,68,5,'#e3eee0');R(c,x+12,y-4,42,4,'#e3eee0');}
-  poly(c,[[0,151],[0,132],[40,125],[100,91],[142,119],[199,139],[250,151]],'#92b5a2');
-  poly(c,[[321,151],[380,127],[414,133],[483,91],[520,119],[566,125],[630,151]],'#789f8c');
-  poly(c,[[0,151],[0,143],[80,136],[145,144],[220,138],[300,150],[390,140],[465,145],[555,135],[700,145],[700,157]],'#597e70');
-  R(c,0,151,700,239,'#408b99');R(c,0,152,700,12,'#72b4b5');
-  for(let i=0;i<75;i++){
-    const y=162+(i*43)%220, speed=3+(y-150)*.08;
+  // Shore, water, causeway and quay are separate depth layers. The buildings
+  // sit on the far shore, never over open water.
+  R(c,0,0,700,390,'#afd3cc');R(c,0,100,700,54,'#d5e4d2');
+  R(c,568,31,25,25,'#f6e2ae');R(c,573,27,15,33,'#f6e2ae');
+  for(let i=0;i<5;i++){const x=((i*181+(reduced?0:t*1.5))%820)-80,y=34+(i%3)*22;R(c,x,y,64,4,'#e5eee1');R(c,x+10,y-4,39,4,'#e5eee1');}
+  poly(c,[[0,154],[0,136],[47,128],[97,94],[145,126],[216,145],[271,154]],'#95b5a3');
+  poly(c,[[297,154],[365,138],[405,140],[476,99],[523,128],[590,139],[700,147],[700,154]],'#7da493');
+  poly(c,[[0,154],[0,146],[82,140],[155,149],[225,143],[306,153],[394,144],[469,149],[568,139],[700,148],[700,158]],'#628879');
+  R(c,0,154,700,236,'#478e9a');R(c,0,154,700,10,'#77b3b1');
+  for(let i=0;i<85;i++){
+    const y=165+(i*43)%220, speed=3+(y-155)*.07;
     const x=((i*109+(reduced?0:t*speed*(i%3===0?-1:1)))%780+780)%780-40;
-    R(c,Math.round(x),y,8+(i*7)%32,1+(y>280?1:0),i%3?'#86c8c4':'#d3e9d4');
+    R(c,Math.round(x),y,7+(i*7)%29,1+(y>280?1:0),i%3?'#86c5bd':'#c3ded0');
   }
-  const dockX=departing?0:520;
-  R(c,dockX,221,180,105,'#485e5c');R(c,dockX,216,180,90,'#b3b29c');
-  R(c,dockX,216,180,5,'#e3d5b4');R(c,dockX,305,180,6,'#747f71');
-  for(let yy=230;yy<305;yy+=14){R(c,dockX,yy,180,1,'#8e9a89');for(let j=0;j<4;j++)R(c,dockX+((j*51+(yy%28)*2)%180),yy-13,1,13,'#a5aa96');}
-  for(let j=0;j<4;j++){const x=dockX+12+j*48;R(c,x,311,8,38,'#475f5d');R(c,x+2,315,2,31,'#8b9b84');}
-  // Harbor bollards, rope rail and place-name make each end recognizable.
-  for(let j=0;j<3;j++){let x=dockX+20+j*58;R(c,x,205,4,13,'#58665f');R(c,x-3,203,10,3,'#e0c490');}
-  R(c,dockX+20,207,120,2,'#e2d1a3');R(c,dockX+34,250,110,24,'#294e4e');R(c,dockX+37,253,104,18,'#37665e');
-  text(c,island,dockX+89,262,'#f9e5ae',10);
-  // Rubber quay fenders and bollards make the berth readable from the water.
+  // Solid shoreline continues behind the building and widens into the pier.
+  const shore=departing?[[0,148],[55,148],[85,155],[122,182],[153,199],[0,199]]:[[645,148],[700,148],[700,199],[547,199],[578,182],[615,155]];
+  poly(c,shore as [number,number][],'#678a76');
+  const beach=departing?[[0,169],[82,168],[126,190],[153,199],[0,199]]:[[618,168],[700,169],[700,199],[547,199],[574,190]];
+  poly(c,beach as [number,number][],'#c7bd98');
+  for(let i=0;i<11;i++) {const x=departing?i*12:700-i*12,y=177+(i%3)*5;R(c,x,y,8,1,'#a9a988');}
+  const hx=departing?12:625;
+  // A small waterfront building rooted on the visible shore.
+  R(c,hx,136,48,14,'#9c8e70');R(c,hx+3,138,42,12,'#cfbf9c');
+  if(island==='BALI') {poly(c,[[hx-4,137],[hx+24,120],[hx+52,137]],'#76564a');R(c,hx+23,115,3,8,'#635447');R(c,hx+18,121,13,2,'#635447');}
+  else {poly(c,[[hx-4,137],[hx+7,132],[hx+24,119],[hx+40,132],[hx+53,137]],'#806447');R(c,hx+2,136,44,2,'#b69b70');}
+  R(c,hx+20,140,8,10,'#635c4b');R(c,hx+7,140,7,5,'#71918a');R(c,hx+34,140,7,5,'#71918a');
+  R(c,hx-3,150,54,3,'#8c9879');
+  // The quay has a visible top, front thickness, end face and support piles.
+  const x=departing?0:520;
+  const top=departing?[[0,194],[155,194],[180,205],[180,224],[0,224]]:[[545,194],[700,194],[700,224],[520,224],[520,205]];
+  for(let i=0;i<4;i++){const px=x+18+i*46;R(c,px,250,9,61,'#3c605d');R(c,px+2,253,3,53,'#769083');R(c,px-4,307,17,3,'#85b9ad');}
+  R(c,x,223,180,30,'#78877b');R(c,x,225,180,20,'#a5a993');R(c,x,245,180,5,'#63796e');
+  for(let xx=x;xx<x+180;xx+=28){R(c,xx,226,1,18,'#8a9a87');R(c,xx+3,237,20,1,'#bdc0a6');}
+  poly(c,top as [number,number][],'#c9c3a8');
+  c.save();c.beginPath();c.moveTo(top[0][0],top[0][1]);for(let i=1;i<top.length;i++)c.lineTo(top[i][0],top[i][1]);c.closePath();c.clip();
+  for(let yy=197;yy<224;yy+=7){R(c,x,yy,180,1,'#9fa898');for(let xx=x+(yy%14?14:0);xx<x+180;xx+=28)R(c,xx,yy,1,7,'#aab1a0');}
+  R(c,x,220,180,3,'#e4d8b8');c.restore();
+  // Rails stay at the back of the deck; the front is open to the ferry.
+  for(let i=0;i<4;i++){const px=x+20+i*43;R(c,px,184,3,12,'#637771');R(c,px-2,182,7,3,'#ddd4b5');}
+  R(c,x+20,187,130,2,'#ded1ae');
   const edge=departing?174:520;
-  for(const yy of [227,250,273]) { R(c,edge,yy,6,14,'#344d4a');R(c,edge+1,yy+2,3,9,'#6e8176'); }
-  R(c,dockX+148,213,14,4,'#54635b');R(c,dockX+151,208,8,6,'#394f4b');R(c,dockX+149,207,12,2,'#889788');
-  // Buildings on the far bank distinguish Bali and Lombok without changing the map.
-  const hx=departing?12:618;
-  R(c,hx,151,60,16,'#ad9370');
-  if(island==='BALI') {poly(c,[[hx-7,151],[hx+30,126],[hx+68,151]],'#715149');R(c,hx+27,116,5,17,'#685347');R(c,hx+21,123,17,3,'#685347');}
-  else {poly(c,[[hx-8,151],[hx+8,141],[hx+28,123],[hx+49,141],[hx+68,151]],'#785d40');R(c,hx+4,149,50,2,'#d4b283');}
+  for(const yy of [226,237,246]){R(c,edge,yy,6,8,'#344d4a');R(c,edge+1,yy+1,3,6,'#6d8075');}
+  R(c,x+148,212,14,4,'#566b61');R(c,x+151,207,8,6,'#394f4b');R(c,x+149,206,12,2,'#9dab97');
+  R(c,x+36,228,108,17,'#315752');R(c,x+39,230,102,13,'#476e61');text(c,island,x+90,237,'#f9e5ae',8);
 }
 function gangway(c:CanvasRenderingContext2D,x1:number,y1:number,x2:number,y2:number) {
   c.strokeStyle='#535f58';c.lineWidth=5;c.beginPath();c.moveTo(x1,y1+3);c.lineTo(x2,y2+3);c.stroke();
@@ -211,10 +224,10 @@ export function renderModernVoyage(c:CanvasRenderingContext2D,w:number,h:number,
       if(local<3.4) {
         const retract=smooth((local-2.65)/.65);
         gangway(c,150+54*retract,216+retract,204,217);
-        if(local<2.65) mooring(c,182,221,158,211);
+        if(local<3.25) mooring(c,182,221,158,211);
       }
       const u=smooth((local-.15)/2.05);
-      if(local<2.3) voyagePlayer(c,92+u*122,216+u,Math.floor(local*8),!reduced && local>.15);
+      if(local<2.3) voyagePlayer(c,92+u*122,216+u,Math.floor(local*8),!reduced && local>.15 && local<2.2);
       else voyagePlayer(c,bx+40,217+bob,0,false);
     } else {
       if(local>=2.65) {
