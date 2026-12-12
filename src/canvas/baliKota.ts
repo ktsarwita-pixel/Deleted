@@ -1,6 +1,7 @@
 import { R, poly, hash } from './backgrounds';
 import type { Wind } from './physics';
 import { drawTree } from './trees';
+import { drawHouseSprite, drawShopSprite, drawShrineSprite } from './baliSprites';
 
 export const BALI_CUTSCENE_DURATION = 9.2;
 
@@ -37,83 +38,6 @@ function drawFrangipaniTree(c: CanvasRenderingContext2D, x: number, y: number, s
     R(c, x + dx, y + dy, 3, 3, '#fff4d6');
     R(c, x + dx + 1, y + dy + 1, 1, 1, '#eac45d');
   }
-}
-
-// Balinese tiled house, drawn from deliberately stepped, outlined pixels.
-function drawBaliHouse(c: CanvasRenderingContext2D, x: number, y: number, variant: number) {
-  R(c, x - 8, y + 3, 188, 12, '#30452e');
-  R(c, x, y - 86, 172, 92, '#453329');
-  R(c, x + 5, y - 80, 162, 80, variant ? '#d6ba98' : '#ddd0ab');
-  R(c, x + 5, y - 80, 162, 5, '#a99172');
-  R(c, x + 6, y - 75, 6, 62, '#e8d8b7');
-  R(c, x + 153, y - 75, 10, 62, '#ba9f7b');
-  for (let i = 0; i < 42; i++) {
-    const dx = 11 + Math.floor(hash(i, x) * 150), dy = 14 + Math.floor(hash(i, y) * 56);
-    R(c, x + dx, y - dy, 2 + i % 3, 1, i % 2 ? '#d2bc9a' : '#e8d8b8');
-  }
-  R(c, x + 5, y - 12, 162, 12, '#8b7861');
-  for (let row = 0; row < 9; row++) {
-    const inset = (8 - row) * 5;
-    R(c, x - 12 + inset, y - 126 + row * 6, 196 - inset * 2, 7, row % 2 ? '#9d442d' : '#b65537');
-    for (let tile = x - 8 + inset + (row % 2) * 6; tile < x + 178 - inset; tile += 12) {
-      R(c, tile, y - 124 + row * 6, 8, 1, '#dc8052');
-      R(c, tile + 8, y - 123 + row * 6, 1, 3, '#783528');
-    }
-  }
-  // Individually lit clay tiles, ridge caps and carved roof finials.
-  for (let row = 0; row < 8; row++) {
-    const inset = (8 - row) * 5;
-    for (let tx = x - 9 + inset + (row % 2) * 6; tx < x + 174 - inset; tx += 12) {
-      R(c, tx, y - 126 + row * 6, 9, 1, row % 2 ? '#e08457' : '#cc6b46');
-      R(c, tx + 1, y - 125 + row * 6, 7, 1, '#bf6040');
-      R(c, tx + 9, y - 124 + row * 6, 1, 3, '#743927');
-    }
-  }
-  for (const fx of [x + 28, x + 141]) {
-    R(c, fx - 2, y - 130, 6, 5, '#6e3d29'); R(c, fx - 1, y - 133, 4, 4, '#cb9357');
-    R(c, fx, y - 135, 2, 3, '#ecd091');
-  }
-  R(c, x + 27, y - 127, 118, 4, '#70402c');
-  R(c, x - 13, y - 74, 198, 5, '#5a3425');
-  R(c, x - 12, y - 77, 196, 3, '#e4b15d');
-  for (const wx of [x + 19, x + 119]) {
-    R(c, wx - 4, y - 60, 38, 43, '#61442f');
-    R(c, wx, y - 56, 30, 34, '#779693');
-    R(c, wx + 3, y - 53, 9, 9, '#b9d3c4');
-    R(c, wx + 14, y - 56, 3, 34, '#634933');
-    R(c, wx, y - 42, 30, 3, '#634933');
-    R(c, wx - 5, y - 17, 40, 4, '#b78c60');
-  }
-  R(c, x + 66, y - 62, 41, 62, '#4b3326');
-  R(c, x + 70, y - 58, 33, 58, '#82593a');
-  R(c, x + 73, y - 55, 12, 22, '#a6784c');
-  R(c, x + 89, y - 55, 11, 22, '#a6784c');
-  R(c, x + 97, y - 30, 2, 3, '#f5cb76');
-  R(c, x + 59, y, 55, 5, '#c0ab87');
-  for (let xx = x + 9; xx < x + 163; xx += 21) R(c, xx, y - 9, 18, 1, '#ab9880');
-  for (const px of [x - 3, x + 162]) {
-    R(c, px, y - 13, 12, 13, '#ac5639'); R(c, px - 2, y - 15, 16, 3, '#d88b59');
-    R(c, px + 2, y - 23, 8, 9, '#56804a'); R(c, px, y - 26, 12, 5, '#76a85a');
-    R(c, px + 5, y - 27, 3, 3, '#ffefc8');
-  }  // Carved timber pillars, masonry, wood panels and planted window boxes.
-  for (const px of [x + 7, x + 158]) {
-    R(c, px, y - 71, 7, 60, '#7b5238'); R(c, px + 1, y - 70, 2, 56, '#c59a67');
-    R(c, px - 2, y - 14, 11, 4, '#6b4a35'); R(c, px - 2, y - 72, 11, 3, '#e2bb7c');
-  }
-  for (let yy = y - 10; yy < y; yy += 4) for (let xx = x + 12 + (yy % 2) * 4; xx < x + 155; xx += 13)
-    R(c, xx, yy, 10, 1, '#c4ae8e');
-  for (const wx of [x + 19, x + 119]) {
-    R(c, wx - 4, y - 18, 38, 5, '#785039'); R(c, wx - 3, y - 19, 36, 2, '#d5a468');
-    for (let dx = 1; dx < 29; dx += 7) {
-      R(c, wx + dx, y - 23, 5, 4, '#568449'); R(c, wx + dx + 1, y - 24, 2, 2, dx % 2 ? '#f1d8a7' : '#d47b5f');
-    }
-    R(c, wx + 2, y - 54, 7, 1, '#f4e7c8');
-  }
-  R(c, x + 72, y - 27, 29, 1, '#c59257');
-  R(c, x + 72, y - 11, 29, 1, '#593e2e');
-  R(c, x + 57, y + 4, 59, 4, '#756553'); R(c, x + 53, y + 8, 67, 3, '#bdac8d');
-  drawOffering(c, x + 106, y - 6);
-
 }
 
 function drawCandiBentar(c: CanvasRenderingContext2D, cx: number, baseY: number) {
@@ -216,7 +140,7 @@ function drawOffering(c: CanvasRenderingContext2D, x: number, y: number) {
   R(c, x + 8, y, 2, 2, '#dd704d'); R(c, x + 5, y - 3, 1, 4, '#634e3b');
 }
 
-function drawPalm(c: CanvasRenderingContext2D, x: number, y: number) {
+function drawPalm(c: CanvasRenderingContext2D, x: number, y: number, t: number, motion: boolean) {
   R(c, x - 14, y, 30, 4, '#425f40');
   for (let row = 0; row < 11; row++) {
     const bend = Math.round(row * 0.5);
@@ -226,9 +150,10 @@ function drawPalm(c: CanvasRenderingContext2D, x: number, y: number) {
   const tx = x - 8, ty = y - 83;
   for (const dir of [-1, 1]) {
     for (let i = 0; i < 6; i++) {
-      R(c, tx + dir * i * 6 - (dir < 0 ? 6 : 0), ty + i * 3, 9, 4, i % 2 ? '#315f3d' : '#3e7445');
-      R(c, tx + dir * i * 6 - (dir < 0 ? 5 : 0), ty + i * 3 + 4, 4, 6, '#4d854e');
-      R(c, tx + dir * i * 6 - (dir < 0 ? 5 : 0), ty + i * 3, 6, 1, '#80a85e');
+      const sway = motion ? Math.round(Math.sin(t * 1.6 + x * .02) * i * .3) : 0;
+      R(c, tx + dir * i * 6 - (dir < 0 ? 6 : 0) + sway, ty + i * 3, 9, 4, i % 2 ? '#315f3d' : '#3e7445');
+      R(c, tx + dir * i * 6 - (dir < 0 ? 5 : 0) + sway, ty + i * 3 + 4, 4, 6, '#4d854e');
+      R(c, tx + dir * i * 6 - (dir < 0 ? 5 : 0) + sway, ty + i * 3, 6, 1, '#80a85e');
     }
   }
   R(c, tx - 8, ty - 5, 17, 5, '#50814a');
@@ -449,8 +374,7 @@ export function getBaliBackground(width: number, height: number): HTMLCanvasElem
       R(c, xx, 684, 10, 8, '#b7ad95'); R(c, xx + 5, 694, 10, 6, '#c5bba0');
     }
   }
-  drawBaliHouse(c, 390, 680, 0);
-  drawBaliHouse(c, 1140, 680, 1);
+
   // Layered garden hedges, fences, planters and small roadside stalls.
   for (const [x, y, len] of [[64, 584, 182], [752, 581, 168], [1250, 584, 130]] as [number, number, number][]) {
     R(c, x, y + 7, len, 7, '#45603a');
@@ -478,8 +402,6 @@ export function getBaliBackground(width: number, height: number): HTMLCanvasElem
   drawCourtyardWall(c, 1260, 326, 128);
   drawCourtyardWall(c, 600, 373, 52);
   drawStoneLantern(c, 1068, 387); drawStoneLantern(c, 1210, 387);
-  drawPalm(c, 60, 376); drawPalm(c, 1374, 374);
-  drawPalm(c, 742, 391); drawPalm(c, 1352, 703);
   drawOffering(c, 1069, 391); drawOffering(c, 1201, 391); drawOffering(c, 812, 398);
   // A small roadside produce cart with a striped awning and baskets.
   R(c, 1301, 366, 70, 5, '#40523a');
@@ -648,6 +570,13 @@ export function getBaliBackground(width: number, height: number): HTMLCanvasElem
     }
   }
 
+  // Rebuilt architectural sprites share one consistent pixel-art palette.
+  drawShopSprite(c, 432, 402, false);
+  drawShopSprite(c, 804, 402, true);
+  drawShrineSprite(c, 1140, 366);
+  drawHouseSprite(c, 390, 680, 0);
+  drawHouseSprite(c, 1140, 680, 1);
+
   cachedBaliBg = cv;
   return cv;
 }
@@ -677,12 +606,15 @@ export function drawBaliShopSignAndBooth(
   }
 
   // REPLACED STATE: Gleaming Emerald & Balinese Gold Carved Signboard + Festive Bunting + Donation Box!
-  const sway = motion ? Math.sin(t * 2.6) * 0.6 : 0;
-  // Festive Merah-Putih & Gold triangular bunting strung across the shop eaves!
+  // Fixed attachment points: only the lower cloth edge moves, without detached flags.
+  R(c, 802, 313, 156, 1, '#ead4a6');
   for (let i = 0; i < 9; i++) {
-    const bx = 802 + i * 18;
-    const sag = Math.round(Math.sin((i / 8) * Math.PI) * 5 + sway);
-    poly(c, [[bx, 313 + sag], [bx + 12, 313 + sag], [bx + 6, 322 + sag]], i % 2 === 0 ? '#e03c28' : '#ffd859');
+    const bx = 805 + i * 17;
+    const flutter = motion ? Math.round(Math.sin(t * 3 + i * .7)) : 0;
+    R(c, bx, 314, 11, 2, i % 2 ? '#f5e3bd' : '#c74e36');
+    R(c, bx + 1, 316, 9, 2, i % 2 ? '#f5e3bd' : '#c74e36');
+    R(c, bx + 2 + flutter, 318, 6, 2, i % 2 ? '#dfc69b' : '#ae432f');
+    R(c, bx + 4 + flutter, 320, 2, 2, i % 2 ? '#dfc69b' : '#ae432f');
   }
 
   // Grand carved signboard: "DONASI PERBAIKAN JALAN"
@@ -718,17 +650,20 @@ export function drawBaliShopSignAndBooth(
 
 /** Ambient city sprites stay on the pixel grid and respect reduced motion. */
 export function drawBaliAmbient(c: CanvasRenderingContext2D, t: number, motion: boolean, donated: boolean) {
+  for (const [x, y] of [[60, 376], [1374, 374], [742, 391], [1352, 703]] as [number,number][]) drawPalm(c, x, y, t, motion);
   // Two penjor-inspired decorative banners placed beside, never over, the shop sign.
   for (const [x, y, phase] of [[751, 390, 0], [1240, 390, 2]] as [number,number,number][]) {
     R(c, x, y - 61, 2, 61, '#765638'); R(c, x - 2, y - 3, 6, 3, '#5a4933');
-    for (let i = 0; i < 6; i++) {
-      const drift = motion ? Math.round(Math.sin(t * 2 + phase + i * .6) * (i / 3)) : 0;
-      R(c, x + i * 3, y - 62 - i + drift, 4, 2, '#b9985e');
-      if (i > 2) R(c, x + i * 3, y - 60 - i + drift, 2, 6, '#eed59b');
+    for (let i = 0; i < 18; i++) {
+      const bend = Math.floor(i * i / 42);
+      R(c, x + i, y - 62 - bend, 2, 2, '#b9985e');
     }
-    const flap = motion ? Math.round(Math.sin(t * 3 + phase) * 2) : 0;
-    R(c, x + 16 + flap, y - 60, 6, 6, '#f2e3b9'); R(c, x + 17 + flap, y - 54, 4, 6, '#d4ad67');
-    R(c, x + 18 + flap, y - 48, 2, 3, '#e5d5aa');
+    const tipX = x + 17, tipY = y - 68;
+    const flap = motion ? Math.round(Math.sin(t * 2.4 + phase)) : 0;
+    R(c, tipX, tipY, 2, 10, '#ddc28d');
+    R(c, tipX + 1, tipY + 5, 6, 4, '#f2e3b9');
+    R(c, tipX + 1 + flap, tipY + 9, 5, 5, '#d4ad67');
+    R(c, tipX + 2 + flap, tipY + 14, 3, 2, '#e5d5aa');
   }
   // Short shoreline highlights, not a distracting row across the screen.
   if (motion) {
