@@ -553,6 +553,25 @@ export function getBaliBackground(width: number, height: number): HTMLCanvasElem
     }
   }
 
+  // Garden details are clustered away from house entrances and walkways.
+  for (const [gx, gy, count] of [[80,690,8],[150,707,6],[725,700,7],[930,704,7],[1018,586,6],[1285,714,7]] as [number,number,number][]) {
+    for(let i=0;i<count;i++) {
+      const xx=gx+i*9, yy=gy+(i%3)*3;
+      R(c,xx,yy,7,3,'#406d40'); R(c,xx+2,yy-3,3,4,'#6c9b57');
+      R(c,xx+1,yy-4,2,2,i%3===0?'#f1d89f':i%3===1?'#eeb8a5':'#f8e8d2');
+    }
+  }
+  // Pebbles, shells, driftwood and woven fishing baskets give the shore a lived-in edge.
+  for (const [sx,sy] of [[390,229],[530,225],[700,236],[900,222],[1050,237],[1330,227]] as [number,number][]) {
+    R(c,sx,sy,10,3,'#b79a6b'); R(c,sx+2,sy-1,5,1,'#f5e5bd');
+    R(c,sx+15,sy+3,3,2,'#f8efd2'); R(c,sx+20,sy+5,2,1,'#a38a69');
+  }
+  for (const [bx,by] of [[350,234],[1180,238]] as [number,number][]) {
+    R(c,bx,by,15,6,'#a3784b'); R(c,bx+1,by+1,13,1,'#dec08a');
+    for(let dx=2;dx<14;dx+=4) R(c,bx+dx,by+2,1,3,'#e0ba80');
+    R(c,bx+4,by-3,7,3,'#7d9d91'); R(c,bx+5,by-2,2,1,'#d2e1cb');
+  }
+
   // Rebuilt architectural sprites share one consistent pixel-art palette.
   drawShopSprite(c, 432, 402, false);
   drawShopSprite(c, 804, 402, true);
@@ -638,6 +657,25 @@ export function drawBaliDecor(c: CanvasRenderingContext2D, index: number, t: num
   if (d.kind === 'tree') { drawFrangipaniTree(c, x, y, d.size); return; }
   if (d.kind === 'palm') { drawPalm(c, x, y, t, motion); return; }
   if (d.kind === 'wall') { drawCourtyardWall(c, x, y - 24, d.size); return; }
+  if (d.kind === 'planter') {
+    R(c,x-2,y-3,27,5,'#3b5537'); R(c,x,y-12,22,10,'#984f38');
+    R(c,x-2,y-14,26,4,'#d48b5d'); R(c,x+2,y-9,3,6,'#d08055');
+    for(let i=0;i<5;i++) { const xx=x+2+i*4, h=8+(i%3)*3;
+      R(c,xx,y-14-h,2,h,'#537d46'); R(c,xx-2,y-14-h,5,4,i%2?'#f6e4bc':'#e99982');
+      R(c,xx,y-13-h,2,2,'#edc75e'); }
+    return;
+  }
+  if (d.kind === 'stall') {
+    R(c,x-3,y-2,56,5,'#395039');
+    for(const dx of [3,44]) { R(c,x+dx,y-27,4,27,'#61462f'); R(c,x+dx+1,y-26,1,23,'#c39b68'); }
+    R(c,x,y-33,50,9,'#efe1ba');
+    for(let dx=0;dx<50;dx+=12) R(c,x+dx,y-33,6,9,'#be5840');
+    R(c,x-2,y-35,54,3,'#6e4732'); R(c,x+1,y-16,48,5,'#c09563');
+    R(c,x+3,y-11,44,8,'#855637');
+    for(let i=0;i<5;i++) { const xx=x+4+i*8; R(c,xx,y-23,7,7,'#ab7850');
+      R(c,xx+1,y-25,3,3,i%2?'#eabf53':'#82a35b'); R(c,xx+4,y-23,3,3,i%2?'#dc7750':'#e9d47b'); }
+    R(c,x+6,y-7,38,1,'#d2a36a'); return;
+  }
   if (d.kind === 'bench') {
     R(c,x,y-22,3,22,'#4a392c'); R(c,x+25,y-22,3,22,'#4a392c');
     R(c,x-2,y-26,32,5,'#ad754a'); R(c,x-2,y-18,32,4,'#8a5d3c');

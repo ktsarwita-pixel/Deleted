@@ -13,6 +13,7 @@ function clayRoof(c: CanvasRenderingContext2D, x: number, y: number, width: numb
       R(c, x + dx + 1, y + row + 2, 4, 1, '#c56b46');
     }
   }
+  for(let dx=10;dx<width-10;dx+=8) { R(c,x+dx,y+height-4,2,3,'#75402d'); R(c,x+dx+2,y+height-4,3,1,'#e3955f'); }
   R(c, x + 3, y + height - 1, width - 6, 2, '#e7b66e');
   R(c, x + 7, y + height + 3, width - 14, 2, '#795239');
   const inset = Math.floor(height * .58 / 2) * 2;
@@ -30,6 +31,7 @@ function windowSprite(c: CanvasRenderingContext2D, x: number, y: number) {
   R(c,x-4,y-4,39,41,'#49372b'); R(c,x-2,y-2,35,37,'#b88c5e');
   R(c,x,y,31,32,'#507b80'); R(c,x+2,y+2,12,12,'#96b7aa');
   R(c,x+19,y+3,8,2,'#d6d7b8'); R(c,x+2,y+20,11,8,'#678f8c');
+  R(c,x+4,y+4,2,8,'#d2e4ce'); R(c,x+20,y+7,7,1,'#b4d0bd');
   R(c,x+14,y,3,32,'#6c4c34'); R(c,x,y+15,31,3,'#6c4c34');
   R(c,x-5,y+33,41,4,'#59402e'); R(c,x-3,y+33,37,2,'#d9ad6f');
   R(c,x-2,y+37,35,5,'#945d40');
@@ -48,6 +50,7 @@ function door(c:CanvasRenderingContext2D,x:number,y:number,w:number,h:number) {
     R(c,x+xx,y+6,Math.max(3,Math.floor(w/2)-8),11,'#b38758');
     R(c,x+xx,y+21,Math.max(3,Math.floor(w/2)-8),h-27,'#805738');
   }
+  for(let yy=y+8;yy<y+h-5;yy+=9) { R(c,x+2,yy,2,1,'#d2aa70'); R(c,x+w-4,yy,2,1,'#d2aa70'); }
   R(c,x+w-7,y+Math.floor(h/2),2,3,'#f1d383');
 }
 function pot(c:CanvasRenderingContext2D,x:number,y:number) {

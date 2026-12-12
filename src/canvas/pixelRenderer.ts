@@ -2127,6 +2127,8 @@ export function renderGameWorld(c: CanvasRenderingContext2D, world: GameWorld, v
   const npcMotion: MotionInfo = { dt: m?.dt ?? 0, vx: 0, vy: 0, speed: 0, lean: 0, wind, reduced: !motion };
 
   if (isBali) {
+    // Residents stay clear of the arrival and donation cutscene.
+    if (world.baliCutsceneAge == null) { pushSort(706, 16, 0); pushSort(706, 16, 1); }
     for (let i = 0; i < BALI_DECORS.length; i++) {
       const d = BALI_DECORS[i];
       if (preview || (d.x + d.size >= cLeft && d.x - 50 <= cRight && d.y >= cTop && d.y - 110 <= cBot)) pushSort(d.y, 15, i);
@@ -2236,6 +2238,13 @@ export function renderGameWorld(c: CanvasRenderingContext2D, world: GameWorld, v
     const slot = sortPool[sortOrder[n]];
     switch (slot.kind) {
       case 15: drawBaliDecor(c, slot.idx, t, motion); break;
+      case 16: {
+        const who: Who = slot.idx === 0 ? 'bali_woman' : 'bali_man';
+        const nx = slot.idx === 0 ? 734 : 974, ny = slot.idx === 0 ? 706 : 706;
+        const spec = npcSpec(who, nx, ny, world, motion ? t : 0);
+        spec.pose = motion && Math.sin(t * .65 + slot.idx * 2) > .82 ? 'wave' : 'stand';
+        drawShadow(c, nx, ny); drawCharacter(c, nx, ny, spec, npcMotion); break;
+      }
       case 0: drawCollectible(c, world.collectibles[slot.idx], t); break;
       case 1: drawPlayer(c, world, pspec, m, t, wind); break;
       case 2: {

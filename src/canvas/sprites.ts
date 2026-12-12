@@ -7,7 +7,7 @@ import { type Wind } from './physics';
  * true 8-frame articulated walk cycles, expressive facial animation, work/idle poses,
  * and detailed calico cat + kampung hens & rooster sprites.
  */
-export type Who = 'wira' | 'budi' | 'pak_rt' | 'bu_sari' | 'manggala';
+export type Who = 'wira' | 'budi' | 'pak_rt' | 'bu_sari' | 'manggala' | 'bali_woman' | 'bali_man';
 export type Pose =
   | 'stand'
   | 'walk'
@@ -75,6 +75,18 @@ const LOOKS: Record<Who, Look> = {
     sarong: '#2f6268', sarongShade: '#1e4348', sarongLight: '#589196',
     head: 'bun', accent: '#fff4d2', accentLight: '#f4b942',
     kebaya: true, eyeTone: '#382721',
+  },
+  bali_woman: {
+    skin:'#dea172', skinShade:'#b5764d', skinLight:'#f4cea4', hair:'#241b19', hairLight:'#4f3a31',
+    top:'#e5c7a5', topShade:'#b98e75', topLight:'#f5e9d5', inner:'#f5e7c9', innerShade:'#d2c09c', trim:'#e0a850',
+    pants:'#5f4163', pantsShade:'#3e2b44', pantsLight:'#8a668b', sarong:'#87566d', sarongShade:'#59384e', sarongLight:'#b67f91',
+    head:'bun', accent:'#fff4d2', accentLight:'#f4b942', kebaya:true, eyeTone:'#382721',
+  },
+  bali_man: {
+    skin:'#c98d5f', skinShade:'#9b633f', skinLight:'#e6b486', hair:'#27211b', hairLight:'#554137',
+    top:'#638a8b', topShade:'#3c6266', topLight:'#92b1a6', inner:'#f4e7c9', innerShade:'#cbb990', trim:'#e0bc78',
+    pants:'#514232', pantsShade:'#352b25', pantsLight:'#756249', sarong:'#615349', sarongShade:'#433732', sarongLight:'#87735b',
+    head:'kerchief', accent:'#e6ddbd', accentLight:'#faf0d3', batik:true, eyeTone:'#34261f',
   },
   manggala: {
     skin: '#cf9162', skinShade: '#a46b43', skinLight: '#e8b384',

@@ -45,13 +45,15 @@ export const BALI_INTERACTIONS: Interaction[] = [
 ];
 
 // Ground contact points shared by rendering and collision. Decorative canopies do not block walking.
-export const BALI_DECORS: { kind: 'tree' | 'palm' | 'penjor' | 'bench' | 'fence' | 'wall'; x: number; y: number; size: number }[] = [
+export const BALI_DECORS: { kind: 'tree' | 'palm' | 'penjor' | 'bench' | 'fence' | 'wall' | 'planter' | 'stall'; x: number; y: number; size: number }[] = [
   ...([[138,358,1.05],[362,356,1],[678,362,1.08],[1012,360,1],[214,624,1.12],[642,636,1.06],[964,628,1.1]] as [number,number,number][]).map(([x,y,size]) => ({kind:'tree' as const,x,y,size})),
   ...([[60,376],[1374,374],[742,391],[1352,703]] as [number,number][]).map(([x,y]) => ({kind:'palm' as const,x,y,size:1})),
   ...([[751,390],[1240,390]] as [number,number][]).map(([x,y]) => ({kind:'penjor' as const,x,y,size:1})),
   ...([90,1260].map(x => ({kind:'bench' as const,x,y:401,size:28}))),
   ...([66,680,1000,1332].map(x => ({kind:'fence' as const,x,y:652,size:48}))),
   ...([[54,348,92],[1260,350,128],[600,397,52]] as [number,number,number][]).map(([x,y,size]) => ({kind:'wall' as const,x,y,size})),
+  ...([[282,680],[586,710],[771,662],[930,670]] as [number,number][]).map(([x,y]) => ({kind:'planter' as const,x,y,size:22})),
+  ...([[826,701],[1020,708]] as [number,number][]).map(([x,y]) => ({kind:'stall' as const,x,y,size:50})),
 ];
 
 const BALI_OBSTACLES = [
