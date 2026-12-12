@@ -91,7 +91,7 @@ interface Mem {
   pend: Pendulum; pendVel: number; slosh: number; vx: number; vy: number; pvx: number; speed: number; lean: number;
   ripples: RippleField; droplets: DropletField; pourNext: number; splashNext: number; steamNext: number;
   bumped: Map<string, number>; catTail: Spring; wind: Wind; lastX: number; lastY: number;
-  propBurn: Map<number, number>; wasPierInWater: boolean;
+  propBurn: Map<number, number>; wasPierInWater: boolean; wetSteps: number;
   fillSplashAt: number; fillBubbleNext: number; fillDripNext: number; fillRippleNext: number; fillOverflowAt: number; fillSettleAt: number;
   doors: DoorRig;
   patrols: Record<'bu_sari' | 'manggala', { u: number; forward: boolean; dwell: number; dist: number; nearHold: boolean }>;
@@ -180,7 +180,7 @@ function freshMem(w: GameWorld, prevDoors?: DoorRig): Mem {
     vx: 0, vy: 0, pvx: 0, speed: 0, lean: 0, ripples: new RippleField(), droplets: new DropletField(),
     pourNext: 0, splashNext: 0, steamNext: 0, bumped: new Map(), catTail: new Spring(190, 7),
     wind: windAt(w.player.x, w.player.y, w.time), lastX: w.player.x, lastY: w.player.y, propBurn: new Map(),
-    wasPierInWater: false,
+    wasPierInWater: false, wetSteps: 0,
     fillSplashAt: -1, fillBubbleNext: 0, fillDripNext: 0, fillRippleNext: 0, fillOverflowAt: -1, fillSettleAt: -1, jumpShadows: [],
     doors,
     patrols: {
@@ -283,9 +283,10 @@ function detectEvents(w: GameWorld, m: Mem, motion: boolean, dt: number) {
     const prev = m.fires.get(f.id) ?? f.intensity;
     if (prev > 0 && f.intensity === 0 && motion) {
       pending.push({ at: w.time + 0.28, run: () => {
-        for (let i = 0; i < 18; i++) fx.add({ kind: 'puff', x: f.x + (Math.random() - 0.5) * 34, y: f.y - 14 - Math.random() * 16, vx: (Math.random() - 0.3) * 30 + m.wind.dir * 26, vy: -46 - Math.random() * 54, drag: 1.2, size: 8 + Math.random() * 9, grow: 24, life: 1.3 + Math.random() * 0.9, color: '#e9ece4', alpha: 0.78 });
-        for (let i = 0; i < 20; i++) fx.add({ kind: 'px', x: f.x, y: f.y - 8, vx: (Math.random() - 0.5) * 180, vy: -60 - Math.random() * 130, ay: 430, life: 0.5 + Math.random() * 0.35, size: 2 + Math.random() * 2, color: i % 3 ? '#8fd2d6' : '#e3f6ec' });
-        fx.add({ kind: 'ring', x: f.x, y: f.y + 4, size: 4, grow: 48, life: 0.65, color: '#cfe8df', alpha: 0.72, ground: true });
+        for (let i = 0; i < 24; i++) fx.add({ kind: 'puff', x: f.x + (Math.random() - 0.5) * 38, y: f.y - 12 - Math.random() * 22, vx: (Math.random() - 0.3) * 34 + m.wind.dir * 28, vy: -52 - Math.random() * 64, drag: 1.15, size: 9 + Math.random() * 10, grow: 26, life: 1.45 + Math.random() * 0.95, color: i % 4 === 0 ? '#d8efe9' : '#eef2ea', alpha: 0.82 });
+        for (let i = 0; i < 24; i++) fx.add({ kind: 'px', x: f.x, y: f.y - 8, vx: (Math.random() - 0.5) * 195, vy: -68 - Math.random() * 140, ay: 430, life: 0.55 + Math.random() * 0.35, size: 2 + Math.random() * 2, color: i % 3 === 0 ? '#544e46' : i % 2 ? '#8fd2d6' : '#e3f6ec' });
+        fx.add({ kind: 'ring', x: f.x, y: f.y + 4, size: 4, grow: 58, life: 0.72, color: '#a8ece2', alpha: 0.82, ground: true });
+        fx.add({ kind: 'ring', x: f.x, y: f.y + 4, size: 2, grow: 34, life: 0.52, color: '#ffffff', alpha: 0.65, ground: true });
         fx.add({ kind: 'text', x: f.x, y: f.y - 62, life: 1.5, color: '#bfe8a8', text: '+10%' });
         fx.add({ kind: 'text', x: w.player.x, y: w.player.y - 96, life: 1.5, color: '#f3d58e', text: '+Rp 6.000' });
         if (mem) { mem.shakeY.kick(70); mem.shakeX.kick(26); }
@@ -298,26 +299,53 @@ function detectEvents(w: GameWorld, m: Mem, motion: boolean, dt: number) {
     const cur = m.fireVisual.get(f.id) ?? target;
     m.fireVisual.set(f.id, cur + (target - cur) * Math.min(1, dt * 5.5));
   }
-  if (p.waterUnits > m.water && motion && w.action?.type !== 'fill') {
-    const tgt = fillTarget(p, w.action);
-    m.ripples.add(tgt.x, tgt.y, 1.1, 42);
+  if (p.waterUnits > m.water && motion) {
+    m.wetSteps = 5;
+    if (w.action?.type !== 'fill') {
+      const tgt = fillTarget(p, w.action);
+      m.ripples.add(tgt.x, tgt.y, 1.1, 42);
+    }
   }
   m.water = p.waterUnits;
   const step = Math.floor(p.animFrame / STEP_DISTANCE);
-  // Wood does not kick up soil. Only ordinary ground footsteps get a tiny dust mote.
+  // Full timber-deck awareness across all piers, bridges, Bali boat & Titian Gambut boardwalks (ARI #23)
   const nowOnPier = w.scene === 'village' && onPier(p.x, p.y);
-  const onWoodDeck = nowOnPier || (w.scene === 'village' && (
+  const onSuakaBridge = w.scene === 'village' && (
+    (p.x >= 2254 && p.x <= 2346 && p.y >= 326 && p.y <= 378) ||
+    (p.x >= 2252 && p.x <= 2348 && p.y >= 722 && p.y <= 762)
+  );
+  const onWoodDeck = nowOnPier || onSuakaBridge || w.aboardBoat || (w.scene === 'village' && (
+    (p.x >= 380 && p.x <= 482 && p.y >= 1080 && p.y <= 1240) ||
+    (p.x >= 2216 && p.x <= 2290 && p.y >= 280 && p.y <= 346) ||
     (p.x >= 1336 && p.x <= 1428 && p.y >= 474 && p.y <= 526) ||
     (p.x >= 1136 && p.x <= 1196 && p.y >= 334 && p.y <= 352) ||
     (p.x >= 1550 && p.x <= 1610 && p.y >= 397 && p.y <= 415) ||
-    (p.x >= 1954 && p.x <= 2014 && p.y >= 343 && p.y <= 361)
+    (p.x >= 1894 && p.x <= 1962 && p.y >= 341 && p.y <= 360) ||
+    (p.x >= 2122 && p.x <= 2196 && p.y >= 343 && p.y <= 362) ||
+    (p.x >= 2416 && p.x <= 2484 && p.y >= 353 && p.y <= 372) ||
+    (p.x >= 2112 && p.x <= 2148 && p.y >= 518 && p.y <= 580) ||
+    (p.x >= 2576 && p.x <= 2600 && p.y >= 504 && p.y <= 572)
   ));
   const pierSpots = nowOnPier ? pierRippleSpots(p.x, p.y) : [];
   const onPierWater = pierSpots.length > 0;
-  if (p.isMoving && step !== m.step && motion && !onWoodDeck) {
-    const col = w.scene === 'village' ? '#cdb88c' : '#b48c5e';
-    fx.add({ kind: 'puff', x: p.x - Math.sign(m.vx) * 5, y: p.y + 2, vx: -m.vx * 0.08, vy: -12, drag: 4, size: 3, grow: 7, life: 0.34, color: col, alpha: 0.34 });
-    if (p.hasNewShoes && step % 2 === 0) fx.add({ kind: 'spark', x: p.x + (p.dir === 'left' ? 10 : -10), y: p.y - 4, life: 0.22, color: '#f8d670' });
+  if (p.isMoving && step !== m.step && motion) {
+    if (onSuakaBridge && p.x >= 2272 && p.x <= 2328) {
+      m.ripples.add(p.x, p.y < 500 ? 382 : 764, 0.22, 16);
+    } else if (!onWoodDeck) {
+      const onSand = w.scene === 'village' && p.y > 984 && p.y < 1106;
+      const col = onSand ? '#e4cf9c' : w.scene === 'village' ? '#cdb88c' : '#b48c5e';
+      fx.add({ kind: 'puff', x: p.x - Math.sign(m.vx) * 5, y: p.y + 2, vx: -m.vx * 0.08, vy: -12, drag: 4, size: 3, grow: 7, life: 0.34, color: col, alpha: 0.34 });
+      // Beach sand & damp post-scoop footprints (ARI #24)
+      if (onSand) {
+        fx.add({ kind: 'print', x: p.x, y: p.y + 2, life: 2.2, color: '#b59c6b', alpha: 0.52, ground: true });
+      } else if (m.wetSteps > 0) {
+        m.wetSteps--;
+        fx.add({ kind: 'print', x: p.x, y: p.y + 2, life: 1.8, color: '#4d5c4e', alpha: 0.45, ground: true });
+      }
+      if (p.hasNewShoes) {
+        fx.add({ kind: 'spark', x: p.x + (p.dir === 'left' ? 10 : -10), y: p.y - 4, life: 0.26, color: step % 2 === 0 ? '#f8d670' : '#fff4c2' });
+      }
+    }
   }
   if (motion && onPierWater) {
     // One soft arrival ripple once the jetty reaches open water; no spray, dust,
@@ -336,8 +364,14 @@ function detectEvents(w: GameWorld, m: Mem, motion: boolean, dt: number) {
   if (p.isMoving || w.action) m.stillSince = w.time;
   const prog = progressOf(w);
   if (prog === 100 && m.progress < 100 && motion) {
-    for (let i = 0; i < 70; i++) pending.push({ at: w.time + 0.9 + i * 0.04, run: () => fx.add({ kind: 'leaf', x: w.player.x - 280 + Math.random() * 560, y: w.player.y - 250, vy: 42 + Math.random() * 32, life: 4.4, color: ['#b9d27a', '#f1d36e', '#eaa0b4', '#f3f0e4'][i % 4] }) });
-    for (let i = 0; i < 16; i++) fx.add({ kind: 'spark', x: p.x + (Math.random() - 0.5) * 80, y: p.y - 40 - Math.random() * 56, life: 0.9 + Math.random() * 0.6, color: '#fbe3a1' });
+    for (let i = 0; i < 84; i++) pending.push({ at: w.time + 0.75 + i * 0.038, run: () => fx.add({
+      kind: i % 3 === 0 ? 'seed' : 'leaf',
+      x: w.player.x - 300 + Math.random() * 600, y: w.player.y - 260,
+      vy: 38 + Math.random() * 30, life: 4.8,
+      color: ['#b9d27a', '#f1d36e', '#eaa0b4', '#f3f0e4', '#e8b86b'][i % 5],
+    }) });
+    for (let i = 0; i < 22; i++) fx.add({ kind: 'spark', x: p.x + (Math.random() - 0.5) * 96, y: p.y - 42 - Math.random() * 64, life: 1.0 + Math.random() * 0.6, color: i % 2 ? '#fbe3a1' : '#9cf7d4' });
+    fx.add({ kind: 'ring', x: p.x, y: p.y + 4, size: 6, grow: 72, life: 0.85, color: '#b8f5c8', alpha: 0.75, ground: true });
     m.shakeY.kick(40);
   }
   m.progress = prog;
@@ -386,6 +420,7 @@ function spawnAmbient(w: GameWorld, m: Mem, dt: number, view: Viewport) {
     for (const f of active) {
       if (f.x < left - 180 || f.x > left + vw + 180) continue;
       if (rnd() < dt * 7) fx.add({ kind: 'px', x: f.x + (rnd() - 0.5) * 30, y: f.y - 20, vx: 10 + rnd() * 26 + wind.dir * 40, vy: -52 - rnd() * 40, ay: -18, drag: 0.35, life: 1.3 + rnd(), size: 2, color: ['#f7c16a', '#ee8a45', '#ffe2a0'][Math.floor(rnd() * 3)] });
+      if (rnd() < dt * 4.5) fx.add({ kind: 'ember', x: f.x + (rnd() - 0.5) * 24, y: f.y - 24 - rnd() * 14, vx: wind.dir * (68 + wind.gust * 46) + (rnd() - 0.5) * 20, vy: -34 - rnd() * 28, ay: 14, drag: 0.25, life: 0.95 + rnd() * 0.55, color: '#ffd978', alpha: 0.92 });
       if (rnd() < dt * 15) fx.add({ kind: 'flame', x: f.x + (rnd() - 0.5) * 26, y: f.y - 22 - rnd() * 18, vx: wind.dir * 22, vy: -60, life: 0.36, size: 6, color: '#f39a43' });
       if (rnd() < dt * 2.6) fx.add({ kind: 'puff', x: f.x + (rnd() - 0.5) * 16, y: f.y - 46, vx: 16 + rnd() * 14 + wind.dir * 46, vy: -30 - rnd() * 14, size: 10, grow: 18, life: 3, color: '#7f7a6d', alpha: 0.45 });
     }
@@ -805,6 +840,12 @@ function drawPlayer(c: CanvasRenderingContext2D, w: GameWorld, spec: FrameSpec, 
       }
     } else {
       drawBucketLive(c, snap(bp.x), snap(bp.y), big, bp.fillRatio, m?.slosh ?? 0, t, 2, bp.angle, 0);
+      if (big && live && Math.sin(t * 3.8 + p.x * 0.04) > 0.78) {
+        c.globalAlpha = 0.85;
+        R(c, snap(bp.x) + 6, snap(bp.y) - 6, 2, 4, '#ffffff');
+        R(c, snap(bp.x) + 5, snap(bp.y) - 5, 4, 2, '#d8f4ff');
+        c.globalAlpha = 1;
+      }
     }
   };
   const boatBobY = w.aboardBoat && !w.reducedMotion ? Math.round(Math.sin(t * 2.1) * 2) : 0;
@@ -1126,6 +1167,13 @@ function drawVillageGround(c: CanvasRenderingContext2D, w: GameWorld, m: Mem, vi
     const rxOn = Math.sin(t * 6.5) > -0.2;
     R(c, 811, 202, 2, 2, rxOn ? '#6ef788' : '#2d5c38');
     R(c, 811, 205, 2, 2, Math.sin(t * 3.1) > 0.4 ? '#ffbe47' : '#634b24');
+    // Warung Budi aromatic kitchen kettle steam wisps (ARI #18)
+    for (let ks = 0; ks < 3; ks++) {
+      const ph = ((t * 0.52 + ks * 0.33) % 1);
+      c.globalAlpha = (1 - ph) * 0.38;
+      R(c, snap(602 + Math.sin(t * 2.1 + ks) * 3 + wind.dir * ph * 5), snap(196 - ph * 18), 2, 4, '#f5efe2');
+    }
+    c.globalAlpha = 1;
 
     const px = 892, top = 70;
     R(c, px - 1, top, 3, 84, '#929892'); R(c, px - 1, top, 1, 84, '#cfd6cf');
@@ -1303,6 +1351,44 @@ function drawVillageGround(c: CanvasRenderingContext2D, w: GameWorld, m: Mem, vi
     c.globalAlpha = 1;
     m.ripples.draw(c, snap, '#bceee6', (rx, ry) => rx >= 1350 && rx <= 1414 && ry >= 394 && ry <= 620 && (ry < 476 || ry > 524));
   }
+  // Warm Veranda Light Spills on all 6 Buildings + Live Suaka & Harbor Telemetry/Anemometer/Bell (ARI #16, #19)
+  {
+    const spillGlow = getFireGlowSprite();
+    const prevSm = c.imageSmoothingEnabled; c.imageSmoothingEnabled = true;
+    const pulse = 0.14 + 0.025 * Math.sin(t * 2.2);
+    for (const [gx, gy, rx, ry] of [
+      [212, 258, 44, 20],  // Rumah Wira porch steps
+      [566, 250, 62, 22],  // Warung Budi counter apron
+      [825, 248, 52, 20],  // Posko RT command steps
+      [2036, 294, 52, 22], // Balai Jaga Suaka veranda steps
+      [2480, 648, 54, 22], // Stasiun Riset Gambut veranda steps
+      [312, 1004, 46, 18], // Paviliun Syahbandar steps
+    ] as [number, number, number, number][]) {
+      if (gx < vLeft - 60 || gx > vRight + 60 || gy < vTop - 40 || gy > vBot + 40) continue;
+      c.globalAlpha = pulse;
+      c.drawImage(spillGlow, gx - rx, gy - ry, rx * 2, ry * 2);
+    }
+    c.imageSmoothingEnabled = prevSm;
+    c.globalAlpha = 1;
+    // Balai Jaga Suaka (2059, 222): live scrolling TMA peat water-table waveform & status LED
+    if (vRight > 2040 && vLeft < 2095 && vBot > 210 && vTop < 250) {
+      const scanX = 2059 + (Math.floor(t * 10) % 20);
+      R(c, scanX, 222, 3, 4, '#b8ffda');
+      R(c, 2080, 235, 2, 2, Math.sin(t * 5) > 0 ? '#5be09b' : '#23593f');
+    }
+    // Stasiun Riset Gambut (2522, 496): spinning cup-anemometer & blinking solar charge LED
+    if (vRight > 2490 && vLeft < 2555 && vBot > 485 && vTop < 620) {
+      const spin = Math.round(Math.cos(t * 7.5) * 6);
+      R(c, 2522 - Math.abs(spin), 498, Math.max(2, Math.abs(spin) * 2), 2, '#d8e8e3');
+      R(c, 2522 + spin, 496, 3, 3, '#ffffff');
+      R(c, 2522 - spin, 496, 3, 3, '#bcd0ca');
+      R(c, 2456, 581, 2, 2, Math.sin(t * 4.4) > 0 ? '#6cf798' : '#29593a');
+    }
+    // Paviliun Syahbandar (316, 964): glinting brass harbor ship-bell
+    if (vRight > 300 && vLeft < 335 && vBot > 950 && vTop < 985 && Math.sin(t * 3.2) > 0.65) {
+      R(c, 317, 964, 3, 2, '#fffbe0');
+    }
+  }
   // Sparkling water droplet trickle from Kebun Warga's Pancuran Bambu into rainwater barrel (467, 890)
   if (vRight > 440 && vLeft < 490 && vBot > 880 && vTop < 915) {
     const dropY = 889 + (Math.floor(t * 9) % 4);
@@ -1313,15 +1399,59 @@ function drawVillageGround(c: CanvasRenderingContext2D, w: GameWorld, m: Mem, vi
   }
   // Live shimmer, cascading headwater waterfall & clipped ripples on the reworked Suaka Gambut stream
   if (vRight > STREAM.x0 - 60 && vLeft < STREAM.x1 + 60 && vBot > 80 && vTop < STREAM.y1) {
-    if (vTop < 145) {
-      for (let k = 0; k < 5; k++) {
-        const wy = 89 + ((k * 6 + Math.floor(t * 28)) % 25);
-        c.globalAlpha = 0.72;
-        R(c, 2291 + (k % 2) * 12, wy, 4, 5, '#ffffff');
+    if (vTop < 155) {
+      for (let k = 0; k < 7; k++) {
+        const wy = 88 + ((k * 5 + Math.floor(t * 30)) % 27);
+        c.globalAlpha = 0.78;
+        R(c, 2289 + (k % 3) * 8, wy, 4, 6, k % 2 === 0 ? '#ffffff' : '#d2faf5');
       }
-      const plungeW = 20 + Math.round(Math.sin(t * 8) * 4);
-      c.globalAlpha = 0.65;
+      const plungeW = 24 + Math.round(Math.sin(t * 8.5) * 5);
+      c.globalAlpha = 0.72;
       R(c, 2300 - (plungeW >> 1), 115, plungeW, 3, '#ebfffc');
+      // Rising cool waterfall mist puffs (ARI #1)
+      for (let mIdx = 0; mIdx < 4; mIdx++) {
+        const ph = (t * 0.62 + mIdx * 0.25) % 1;
+        c.globalAlpha = (1 - ph) * 0.34;
+        const mx = snap(2288 + mIdx * 8 + Math.sin(t * 2.1 + mIdx) * 4);
+        const my = snap(116 - ph * 22);
+        R(c, mx, my, 6, 4, '#e6fffb');
+      }
+      // Shimmering waterfall rainbow mist arc when 100% of fires are healed (ARI #29)!
+      if (progressOf(w) === 100) {
+        const rbCols = ['#ff8a80', '#ffd180', '#ffff8d', '#b9f6ca', '#84ffff'];
+        for (let ri = 0; ri < rbCols.length; ri++) {
+          c.globalAlpha = 0.22 + 0.08 * Math.sin(t * 2.4 + ri);
+          for (let rx = -14; rx <= 14; rx += 2) {
+            const ry = Math.round((rx * rx) / 14) + ri * 2;
+            R(c, 2300 + rx, 102 + ry, 2, 2, rbCols[ri]);
+          }
+        }
+      }
+      c.globalAlpha = 1;
+    }
+    // Bridge piling V-wake current chevrons below North (y=378) & South (y=762) Suaka Bridges (ARI #5)
+    for (const [py0, pxs] of [[378, [2270, 2300, 2328]], [762, [2272, 2300, 2326]]] as [number, number[]][]) {
+      if (py0 < vTop - 24 || py0 > vBot + 24) continue;
+      for (let wi = 0; wi < pxs.length; wi++) {
+        const px = pxs[wi];
+        const ph = (t * 1.8 + wi * 0.33) % 1;
+        c.globalAlpha = (1 - ph) * 0.48;
+        const dy = Math.round(ph * 16);
+        const sp = 2 + Math.round(ph * 6);
+        R(c, snap(px - sp), snap(py0 + dy), 3, 2, '#d8faf4');
+        R(c, snap(px + sp), snap(py0 + dy), 3, 2, '#d8faf4');
+      }
+    }
+    // Estuary Freshwater-Meets-Sea Mixing Swirl Plume at river mouth (y=1076..1138, ARI #2)
+    if (vBot > 1070 && vTop < 1150) {
+      for (let ei = 0; ei < 6; ei++) {
+        const ph = (t * 0.72 + ei / 6) % 1;
+        const ey = snap(1082 + ph * 52);
+        const spread = (ei % 2 === 0 ? -1 : 1) * (8 + ph * 28);
+        const ex = snap(2300 + spread + Math.sin(t * 2.4 + ei) * 4);
+        c.globalAlpha = (1 - ph) * 0.46;
+        R(c, ex - 4, ey, 9, 2, ph < 0.45 ? '#9cdbd4' : '#dffcf8');
+      }
       c.globalAlpha = 1;
     }
     for (let i = 0; i < 24; i++) {
@@ -1355,10 +1485,27 @@ function drawVillageGround(c: CanvasRenderingContext2D, w: GameWorld, m: Mem, vi
       const phase = (t * 0.55 + sx * 0.0045) % 1;
       const runUp = Math.sin(phase * Math.PI);
       const surfY = snap(shore + 6 - runUp * 9);
-      c.globalAlpha = 0.32 + runUp * 0.46;
+      // Glistening wet-sand specular sheen left behind as wave recedes (ARI #3)
+      if (phase > 0.5) {
+        c.globalAlpha = (1 - phase) * 0.42;
+        R(c, sx + 3, snap(shore - 3), 16, 3, '#fff6d6');
+      }
+      c.globalAlpha = 0.34 + runUp * 0.48;
       R(c, sx + 2, surfY, 18, 2, '#ebfffc');
-      c.globalAlpha = 0.22 * (1 - Math.abs(phase - 0.5) * 2);
+      c.globalAlpha = 0.24 * (1 - Math.abs(phase - 0.5) * 2);
       R(c, sx + 4, surfY + 3, 14, 2, '#9cebe4');
+    }
+    // Bali Voyage Golden Horizon Sea-Shimmer Path toward Gunung Agung when 100% healed (ARI #30)!
+    if (progressOf(w) === 100 && vRight > 460 && vLeft < 760) {
+      for (let sr = 0; sr < 11; sr++) {
+        const u = sr / 10;
+        const sx = snap(518 + u * 194 + Math.sin(t * 2.3 + sr * 0.9) * 5);
+        const sy = snap(1224 + u * 126);
+        const sw = snap(26 - u * 14 + Math.sin(t * 3.4 + sr) * 4);
+        c.globalAlpha = 0.24 + 0.14 * Math.sin(t * 2.8 + sr);
+        R(c, sx - (sw >> 1), sy, sw, 2, sr % 2 === 0 ? '#ffe89c' : '#b8fff6');
+      }
+      c.globalAlpha = 1;
     }
     // 2. Travelling offshore wave crests & sunlit sea sparkles
     for (let row = 0; row < 4; row++) {
@@ -1400,6 +1547,40 @@ function drawVillageGround(c: CanvasRenderingContext2D, w: GameWorld, m: Mem, vi
     c.fillRect(PIER.x0 + 5, snap(yy), PIER.x1 - PIER.x0 - 10, 2);
   }
   c.globalAlpha = 1;
+  // Sun-dappled diamond water caustics on Danau Rantau (ARI #4)
+  if (vRight > LAKE.x0 && vLeft < LAKE.x1 && vBot > LAKE.y0 && vTop < LAKE.y1) {
+    for (let ci = 0; ci < 14; ci++) {
+      const ph = (t * 1.3 + hash(ci, 61) * 3) % 2.4;
+      if (ph > 0.6) continue;
+      const gx = snap(LAKE.x0 + 24 + hash(ci, 67) * (LAKE.x1 - LAKE.x0 - 48));
+      const gy = snap(LAKE.y0 + 18 + hash(ci, 73) * (LAKE.y1 - LAKE.y0 - 36));
+      if (!isWater(gx, gy)) continue;
+      c.globalAlpha = Math.sin((ph / 0.6) * Math.PI) * 0.65;
+      R(c, gx, gy, 2, 2, '#ffffff');
+      R(c, gx - 2, gy, 6, 1, '#c8fff8');
+    }
+    c.globalAlpha = 1;
+  }
+  // Soft wind-reactive ground canopy shadows under Dipterocarp trees & Beach Coconut Palms (ARI #20)
+  {
+    const windShift = Math.round(wind.dir * (3 + wind.gust * 4) + Math.sin(t * 1.2) * 2);
+    c.fillStyle = '#122116';
+    for (let ti = 0; ti < VILLAGE_TREES.length; ti++) {
+      const [tx, ty, ts] = VILLAGE_TREES[ti];
+      if (tx < vLeft - 50 || tx > vRight + 50 || ty < vTop - 30 || ty > vBot + 30) continue;
+      c.globalAlpha = 0.14;
+      const rw = Math.round(28 * ts), rh = Math.round(11 * ts);
+      c.fillRect(snap(tx - rw + windShift), snap(ty - (rh >> 1) + 2), rw * 2, rh);
+    }
+    for (let di = 0; di < VILLAGE_DECORS.length; di++) {
+      const dec = VILLAGE_DECORS[di];
+      if (dec.kind !== 'coconut_palm') continue;
+      if (dec.x < vLeft - 50 || dec.x > vRight + 50 || dec.y < vTop - 30 || dec.y > vBot + 30) continue;
+      c.globalAlpha = 0.13;
+      c.fillRect(snap(dec.x - 22 + windShift), snap(dec.y - 4), 44, 10);
+    }
+    c.globalAlpha = 1;
+  }
   // grass bends with the wind and parts where Wira walks
   const prog = progressOf(w);
   const p = w.player;
@@ -1675,10 +1856,20 @@ export function renderGameWorld(c: CanvasRenderingContext2D, world: GameWorld, v
             addFillRipple(tgt.x + (Math.random() - 0.5) * 18, tgt.y + 1, 0.22, 42, 30);
           }
         }
-        // 0.96 the last drops land as the bucket reaches Wira's hand
+        // Spiral intake vortex converging into bucket mouth (ARI #28)
+        if (k >= 0.24 && k <= 0.58 && Math.random() < dt * 26) {
+          const ang = world.time * 9 + Math.random() * 6.28;
+          const rad = 14 + Math.random() * 8;
+          fx.add({
+            kind: 'px', x: tgt.x + Math.cos(ang) * rad, y: tgt.y + Math.sin(ang) * rad * 0.42,
+            vx: -Math.cos(ang) * 44, vy: -Math.sin(ang) * 20, life: 0.28, size: 2, color: '#bdf7f0', alpha: 0.8, ground: true,
+          });
+        }
+        // 0.96 the last drops land as the bucket reaches Wira's hand + crisp floating badge (ARI #28)
         if (k >= 0.96 && m.fillSettleAt < 0) {
           m.fillSettleAt = world.time;
           addFillRipple(tgt.x, tgt.y, 0.5, 20, 16);
+          fx.add({ kind: 'text', x: p.x, y: p.y - 84, life: 1.05, color: '#9ef5ec', text: p.bucketType === 'big' ? 'EMBER PENUH!' : '+AIR' });
         }
       } else if (a?.type !== 'fill') {
         m.fillSplashAt = -1; m.fillOverflowAt = -1; m.fillSettleAt = -1;
@@ -1689,13 +1880,15 @@ export function renderGameWorld(c: CanvasRenderingContext2D, world: GameWorld, v
         const hp = handPoint(spec);
         const sx = p.x + hp.x + (a.target.x > p.x ? 14 : -14), sy = p.y + hp.y - 14;
         const T = 0.4, g = 780;
-        if (a.age > 0.16 && a.age < 0.6 && world.time > m.pourNext) {
-          m.pourNext = world.time + 0.028;
-          for (let i = 0; i < 3; i++) m.droplets.add(
-            sx + (Math.random() - 0.5) * 4, sy + (Math.random() - 0.5) * 4,
-            (a.target.x - sx) / T + (Math.random() - 0.5) * 26,
-            (a.target.y - 8 - sy) / T - 0.5 * g * T + (Math.random() - 0.5) * 20,
-            3 + Math.random() * 2, T + 0.22
+        if (a.age > 0.14 && a.age < 0.62 && world.time > m.pourNext) {
+          const isBig = p.bucketType === 'big';
+          m.pourNext = world.time + (isBig ? 0.020 : 0.026);
+          const count = isBig ? 5 : 3;
+          for (let i = 0; i < count; i++) m.droplets.add(
+            sx + (Math.random() - 0.5) * (isBig ? 7 : 4), sy + (Math.random() - 0.5) * 4,
+            (a.target.x - sx) / T + (Math.random() - 0.5) * (isBig ? 42 : 24),
+            (a.target.y - 8 - sy) / T - 0.5 * g * T + (Math.random() - 0.5) * 22,
+            (isBig ? 3.6 : 3) + Math.random() * 2, T + 0.22
           );
         }
         if (a.age > 0.42 && world.time > m.splashNext) {
@@ -1911,6 +2104,10 @@ export function renderGameWorld(c: CanvasRenderingContext2D, world: GameWorld, v
             if ((activeFires[fi].x - tx) ** 2 + (activeFires[fi].y - ty) ** 2 < 14400) { closeFire = true; break; }
           }
           if (closeFire) {
+            // Warm flickering orange firelight rim on nearby tree trunk (ARI #10)
+            c.globalAlpha = 0.32 + 0.14 * Math.sin(t * 9.5 + tx);
+            R(c, snap(tx - 4), snap(ty - 38 * s), 8, Math.round(34 * s), '#ff862e');
+            c.globalAlpha = 1;
             const cc = canopyCenter(s, tx, ty);
             for (let k = 0; k < 3; k++) {
               const fx0 = snap(tx - cc.w * 0.22 + k * cc.w * 0.22), base = snap(cc.y + (k === 1 ? -10 : 4));
@@ -1989,7 +2186,30 @@ export function renderGameWorld(c: CanvasRenderingContext2D, world: GameWorld, v
     }
   }
 
-  if (!preview && m) m.droplets.draw(c, snap);
+  if (!preview && m) {
+    // Cohesive parabolic water-pour arc ribbon + impact crown (ARI #8, #25)
+    if (world.action?.type === 'pour' && world.action.age > 0.14 && world.action.age < 0.64) {
+      const a = world.action, p = world.player;
+      const hp = handPoint(pspec);
+      const sx0 = p.x + hp.x + (a.target.x > p.x ? 14 : -14), sy0 = p.y + hp.y - 14;
+      const isBig = p.bucketType === 'big';
+      const u0 = Math.max(0, (a.age - 0.36) / 0.28);
+      const u1 = Math.min(1, (a.age - 0.14) / 0.28);
+      for (let step = 0; step <= 14; step++) {
+        const u = u0 + (u1 - u0) * (step / 14);
+        const wx = snap(sx0 + (a.target.x - sx0) * u);
+        const wy = snap(sy0 + (a.target.y - 6 - sy0) * u - Math.sin(u * Math.PI) * 34);
+        c.globalAlpha = 0.78;
+        R(c, wx - 1, wy - 1, isBig ? 5 : 3, isBig ? 4 : 3, step % 2 === 0 ? '#aef4f0' : '#ebfffe');
+      }
+      if (u1 >= 0.92) {
+        c.globalAlpha = 0.85;
+        for (const dx of [-8, -3, 3, 8]) R(c, snap(a.target.x + dx), snap(a.target.y - 8 - Math.abs(dx) * 0.4), 3, 3, '#e8fffe');
+      }
+      c.globalAlpha = 1;
+    }
+    m.droplets.draw(c, snap);
+  }
 
   // warm, flickering firelight on the ground (single pre-baked sprite blit per visible fire, zero gradient allocations)
   if (village) {
@@ -2052,47 +2272,99 @@ export function renderGameWorld(c: CanvasRenderingContext2D, world: GameWorld, v
       R(c, dx - 1, dy, 5, 2, col); R(c, dx - 2, dy, 2, 2, '#1d383a');
     });
 
-    // 2. Dappled Golden Rainforest Canopy Sunbeams & Drifting Forest Pollen/Firefly Spores in cleared forest glades!
+    // 2. Dappled Golden-Emerald Rainforest & Suaka Gambut Canopy God-Rays + Bioluminescent Spores (ARI #11, #13)
     if (aRight > 980) {
-      const clearRatio = 0.25 + (prog / 100) * 0.75;
-      for (const [bx, by] of [[1126, 290], [1382, 488], [1578, 392], [1710, 560], [1642, 780]] as [number, number][]) {
+      const clearRatio = 0.30 + (prog / 100) * 0.70;
+      for (const [bx, by] of [
+        [1126, 290], [1382, 488], [1578, 392], [1710, 560], [1642, 780],
+        [2066, 412], [2298, 232], [2488, 398], [2166, 668], [2438, 742],
+      ] as [number, number][]) {
         if (bx < aLeft - 80 || bx > aRight + 80 || by < aTop - 80 || by > aBot + 80) continue;
         if (world.fires.some(f => f.intensity > 0 && Math.hypot(f.x - bx, f.y - by) < 210)) continue;
-        c.globalAlpha = (0.048 + (motion ? 0.016 * Math.sin(t * 1.3 + bx * 0.01) : 0)) * clearRatio;
+        c.globalAlpha = (0.056 + (motion ? 0.02 * Math.sin(t * 1.3 + bx * 0.01) : 0)) * clearRatio;
         c.drawImage(getSunbeamSprite(), bx - 38, by - 128);
       }
       c.globalAlpha = 1;
-      for (let i = 0; i < 22; i++) {
-        const sx0 = 980 + hash(i, 31) * 900, sy0 = 130 + hash(i, 37) * 800;
-        const mx = sx0 + (motion ? Math.sin(t * 0.8 + i * 1.7) * 14 + wind.dir * 6 : 0);
-        const my = sy0 + (motion ? Math.cos(t * 0.65 + i * 2.3) * 10 : 0);
+      for (let i = 0; i < 36; i++) {
+        const sx0 = 980 + hash(i, 31) * 1650, sy0 = 120 + hash(i, 37) * 820;
+        const mx = sx0 + (motion ? Math.sin(t * 0.8 + i * 1.7) * 15 + wind.dir * 6 : 0);
+        const my = sy0 + (motion ? Math.cos(t * 0.65 + i * 2.3) * 11 : 0);
         if (mx < aLeft || mx > aRight || my < aTop || my > aBot) continue;
-        const twinkle = motion ? (0.3 + 0.6 * Math.sin(t * 2.4 + i * 1.9) ** 2) : 0.5;
+        const twinkle = motion ? (0.32 + 0.62 * Math.sin(t * 2.4 + i * 1.9) ** 2) : 0.5;
         c.globalAlpha = twinkle * clearRatio;
-        R(c, snap(mx), snap(my), 2, 2, i % 3 === 0 ? '#c8f79e' : '#ffeaa1');
+        R(c, snap(mx), snap(my), 2, 2, i % 3 === 0 ? '#b8ff94' : i % 3 === 1 ? '#ffeaa1' : '#8ef7dc');
+      }
+      // Rising golden-crimson pollen motes over Rafflesia arnoldii blooms in Forest & Suaka (ARI #13)
+      for (const [rx, ry] of [[1618, 568], [1882, 422], [1468, 782], [2142, 282], [2518, 794]] as [number, number][]) {
+        if (rx < aLeft || rx > aRight || ry < aTop || ry > aBot) continue;
+        for (let sp = 0; sp < 3; sp++) {
+          const ph = (t * 0.55 + sp * 0.33 + rx * 0.01) % 1;
+          c.globalAlpha = (1 - ph) * 0.72;
+          R(c, snap(rx + Math.sin(t * 2.4 + sp * 2) * 7), snap(ry - 8 - ph * 22), 2, 2, sp === 0 ? '#ffd87a' : '#ff9e7d');
+        }
       }
       c.globalAlpha = 1;
     }
 
-    // 3. Returning Sky Bird Flock across full 1960px Desa Rantau & Rainforest!
+    // 3. Sky Bird Flock, Kalimantan Hornbills (Burung Enggang) over Suaka & Coastal White Sea Terns (ARI #21)!
     const flock = Math.floor(prog / 20);
     if (flock > 0) {
-      const cycle = Math.floor(t / 16), ph = (t % 16) / 16;
+      const cycle = Math.floor(t / 18), ph = (t % 18) / 18;
       for (let i = 0; i < flock + 2; i++) {
-        drawBird(c, -80 + ph * 2080 - i * 22, 110 + Math.sin(cycle) * 40 + (i % 2) * 12 + i * 4 + Math.sin(t * 2 + i) * 3, Math.floor(t * 8 + i) % 2 === 0, wind);
+        drawBird(c, -80 + ph * 2820 - i * 22, 110 + Math.sin(cycle) * 40 + (i % 2) * 12 + i * 4 + Math.sin(t * 2 + i) * 3, Math.floor(t * 8 + i) % 2 === 0, wind);
+      }
+    }
+    // Iconic Paired Kalimantan Rhinoceros Hornbills (Burung Enggang) gliding majestically over Suaka Gambut!
+    if (aRight > 1750) {
+      const hPh = (t % 22) / 22;
+      for (let hi = 0; hi < 2; hi++) {
+        const hx = snap(1820 + hPh * 920 - hi * 28);
+        const hy = snap(168 + hi * 16 + Math.sin(t * 1.7 + hi) * 8);
+        if (hx < aLeft || hx > aRight || hy < aTop || hy > aBot) continue;
+        const flap = Math.floor(t * 5.5 + hi) % 2 === 0;
+        c.globalAlpha = 0.18; R(c, hx - 6, hy + 42, 14, 4, '#0f1c14'); c.globalAlpha = 1;
+        R(c, hx - 4, hy, 9, 3, '#1f2124'); // black body
+        R(c, hx - 8, hy + 1, 4, 2, '#f7f3e3'); R(c, hx - 6, hy + 1, 2, 2, '#1f2124'); // white-banded tail!
+        R(c, hx + 5, hy - 1, 5, 2, '#f5c249'); R(c, hx + 6, hy - 3, 3, 2, '#e04f2e'); // golden bill & crimson casque!
+        if (flap) { R(c, hx - 2, hy - 5, 6, 5, '#26292e'); R(c, hx - 2, hy - 2, 6, 1, '#f7f3e3'); }
+        else { R(c, hx - 2, hy + 2, 6, 4, '#26292e'); R(c, hx - 2, hy + 4, 6, 1, '#f7f3e3'); }
+      }
+    }
+    // Wheeling Coastal White Sea Terns above the Southern Ocean & Bali Harbor Pier!
+    if (aBot > 1060) {
+      for (let si = 0; si < 4; si++) {
+        const sx = snap(340 + si * 520 + Math.cos(t * 0.65 + si * 1.8) * 95);
+        const sy = snap(1136 + (si % 2) * 48 + Math.sin(t * 0.95 + si * 2.1) * 28);
+        if (sx < aLeft || sx > aRight || sy < aTop || sy > aBot) continue;
+        const up = Math.floor(t * 7 + si) % 2 === 0;
+        c.globalAlpha = 0.2; R(c, sx - 3, sy + 18, 6, 2, '#0b2d38'); c.globalAlpha = 1;
+        R(c, sx - 4, sy + (up ? -2 : 2), 4, 2, '#ffffff');
+        R(c, sx + 2, sy + (up ? -2 : 2), 4, 2, '#ffffff');
+        R(c, sx - 1, sy, 4, 2, '#dceef2'); R(c, sx + 3, sy, 2, 1, '#f5a638');
       }
     }
 
-    // 4. Village & Borneo Rajah Brooke's Butterflies fluttering over flowers & forest glades
-    const bCount = prog >= 40 ? 4 + Math.floor((prog - 40) / 10) : 2;
+    // 4. Village & Borneo Rajah Brooke's Emerald-Black Butterflies fluttering over flowers & Suaka glades (ARI #22)
+    const bCount = prog >= 40 ? 5 + Math.floor((prog - 40) / 10) : 3;
     getTufts().slice(0, bCount).forEach((tf, i) => {
       const bx = tf.x + Math.sin(t * 1.3 + i) * 24 + wind.dir * 6, by = tf.y - 24 + Math.sin(t * 2.1 + i * 2) * 10;
       if (bx < aLeft || bx > aRight || by < aTop || by > aBot) return;
-      const col = ['#f2d36b', '#f0a2b8', '#7cf0a8', '#a6c8f0'][i % 4];
+      const col = ['#f2d36b', '#f0a2b8', '#5cf29b', '#a6c8f0'][i % 4];
       if (Math.floor(t * 12 + i) % 2) { R(c, snap(bx) - 4, snap(by), 4, 4, col); R(c, snap(bx) + 2, snap(by), 4, 4, col); }
       else R(c, snap(bx) - 2, snap(by) - 2, 4, 6, col);
       R(c, snap(bx), snap(by), 2, 4, '#2b302a');
     });
+    for (const [rx0, ry0, idx] of [[2096, 294, 0], [2392, 392, 1], [2204, 696, 2], [2504, 766, 3]] as [number, number, number][]) {
+      const bx = rx0 + Math.sin(t * 1.45 + idx * 1.9) * 26, by = ry0 - 18 + Math.cos(t * 2.2 + idx * 1.3) * 11;
+      if (bx < aLeft || bx > aRight || by < aTop || by > aBot) continue;
+      if (Math.floor(t * 13 + idx) % 2) {
+        R(c, snap(bx) - 5, snap(by) - 1, 4, 5, '#19211d'); R(c, snap(bx) + 3, snap(by) - 1, 4, 5, '#19211d');
+        R(c, snap(bx) - 4, snap(by), 3, 3, '#4df794'); R(c, snap(bx) + 3, snap(by), 3, 3, '#4df794');
+      } else {
+        R(c, snap(bx) - 2, snap(by) - 3, 5, 6, '#4df794');
+      }
+      R(c, snap(bx), snap(by) - 1, 2, 4, '#d93829');
+    }
   }
 
   if (world.prompt && !world.dialogue && !world.panel && !preview) {
@@ -2124,7 +2396,47 @@ export function renderGameWorld(c: CanvasRenderingContext2D, world: GameWorld, v
     });
   }
   if (!preview) {
+    // Directional Off-Screen Hotspot Heat Chevron when searching for remaining active fires (ARI #27)
+    if (village && world.discovered && world.cutscene < 0 && !world.dialogue && !world.panel) {
+      let nearest: FireHotspot | null = null;
+      let bestD = Infinity;
+      const halfVW = (width / scale) * 0.5 - 24, halfVH = (height / scale) * 0.5 - 24;
+      for (let fi = 0; fi < world.fires.length; fi++) {
+        const f = world.fires[fi];
+        if (f.intensity <= 0) continue;
+        if (Math.abs(f.x - x) < halfVW && Math.abs(f.y - y) < halfVH) { nearest = null; break; }
+        const d = Math.hypot(f.x - world.player.x, f.y - world.player.y);
+        if (d < bestD) { bestD = d; nearest = f; }
+      }
+      if (nearest) {
+        const ang = Math.atan2(nearest.y - y, nearest.x - x);
+        const pad = 34;
+        const rx = width * 0.5 - pad, ry = height * 0.5 - pad - 24;
+        const kEdge = Math.min(rx / Math.max(0.001, Math.abs(Math.cos(ang))), ry / Math.max(0.001, Math.abs(Math.sin(ang))));
+        const ix = Math.round(width * 0.5 + Math.cos(ang) * kEdge);
+        const iy = Math.round(height * 0.5 + Math.sin(ang) * kEdge);
+        const pulse = motion ? 0.68 + 0.32 * Math.sin(t * 6.2) : 0.85;
+        c.save();
+        c.translate(ix, iy);
+        c.globalAlpha = pulse * 0.88;
+        c.fillStyle = 'rgba(24, 16, 12, 0.78)';
+        c.fillRect(-13, -13, 26, 26);
+        c.fillStyle = '#ff7b29';
+        c.fillRect(-11, -11, 22, 2); c.fillRect(-11, 9, 22, 2);
+        c.fillRect(-11, -9, 2, 18); c.fillRect(9, -9, 2, 18);
+        // Flame icon + directional pointer pip
+        c.fillStyle = '#ff5722'; c.fillRect(-4, -3, 8, 9);
+        c.fillStyle = '#ffc947'; c.fillRect(-2, -6, 4, 9);
+        c.fillStyle = '#fff8cf'; c.fillRect(-1, -1, 2, 4);
+        const px = Math.round(Math.cos(ang) * 16), py = Math.round(Math.sin(ang) * 16);
+        c.fillStyle = '#ffd269'; c.fillRect(px - 3, py - 3, 6, 6);
+        c.restore();
+        c.globalAlpha = 1;
+      }
+    }
     c.drawImage(getVignette(width, height), 0, 0);
+    if (cutsceneBarsBlend > 0.02) { c.globalAlpha = cutsceneBarsBlend * 0.28; c.drawImage(getVignette(width, height), 0, 0); }
+    c.globalAlpha = 1;
     const targetBars = world.cutscene >= 0 ? 1 : 0;
     cutsceneBarsBlend = !motion ? targetBars : cutsceneBarsBlend + (targetBars - cutsceneBarsBlend) * Math.min(1, (m?.dt ?? 0.016) * 8);
     if (cutsceneBarsBlend > 0.01) {

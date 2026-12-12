@@ -1,5 +1,5 @@
 /* High-throughput cosmetic particle system. Zero per-frame array allocations; 2px pixel grid. */
-export type FxKind = 'px' | 'puff' | 'ring' | 'coin' | 'leaf' | 'text' | 'flame' | 'fish' | 'spark';
+export type FxKind = 'px' | 'puff' | 'ring' | 'coin' | 'leaf' | 'text' | 'flame' | 'fish' | 'spark' | 'ember' | 'print' | 'seed';
 export interface Fx {
   kind: FxKind; x: number; y: number; vx: number; vy: number; ay: number; drag: number;
   age: number; life: number; size: number; grow: number; color: string; alpha: number; seed: number;
@@ -20,7 +20,7 @@ for (let i = 0; i < RING_N; i++) {
 
 export class FxSystem {
   list: Fx[] = [];
-  private max = 240;
+  private max = 320;
 
   add(p: Partial<Fx> & { kind: FxKind; x: number; y: number }) {
     if (this.list.length >= this.max) {
@@ -48,7 +48,7 @@ export class FxSystem {
         const d = p.drag > 0 ? Math.exp(-p.drag * dt) : 1;
         p.vx *= d; p.vy = p.vy * d + p.ay * dt;
         p.x += p.vx * dt; p.y += p.vy * dt; p.size = Math.max(0, p.size + p.grow * dt);
-        if (p.kind === 'leaf') p.x += Math.sin(p.age * 3 + p.seed) * 22 * dt;
+        if (p.kind === 'leaf' || p.kind === 'seed') p.x += Math.sin(p.age * (p.kind === 'seed' ? 6.5 : 3) + p.seed) * 24 * dt;
       }
       arr[w++] = p;
     }
@@ -64,6 +64,39 @@ export class FxSystem {
       if (p.kind !== 'coin' && p.kind !== 'fish' && (p.x < vLeft || p.x > vRight || p.y < vTop || p.y > vBot)) continue;
       const k = p.age / p.life;
       switch (p.kind) {
+        case 'ember': {
+          c.globalAlpha = prev * p.alpha * (1 - k * k);
+          const ex = snap(p.x), ey = snap(p.y);
+          const tail = p.vx >= 0 ? -4 : 4;
+          c.fillStyle = '#eb6b26';
+          c.fillRect(ex + tail, ey + 1, 4, 2);
+          c.fillStyle = p.color;
+          c.fillRect(ex, ey, 3, 2);
+          if (k < 0.45) { c.fillStyle = '#ffffff'; c.fillRect(ex, ey, 2, 1); }
+          break;
+        }
+        case 'print': {
+          c.globalAlpha = prev * p.alpha * (1 - k);
+          const px = snap(p.x), py = snap(p.y);
+          c.fillStyle = p.color;
+          c.fillRect(px - 2, py, 3, 2);
+          c.fillRect(px + 2, py + 1, 3, 2);
+          break;
+        }
+        case 'seed': {
+          c.globalAlpha = prev * p.alpha * (k > 0.85 ? (1 - k) / 0.15 : 1);
+          const sx = snap(p.x), sy = snap(p.y);
+          const spin = Math.floor(p.age * 16 + p.seed) & 3;
+          c.fillStyle = p.color;
+          if (spin === 0 || spin === 2) {
+            c.fillRect(sx - 4, sy - 1, 9, 2);
+          } else {
+            c.fillRect(sx - 2, sy - 2, 5, 2);
+          }
+          c.fillStyle = '#7d5630';
+          c.fillRect(sx, sy + 1, 2, 2);
+          break;
+        }
         case 'px': {
           c.globalAlpha = prev * p.alpha * (1 - k * k);
           const s = Math.max(2, snap(p.size));

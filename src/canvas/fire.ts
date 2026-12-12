@@ -342,13 +342,27 @@ export function drawFireGround(c: CanvasRenderingContext2D, d: FireGroundDraw) {
     const pw = patch.width * S, ph = patch.height * S;
     c.drawImage(patch, rx - pw / 2, ry - ph / 2 + 2, pw, ph);
 
-    // Live subterranean Kalimantan peat glow breathing through the crater center
+    // Live subterranean Kalimantan peat glow + radiating smoldering ember veins (ARI #7)
     const pulse = d.reduced ? 0.8 : 0.68 + 0.32 * Math.sin(d.t * 5.8 + d.seed * 1.7);
     c.globalAlpha = (0.28 + d.level * 0.42) * pulse;
     c.fillStyle = '#b83718';
     c.fillRect(rx - 18, ry - 3, 36, 8);
     c.fillStyle = '#ff8c29';
     c.fillRect(rx - 11, ry - 1, 22, 4);
+    // Pulsing outer subsurface peat-ember fissure nodes that cool as water lowers d.level
+    for (let v = 0; v < 6; v++) {
+      const vp = d.reduced ? 0.7 : 0.35 + 0.65 * Math.abs(Math.sin(d.t * (3.6 + v * 0.5) + v * 1.9 + d.seed));
+      const ang = v * 1.04 + variant * 0.6;
+      const vx = rx + Math.round(Math.cos(ang) * (16 + (v % 2) * 8));
+      const vy = ry + Math.round(Math.sin(ang) * 7) + 1;
+      c.globalAlpha = vp * d.level * 0.78;
+      c.fillStyle = v % 2 === 0 ? '#ff9d3b' : '#e0481e';
+      c.fillRect(vx, vy, 3, 2);
+      if (vp > 0.82 && d.level > 0.5) {
+        c.fillStyle = '#fff0a6';
+        c.fillRect(vx + 1, vy, 1, 1);
+      }
+    }
     c.globalAlpha = 1;
     return;
   }
@@ -488,6 +502,16 @@ export function drawFirePit(c: CanvasRenderingContext2D, d: FireDraw) {
       c.globalAlpha = alpha;
       c.fillStyle = life < 0.25 ? '#ffffff' : life < 0.55 ? '#ffd45e' : life < 0.8 ? '#ff7b24' : '#c93418';
       c.fillRect(sx, sy, 2, life < 0.3 ? 3 : 2);
+    }
+    // 7. Pixel heat-shimmer distortion bands wavering above active flame crown (ARI #6)
+    for (let h = 0; h < 3; h++) {
+      const ph = (t * 1.45 + h * 0.33 + d.seed * 0.21) % 1;
+      const hy = Math.round(ry - fh - 8 - ph * 28);
+      const wob = Math.round(Math.sin(t * 12 + h * 2.4 + ph * 6) * 4 + lean * (0.5 + ph * 0.8));
+      const hw = Math.max(6, Math.round((18 - ph * 10) * scale));
+      c.globalAlpha = (1 - ph) * 0.22 * level;
+      c.fillStyle = h === 0 ? '#ffe5a3' : '#ffba6b';
+      c.fillRect(rx + wob - (hw >> 1), hy, hw, 2);
     }
     c.globalAlpha = 1;
   }

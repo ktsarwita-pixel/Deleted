@@ -680,6 +680,17 @@ export function drawWorldDecor(
     c.drawImage(glow, lx - 38, tipY - 22, 76, 76);
     c.globalAlpha = prev * 0.22;
     c.drawImage(glow, lx - 34, dy - 18, 68, 30);
+    // Tiny orbiting warm pixel moths around the rattan lantern (ARI #17)
+    if (motion) {
+      for (let m = 0; m < 2; m++) {
+        const ang = t * (3.2 + m * 1.1) + d.x * 0.07 + m * 3.1;
+        const mx = Math.round(lx + Math.cos(ang) * (9 + m * 4));
+        const my = Math.round(tipY + 10 + Math.sin(ang * 1.6) * (4 + m * 2));
+        c.globalAlpha = prev * (0.55 + 0.35 * Math.sin(t * 9 + m));
+        c.fillStyle = m === 0 ? '#fff6c4' : '#ffd982';
+        c.fillRect(mx, my, 2, 2);
+      }
+    }
     c.globalAlpha = prev;
     return;
   }

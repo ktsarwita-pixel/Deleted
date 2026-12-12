@@ -31,6 +31,35 @@ interface CloudBank {
 const bankCache = new Map<string, CloudBank>();
 let hazeVeilCanvas: HTMLCanvasElement | null = null;
 let sunVeilCanvas: HTMLCanvasElement | null = null;
+let cloudShadowCanvas: HTMLCanvasElement | null = null;
+function getCloudShadow(): HTMLCanvasElement {
+  if (cloudShadowCanvas) return cloudShadowCanvas;
+  const w = 128, h = 52;
+  const c = document.createElement('canvas'); c.width = w; c.height = h;
+  const ctx = c.getContext('2d')!;
+  const img = ctx.createImageData(w, h);
+  const d = img.data;
+  const lobes = [[38, 28, 30, 16], [66, 24, 34, 18], [92, 29, 26, 14]];
+  for (let y = 0; y < h; y++) {
+    for (let x = 0; x < w; x++) {
+      let den = 0;
+      for (const [cx, cy, rx, ry] of lobes) {
+        const u = 1 - Math.hypot((x - cx) / rx, (y - cy) / ry);
+        if (u > den) den = u;
+      }
+      if (den <= 0.08) continue;
+      const bayer = (BAYER4[(y >> 1) & 3][(x >> 1) & 3] + 0.5) / 16;
+      if (den * 1.25 < bayer * 0.65) continue;
+      const idx = (y * w + x) * 4;
+      d[idx] = 14; d[idx + 1] = 28; d[idx + 2] = 22;
+      d[idx + 3] = Math.round(Math.min(1, den * 1.4) * 95);
+    }
+  }
+  ctx.putImageData(img, 0, 0);
+  cloudShadowCanvas = c;
+  return c;
+}
+
 
 /** Pre-baked 64x64 directional peat-smoke atmosphere veil (zero per-frame gradients). */
 function getHazeVeil(): HTMLCanvasElement {
@@ -181,8 +210,8 @@ export function drawWorldGroundFog(
   if (right > 760) {
     let activeCount = 0;
     for (let i = 0; i < fires.length; i++) if (fires[i].intensity > 0) activeCount++;
+    const ratio = activeCount / Math.max(1, fires.length);
     if (activeCount > 0) {
-      const ratio = activeCount / fires.length;
       for (let i = 0; i < 5; i++) {
         const bank = getSmokeBank(i + 1, i % 3 === 0 ? 'warm' : 'peat');
         const speed = 13 + (i % 3) * 4 - wind.dir * 12;
@@ -194,6 +223,42 @@ export function drawWorldGroundFog(
         c.globalAlpha = prev * env * (0.12 + ratio * 0.18);
         c.drawImage(bank.canvas, snap(wx - bank.w), snap(wy - bank.h), bank.w * 2, bank.h * 2);
       }
+    }
+    // 3. Cool jade-cyan peat-hollow river mist hugging Sekat Bakar & Suaka Gambut stream banks (ARI #12)
+    const mistSpots: [number, number][] = [
+      [1382, 434], [1384, 586], [2298, 224], [2296, 488], [2302, 664], [2298, 868],
+    ];
+    const vL = view.x - view.width / view.scale / 2 - 220;
+    const vR = view.x + view.width / view.scale / 2 + 220;
+    const vT = view.y - view.height / view.scale / 2 - 140;
+    const vB = view.y + view.height / view.scale / 2 + 140;
+    for (let mIdx = 0; mIdx < mistSpots.length; mIdx++) {
+      const [mx0, my0] = mistSpots[mIdx];
+      if (mx0 < vL || mx0 > vR || my0 < vT || my0 > vB) continue;
+      const bank = getSmokeBank(mIdx % 3, 'mist');
+      const drift = reduced ? 0 : Math.sin(time * 0.36 + mIdx * 1.7) * 26 + wind.dir * 10;
+      const pulse = reduced ? 0.7 : 0.55 + 0.45 * Math.sin(time * 0.52 + mIdx * 2.1);
+      c.globalAlpha = prev * (0.09 + (1 - ratio) * 0.08) * pulse;
+      c.drawImage(bank.canvas, snap(mx0 + drift - bank.w * 0.9), snap(my0 - bank.h * 0.7), Math.round(bank.w * 1.8), Math.round(bank.h * 1.4));
+    }
+  }
+
+  // 4. Slow-drifting dappled cloud shadows gliding across village meadows, canopy & southern sea (ARI #15)
+  {
+    const cloud = getCloudShadow();
+    const vL = view.x - view.width / view.scale / 2 - 320;
+    const vR = view.x + view.width / view.scale / 2 + 320;
+    const vT = view.y - view.height / view.scale / 2 - 200;
+    const vB = view.y + view.height / view.scale / 2 + 200;
+    const worldSpan = 2960;
+    for (let ci = 0; ci < 7; ci++) {
+      const cy = 140 + ((ci * 173) % 1080);
+      if (cy < vT || cy > vB) continue;
+      const travel = reduced ? ci * 410 : (ci * 410 + time * (11 + (ci % 3) * 3) * (wind.dir >= 0 ? 1 : -1));
+      const cx = (((travel % worldSpan) + worldSpan) % worldSpan) - 140;
+      if (cx < vL || cx > vR) continue;
+      c.globalAlpha = prev * 0.16;
+      c.drawImage(cloud, snap(cx - cloud.width * 1.2), snap(cy - cloud.height * 1.1), Math.round(cloud.width * 2.4), Math.round(cloud.height * 2.2));
     }
   }
 
@@ -319,6 +384,12 @@ export function drawScreenAtmosphere(
         c.fillStyle = isEmber ? '#ffd27d' : '#c9c0ae';
         c.fillRect(snap(mx), snap(my), 2, 2);
       }
+    }
+    // Progressive daylight recovery as fires are extinguished (ARI #14)
+    if (remaining < 0.65) {
+      c.imageSmoothingEnabled = true;
+      c.globalAlpha = prev * ((0.65 - remaining) / 0.65) * 0.72;
+      c.drawImage(getSunVeil(), 0, 0, width, height);
     }
   } else {
     c.imageSmoothingEnabled = true;
