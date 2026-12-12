@@ -1715,7 +1715,7 @@ function drawBaliHarborBoat(
   const depX = Math.round(vDep * vDep * 118), depY = Math.round(vDep * vDep * 64);
   const bob = (motion ? Math.round(Math.sin(t * 2.1) * 2) : 0) + depY;
   const ready = world.fires.every(f => f.intensity <= 0);
-  const bx = 472; // port stern near pier landing (458)
+  const bx = 472 + depX; // port stern near pier landing (458)
   const by = 1204 + bob;
 
   if (layer === 'back') {
