@@ -1419,53 +1419,88 @@ function stasiunRisetGambut(c: CanvasRenderingContext2D) {
   weatherBuilding(c, x0 - 6, yRoof + 8, x1 - x0 + 12, 34, 43);
 }
 
-/* ---------- Paviliun Syahbandar Dermaga (Southern Harbor Ticket & Maritime Pavilion) ---------- */
+/* ---------- Paviliun Syahbandar Dermaga (Grand Nusantara Maritime Harbor Hall & Lighthouse Cupola) ---------- */
 function paviliunDermagaNusantara(c: CanvasRenderingContext2D) {
-  const x0 = 258, x1 = 366, yRoof = 898, yEave = 934;
-  // Ground shadow & dressed coastal andesite plinth (obstacle 256..368, 938..1006)
-  R(c, x0 - 8, 1002, x1 - x0 + 18, 10, '#141e1c48');
-  R(c, x0 - 4, 994, x1 - x0 + 8, 10, '#6e685b');
-  for (let sx = x0 - 2; sx < x1 + 2; sx += 14) {
-    R(c, sx, 995, 12, 7, ((sx / 14) | 0) % 2 ? '#968e7e' : '#aba290');
-    R(c, sx + 1, 995, 10, 2, '#cfc6b4');
+  const x0 = 256, x1 = 368, yRoof = 894, yEave = 934;
+  // Ground shadow, coastal coral-andesite masonry plinth & brass mooring rings (obstacle 256..368, 938..1006)
+  R(c, x0 - 12, 1002, x1 - x0 + 24, 12, '#101c1e54');
+  R(c, x0 - 5, 992, x1 - x0 + 10, 13, '#635d50');
+  for (let sx = x0 - 3; sx < x1 + 3; sx += 14) {
+    R(c, sx, 993, 12, 9, ((sx / 14) | 0) % 2 ? '#968e7e' : '#aca391');
+    R(c, sx + 1, 993, 10, 2, '#d8cfbd');
   }
-  // Front stone steps onto the Harbor Courtyard (y=1004..1048)
-  R(c, 294, 998, 36, 10, '#5e584c');
-  R(c, 296, 997, 32, 4, '#bd965e'); R(c, 296, 997, 32, 1, '#e6c892');
-  R(c, 295, 1002, 34, 4, '#a39a88'); R(c, 297, 1002, 30, 1, '#d1c8b6');
+  // 3-tier carved ulin & coastal sandstone steps onto the cobblestone harbor courtyard (y=1002..1048)
+  R(c, 292, 996, 40, 12, '#544e42');
+  R(c, 294, 995, 36, 4, '#c49b60'); R(c, 294, 995, 36, 1, '#ebd09a');
+  R(c, 293, 1000, 38, 4, '#ab834c'); R(c, 293, 1000, 38, 1, '#dfc089');
+  R(c, 292, 1004, 40, 4, '#9c9382'); R(c, 294, 1004, 36, 1, '#d4cbb8');
 
-  // Warm Nusantara terracotta-sirap hipped roof + sea-blue gable framing 'SYAHBANDAR' sign (312, 932)
-  shingles(c, x0 - 10, yRoof + 5, x1 + 10, yEave, '#78422b', '#4f291a', '#ad6545');
+  // Upper Balinese-Nusantara 2-tier Tumpang Harbor Lighthouse Cupola & Maritime Signal Mast!
+  R(c, 296, yRoof - 16, 32, 16, '#234a5e');
+  R(c, 298, yRoof - 14, 28, 12, '#2d637d');
+  // Sunlit lighthouse lantern gallery windows (live beacon sweeps in pixelRenderer!)
+  for (const lx of [301, 309, 317]) {
+    R(c, lx, yRoof - 12, 6, 8, '#ffdf85');
+    R(c, lx + 1, yRoof - 11, 4, 5, '#fff9d6');
+  }
+  poly(c, [[290, yRoof - 15], [312, yRoof - 27], [334, yRoof - 15]], '#78422b');
+  poly(c, [[294, yRoof - 15], [312, yRoof - 24], [330, yRoof - 15]], '#a85f40');
+  R(c, 291, yRoof - 16, 42, 2, '#ebd08a');
+  R(c, 311, yRoof - 33, 2, 7, '#f0cc75'); R(c, 310, yRoof - 35, 4, 3, '#fff3b8'); // golden kemuncak spire!
+  // Nautical signal yardarm mast on west gable
+  R(c, x0 + 12, yRoof - 24, 2, 26, '#b8c4c0'); R(c, x0 + 5, yRoof - 18, 16, 2, '#dce6e2');
+
+  // Main Nusantara terracotta-sirap hipped roof + carved sea-blue & gold pediment framing 'SYAHBANDAR' sign (312, 932)
+  shingles(c, x0 - 12, yRoof + 5, x1 + 12, yEave, '#78422b', '#4f291a', '#ad6545');
   ridge(c, x0 + 10, x1 - 10, yRoof - 1, '#59301e');
-  R(c, x0 + 8, yRoof - 5, 3, 5, '#ebd694'); R(c, x1 - 11, yRoof - 5, 3, 5, '#ebd694');
-  poly(c, [[280, yEave + 2], [312, yRoof + 6], [344, yEave + 2]], '#1f495e');
-  poly(c, [[284, yEave + 2], [312, yRoof + 10], [340, yEave + 2]], '#2d6885');
-  R(c, 282, yEave, 60, 3, '#e8c77e');
+  R(c, x0 + 6, yRoof - 4, 3, 5, '#ebd694'); R(c, x1 - 9, yRoof - 4, 3, 5, '#ebd694');
+  poly(c, [[276, yEave + 2], [312, yRoof + 5], [348, yEave + 2]], '#1d465c');
+  poly(c, [[280, yEave + 2], [312, yRoof + 9], [344, yEave + 2]], '#2b6785');
+  R(c, 278, yEave, 68, 3, '#ebd086');
 
-  // Maritime Turquoise & Gold Frieze
-  R(c, x0 - 6, yEave + 1, x1 - x0 + 12, 4, '#245e78');
-  R(c, x0 - 6, yEave + 5, x1 - x0 + 12, 3, '#f5efe0');
-  R(c, x0 - 6, yEave + 8, x1 - x0 + 12, 2, '#d4a650');
+  // Maritime Turquoise, Ivory & Gold Carved Frieze + Striped Coastal Shade Valance
+  R(c, x0 - 8, yEave + 1, x1 - x0 + 16, 4, '#245e78');
+  R(c, x0 - 8, yEave + 5, x1 - x0 + 16, 3, '#f5efe0');
+  R(c, x0 - 8, yEave + 8, x1 - x0 + 16, 2, '#d4a650');
+  for (let ax = x0 - 4; ax < x1 + 2; ax += 8) {
+    R(c, ax, yEave + 10, 4, 3, '#c9432e');
+    R(c, ax + 4, yEave + 10, 4, 3, '#f7f1e1');
+  }
 
-  // Sunlit coastal pavilion interior: Maritime Kalimantan-to-Bali Sea Chart, Ticket Counter & Lifebuoy!
-  R(c, x0 + 4, 944, x1 - x0 - 8, 50, '#3b2b1d');
-  plankWall(c, x0 + 6, 946, x1 - x0 - 12, 34, '#78593c', '#523a24', '#9e7853');
-  R(c, x0 + 6, 978, x1 - x0 - 12, 16, '#4f3823');
-  // Sea Route Chart (left)
-  R(c, 268, 950, 30, 20, '#2c4a59'); R(c, 270, 952, 26, 16, '#62b6c4');
-  R(c, 272, 953, 10, 6, '#5c9952'); R(c, 286, 961, 8, 5, '#68a658'); // Kalimantan -> Bali islands!
-  R(c, 279, 958, 8, 2, '#fff3b8'); // dotted voyage route
-  // Ticket Desk (center) + Orange/White Harbor Lifebuoy (right)
-  R(c, 294, 972, 36, 20, '#614326'); R(c, 292, 970, 40, 4, '#b88d56'); R(c, 292, 970, 40, 1, '#e6c58e');
-  R(c, 304, 965, 8, 5, '#f7f0dc'); R(c, 316, 964, 5, 6, '#e8c36b'); // ticket ledger & brass bell
+  // Sunlit coastal pavilion interior: Illuminated Kalimantan-to-Bali Sea Chart, Departure Board, Ticket Counter & Lifebuoy!
+  R(c, x0 + 4, 946, x1 - x0 - 8, 47, '#38281a');
+  plankWall(c, x0 + 6, 948, x1 - x0 - 12, 31, '#78593c', '#523a24', '#9e7853');
+  R(c, x0 + 6, 977, x1 - x0 - 12, 3, '#c49a5e');
+  R(c, x0 + 6, 980, x1 - x0 - 12, 13, '#4f3823');
+  R(c, 294, 947, 36, 2, '#fff7d1'); // warm ceiling lamp bar
+
+  // Left Bay: Framed Kalimantan-to-Bali Sea Chart + 'BALI' Departure Schedule Board
+  R(c, 265, 951, 28, 20, '#264252'); R(c, 267, 953, 24, 16, '#5cb4c4');
+  R(c, 269, 954, 9, 6, '#5c9952'); R(c, 281, 962, 8, 5, '#68a658');
+  R(c, 276, 959, 7, 2, '#fff3b8');
+
+  // Center Ticket Counter: Maritime Runner, Ticket Ledger, Brass Ship-Bell & Model Sailboat
+  R(c, 292, 973, 40, 20, '#5e4024'); R(c, 290, 971, 44, 4, '#bd9158'); R(c, 290, 971, 44, 1, '#ebd09a');
+  R(c, 299, 975, 26, 12, '#235c75'); R(c, 299, 985, 26, 2, '#f0c862');
+  R(c, 302, 965, 9, 6, '#f7f0dc'); R(c, 316, 964, 5, 6, '#ebd694'); // ledger & brass bell
+
+  // Right Bay: Orange/White Harbor Lifebuoy + Iron Ship Anchor Emblem
   R(c, 338, 952, 14, 14, '#d95330'); R(c, 341, 955, 8, 8, '#78593c');
   R(c, 343, 952, 4, 2, '#f7f3e8'); R(c, 343, 964, 4, 2, '#f7f3e8');
   R(c, 338, 957, 2, 4, '#f7f3e8'); R(c, 350, 957, 2, 4, '#f7f3e8');
 
+  // Front carved kayu ulin columns, open harbor veranda balustrade, coiled hawser & potted coastal palms/ferns!
   for (const cx of [x0 + 2, x1 - 7]) {
-    R(c, cx, 944, 5, 50, '#543921'); R(c, cx, 944, 2, 50, '#9c7144');
+    R(c, cx, 946, 5, 47, '#543921'); R(c, cx, 946, 2, 47, '#9c7144');
   }
-  weatherBuilding(c, x0 - 4, yRoof + 6, x1 - x0 + 8, 26, 57);
+  for (const [bx, bw] of [[x0 + 7, 27], [x1 - 34, 27]] as [number, number][]) {
+    R(c, bx, 980, bw, 3, '#bd935a'); R(c, bx, 980, bw, 1, '#ebd09a');
+    for (let sx = bx + 3; sx < bx + bw - 2; sx += 5) R(c, sx, 983, 2, 9, '#7d5834');
+  }
+  // Coiled hemp mooring rope & brass harbor bollard on east plinth + flanking potted tropical plants
+  R(c, x1 - 16, 990, 9, 5, '#cfb98a'); R(c, x1 - 14, 989, 5, 2, '#e8d7ae');
+  plant(c, x0 - 9, 998); plant(c, x1 + 4, 998);
+  weatherBuilding(c, x0 - 6, yRoof + 6, x1 - x0 + 12, 26, 57);
 }
 
 /** Eastern Suaka Gambut stream: tea-dark peat water, curved sandspit estuary & seamless Java Sea delta. */

@@ -1443,9 +1443,18 @@ function drawVillageGround(c: CanvasRenderingContext2D, w: GameWorld, m: Mem, vi
       R(c, 2522 - spin, 496, 3, 3, '#bcd0ca');
       R(c, 2456, 581, 2, 2, Math.sin(t * 4.4) > 0 ? '#6cf798' : '#29593a');
     }
-    // Paviliun Syahbandar (316, 964): glinting brass harbor ship-bell
-    if (vRight > 300 && vLeft < 335 && vBot > 950 && vTop < 985 && Math.sin(t * 3.2) > 0.65) {
-      R(c, 317, 964, 3, 2, '#fffbe0');
+    // Paviliun Syahbandar (312, 882): live rotating lighthouse cupola beacon, signal pennants & glinting brass bell!
+    if (vRight > 250 && vLeft < 380 && vBot > 860 && vTop < 995) {
+      const sweep = Math.sin(t * 2.4);
+      const lx = Math.round(311 + sweep * 8);
+      c.globalAlpha = 0.22 + 0.12 * Math.abs(sweep);
+      R(c, lx - 8, 880, 18, 10, '#ffe891');
+      c.globalAlpha = 1;
+      R(c, lx, 883, 4, 5, '#ffffff');
+      const wave = Math.round(Math.sin(t * 5.8) * 1.5);
+      R(c, 271, 876 + wave, 6, 3, '#eb5b38');
+      R(c, 271, 881 - wave, 5, 3, '#3898bd');
+      if (Math.sin(t * 3.2) > 0.65) R(c, 317, 964, 3, 2, '#fffbe0');
     }
   }
   // Sparkling water droplet trickle from Kebun Warga's Pancuran Bambu into rainwater barrel (467, 890)
