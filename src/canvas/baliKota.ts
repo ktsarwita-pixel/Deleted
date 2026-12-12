@@ -612,7 +612,7 @@ export function getBaliBackground(width: number, height: number): HTMLCanvasElem
  * After replacement (`replaced === true`): gleaming emerald-and-gold Balinese carved board
  * `"POSKO DONASI JALAN"` + red-white bunting + active wooden `KOTAK DONASI` table!
  */
-export function drawBaliShopSignAndBooth(
+function paintBaliShopSignAndBooth(
   c: CanvasRenderingContext2D,
   replaced: boolean,
   t: number,
@@ -629,6 +629,23 @@ export function drawBaliShopSignAndBooth(
     pixelSignText(c, 'TUTUP', cx, sy + 2, '#f1e7ce');
     return;
   }
+
+  // Architectural highlights and hand-carved details belong only to the renewed post.
+  // Pixel-sized roof accents, decorative ridge, eaves and carved entrance brackets.
+  for (let row=0;row<7;row++) {
+    const yy=269+row*4, inset=Math.max(0,20-row*3);
+    for(let xx=812+inset+(row%2)*5;xx<947-inset;xx+=10) {
+      R(c,xx,yy,5,1,row%2?'#e79963':'#e48959'); R(c,xx+6,yy+1,1,2,'#783b2b');
+    }
+  }
+  R(c,850,264,60,2,'#e7b779'); R(c,855,262,50,2,'#795039');
+  for(const px of [847,908]) { R(c,px,260,5,6,'#875537'); R(c,px+1,258,3,3,'#f0c989'); }
+  for (const px of [808,945]) {
+    R(c,px,331,5,51,'#694730'); R(c,px+1,332,2,48,'#d5a672');
+    for(let yy=337;yy<378;yy+=8){R(c,px+1,yy,3,1,'#f3d199');R(c,px+2,yy+2,2,2,'#a76c43');}
+    R(c,px-2,330,9,3,'#dcb781'); R(c,px-2,380,9,3,'#6d4830');
+  }
+  for(let xx=816;xx<945;xx+=8) { R(c,xx,329,5,2,'#edcc91'); R(c,xx+1,331,3,2,'#95603e'); }
 
   // REPLACED STATE: Gleaming Emerald & Balinese Gold Carved Signboard + Festive Bunting + Donation Box!
   // Fixed attachment points: only the lower cloth edge moves, without detached flags.
@@ -681,6 +698,14 @@ export function drawBaliShopSignAndBooth(
   for(let yy=349;yy<383;yy+=10){R(c,922,yy,3,6,'#c3945e');} R(c,921,368,2,3,'#f1d28b');
   R(c,897,386,26,4,'#b9a482'); for(let xx=898;xx<922;xx+=6)R(c,xx,388,1,2,'#8c806b');
   R(c,886,344,5,10,'#604730'); R(c,887,346,3,5,'#f3cf7a'); R(c,885,343,7,2,'#614a31');
+  // Copper hinges, service ledge trim, woven display baskets and interior lamplight.
+  for(const yy of [351,378]) {R(c,925,yy,3,2,'#e2bd7b'); R(c,926,yy,1,1,'#64472d');}
+  R(c,858,347,3,4,'#f4d991'); R(c,857,346,5,1,'#73523b');
+  for(const xx of [831,839,867]) { R(c,xx,370,6,4,'#b18250'); R(c,xx+1,371,4,1,'#e4bd7e'); R(c,xx+2,372,1,2,'#77523b'); }
+  R(c,899,350,23,1,'#a2ac84'); R(c,899,352,1,30,'#70836c');
+  R(c,903,377,13,7,'#d0b381'); R(c,905,378,9,1,'#f0d8a6');
+  for(let xx=904;xx<916;xx+=4) R(c,xx,380,2,2,'#96794f');
+
   // 17–20: entrance mat, notice, hanging plant and welcoming flowers.
   R(c,891,397,37,3,'#5a4b38'); R(c,894,396,31,2,'#ae8b5b');
   for(let xx=896;xx<923;xx+=5)R(c,xx,397,3,1,'#e3c18a');
@@ -713,6 +738,25 @@ export function drawBaliShopSignAndBooth(
     R(c, cx - 74, sy - 18, 148, 2, '#ffe891');
     c.globalAlpha = 1;
   }
+}
+
+// Composite the storefront at native world resolution before camera scaling. This
+// keeps animated bunting, sign lettering and the refreshed facade as crisp as the
+// cached building, even when the camera zoom is fractional.
+let shopLayer: HTMLCanvasElement | undefined;
+export function drawBaliShopSignAndBooth(c: CanvasRenderingContext2D, replaced: boolean, t: number, wind: Wind, motion: boolean) {
+  if (!shopLayer) { shopLayer = document.createElement('canvas'); shopLayer.width = 190; shopLayer.height = 170; }
+  const layer = shopLayer.getContext('2d')!;
+  layer.setTransform(1, 0, 0, 1, 0, 0);
+  layer.clearRect(0, 0, shopLayer.width, shopLayer.height);
+  layer.imageSmoothingEnabled = false;
+  layer.save(); layer.translate(-785, -250);
+  paintBaliShopSignAndBooth(layer, replaced, t, wind, motion);
+  layer.restore();
+  const smoothing = c.imageSmoothingEnabled;
+  c.imageSmoothingEnabled = false;
+  c.drawImage(shopLayer, 785, 250);
+  c.imageSmoothingEnabled = smoothing;
 }
 
 /** Ambient city sprites stay on the pixel grid and respect reduced motion. */
