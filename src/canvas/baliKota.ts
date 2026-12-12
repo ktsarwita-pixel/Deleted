@@ -36,8 +36,8 @@ function drawFrangipaniTree(c: CanvasRenderingContext2D, x: number, y: number, s
   for (let i = 0; i < 13; i++) {
     const dx = Math.round((hash(i, x) - .5) * 48 * scale);
     const dy = Math.round((-47 - hash(i, y) * 29) * scale);
-    R(c, x + dx, y + dy, 3, 3, '#fff4d6');
-    R(c, x + dx + 1, y + dy + 1, 1, 1, '#eac45d');
+    R(c, x + dx - 1, y + dy + 1, 5, 2, '#f5e8ca'); R(c, x + dx + 1, y + dy - 1, 2, 5, '#fff8dc');
+    R(c, x + dx + 1, y + dy + 1, 2, 2, '#eabf4f'); R(c, x + dx + 3, y + dy + 3, 1, 1, '#b95e53');
   }
 }
 
@@ -112,6 +112,8 @@ function drawOffering(c: CanvasRenderingContext2D, x: number, y: number) {
   R(c, x + 1, y + 1, 9, 3, '#d2a766');
   R(c, x + 1, y, 3, 2, '#edcc42'); R(c, x + 5, y, 3, 2, '#f4e8d4');
   R(c, x + 8, y, 2, 2, '#dd704d'); R(c, x + 5, y - 3, 1, 4, '#634e3b');
+  R(c, x + 1, y + 3, 9, 1, '#f0ca87'); for(let dx=2;dx<10;dx+=3) R(c,x+dx,y+2,1,2,'#947142');
+  R(c,x-1,y+1,2,1,'#6d934d'); R(c,x+10,y+1,2,1,'#6d934d');
 }
 
 function drawPalm(c: CanvasRenderingContext2D, x: number, y: number, t: number, motion: boolean) {
@@ -120,6 +122,7 @@ function drawPalm(c: CanvasRenderingContext2D, x: number, y: number, t: number, 
     const bend = Math.round(row * 0.5);
     R(c, x - 3 - bend, y - 7 - row * 7, 8, 8, row % 2 ? '#8e6946' : '#a27b50');
     R(c, x - 1 - bend, y - 7 - row * 7, 2, 7, '#c49a65');
+    R(c,x - 3 - bend,y - 2 - row * 7,7,1,'#6d5036'); R(c,x+2-bend,y-6-row*7,1,4,'#765639');
   }
   const tx = x - 8, ty = y - 83;
   for (const dir of [-1, 1]) {
@@ -128,10 +131,12 @@ function drawPalm(c: CanvasRenderingContext2D, x: number, y: number, t: number, 
       R(c, tx + dir * i * 6 - (dir < 0 ? 6 : 0) + sway, ty + i * 3, 9, 4, i % 2 ? '#315f3d' : '#3e7445');
       R(c, tx + dir * i * 6 - (dir < 0 ? 5 : 0) + sway, ty + i * 3 + 4, 4, 6, '#4d854e');
       R(c, tx + dir * i * 6 - (dir < 0 ? 5 : 0) + sway, ty + i * 3, 6, 1, '#80a85e');
+      if(i>1) { R(c,tx+dir*i*6+sway,ty+i*3+7,2,5+i%2*2,'#315b3d'); R(c,tx+dir*i*6+sway+2,ty+i*3+4,2,5,'#6f9b53'); }
     }
   }
   R(c, tx - 8, ty - 5, 17, 5, '#50814a');
-  R(c, tx - 5, ty + 2, 4, 4, '#ad864c'); R(c, tx + 1, ty + 3, 4, 4, '#8a693f');
+  R(c, tx - 5, ty + 2, 5, 5, '#ad864c'); R(c, tx + 1, ty + 3, 5, 5, '#8a693f'); R(c,tx-4,ty+3,2,1,'#ddbb77'); R(c,tx+2,ty+4,2,1,'#cbaa69');
+  for(let i=0;i<5;i++) { R(c,tx-2+i*3,ty-7-i*2,3,2,i%2?'#709d58':'#487a47'); }
 }
 
 function drawStoneLantern(c: CanvasRenderingContext2D, x: number, y: number) {
@@ -142,6 +147,8 @@ function drawStoneLantern(c: CanvasRenderingContext2D, x: number, y: number) {
   R(c, x - 2, y - 28, 4, 4, '#e8c777');
   R(c, x - 11, y - 36, 22, 4, '#675d4f'); R(c, x - 6, y - 39, 12, 3, '#a7977d');
   R(c, x - 2, y - 42, 4, 3, '#6d604f');
+  R(c,x-7,y-2,14,1,'#b0a58d'); R(c,x-3,y-17,1,11,'#c7b79b'); R(c,x+3,y-17,1,11,'#625b4e');
+  R(c,x-9,y-34,18,1,'#c0ae8d'); R(c,x-1,y-29,2,4,'#ffe2a0'); R(c,x-4,y-22,8,1,'#d1b890');
 }
 
 function drawRoadDrain(c: CanvasRenderingContext2D, x: number, y: number) {
@@ -160,6 +167,9 @@ function drawCourtyardWall(c: CanvasRenderingContext2D, x: number, y: number, wi
   for (let dx = 0; dx < width; dx += 44) {
     R(c, x + dx, y - 5, 7, 28, '#86412e'); R(c, x + dx - 2, y - 7, 11, 4, '#d29a61');
     R(c, x + dx + 2, y - 10, 3, 3, '#e9c37a');
+    R(c,x+dx+1,y-3,2,22,'#c16e49'); R(c,x+dx+4,y-3,2,22,'#6f392b');
+    R(c,x+dx-1,y+1,9,2,'#edb679'); R(c,x+dx-1,y+16,9,2,'#6d392c');
+    R(c,x+dx+2,y+6,3,3,'#e3aa70'); R(c,x+dx+3,y+7,1,1,'#7a402e');
   }
 }
 
@@ -169,6 +179,8 @@ function drawSawhorseBarrier(c: CanvasRenderingContext2D, x: number, y: number) 
   R(c, x + 27, y - 4, 3, 16, '#7a5230');
   R(c, x, y - 6, 32, 6, '#f2efe6');
   for (let sx = 0; sx < 32; sx += 8) R(c, x + sx, y - 6, 4, 6, '#e0482d');
+  R(c,x,y-6,32,1,'#fff6d9'); R(c,x,y-1,32,1,'#9f392b');
+  for(const dx of [3,27]) { R(c,x+dx,y-4,2,2,'#594633'); R(c,x+dx,y+6,2,1,'#d5a775'); }
 }
 
 function drawTrafficCone(c: CanvasRenderingContext2D, x: number, y: number) {
@@ -176,7 +188,8 @@ function drawTrafficCone(c: CanvasRenderingContext2D, x: number, y: number) {
   R(c, x - 5, y, 10, 3, '#d94e28');
   R(c, x - 3, y - 7, 6, 7, '#f26430');
   R(c, x - 3, y - 4, 6, 2, '#faf6eb');
-  R(c, x - 2, y - 11, 4, 4, '#f26430');
+  R(c, x - 2, y - 11, 4, 4, '#f26430'); R(c,x-2,y-10,1,6,'#ff9c53');
+  R(c,x-4,y+2,8,1,'#a93b27'); R(c,x-2,y-4,4,1,'#ffffff');
 }
 
 export function getBaliBackground(width: number, height: number): HTMLCanvasElement {
@@ -626,10 +639,11 @@ export function drawBaliDecor(c: CanvasRenderingContext2D, index: number, t: num
   if (d.kind === 'wall') { drawCourtyardWall(c, x, y - 24, d.size); return; }
   if (d.kind === 'planter') {
     R(c,x-2,y-3,27,5,'#3b5537'); R(c,x,y-12,22,10,'#984f38');
-    R(c,x-2,y-14,26,4,'#d48b5d'); R(c,x+2,y-9,3,6,'#d08055');
+    R(c,x-2,y-14,26,4,'#d48b5d'); R(c,x+2,y-9,3,6,'#d08055'); R(c,x+1,y-13,20,1,'#efb184');
+    for(let dx=4;dx<20;dx+=5){R(c,x+dx,y-8,3,1,'#e5a06e');R(c,x+dx+1,y-6,1,3,'#713c2c');}
     for(let i=0;i<5;i++) { const xx=x+2+i*4, h=8+(i%3)*3;
       R(c,xx,y-14-h,2,h,'#537d46'); R(c,xx-2,y-14-h,5,4,i%2?'#f6e4bc':'#e99982');
-      R(c,xx,y-13-h,2,2,'#edc75e'); }
+      R(c,xx,y-13-h,2,2,'#edc75e'); R(c,xx-2,y-10-h,2,2,'#87b26c'); R(c,xx+2,y-12-h,2,2,'#cce2a2'); }
     return;
   }
   if (d.kind === 'stall') {
@@ -637,28 +651,54 @@ export function drawBaliDecor(c: CanvasRenderingContext2D, index: number, t: num
     for(const dx of [3,44]) { R(c,x+dx,y-27,4,27,'#61462f'); R(c,x+dx+1,y-26,1,23,'#c39b68'); }
     R(c,x,y-33,50,9,'#efe1ba');
     for(let dx=0;dx<50;dx+=12) R(c,x+dx,y-33,6,9,'#be5840');
-    R(c,x-2,y-35,54,3,'#6e4732'); R(c,x+1,y-16,48,5,'#c09563');
+    R(c,x-2,y-35,54,3,'#6e4732'); R(c,x,y-34,50,1,'#f3c995');
+    for(let dx=2;dx<50;dx+=6){R(c,x+dx,y-24,3,2,(dx/6|0)%2?'#e8d8b5':'#a84535'); R(c,x+dx,y-32,1,7,'#f6dfb4');}
+    R(c,x+1,y-16,48,5,'#c09563');
     R(c,x+3,y-11,44,8,'#855637');
     for(let i=0;i<5;i++) { const xx=x+4+i*8; R(c,xx,y-23,7,7,'#ab7850');
-      R(c,xx+1,y-25,3,3,i%2?'#eabf53':'#82a35b'); R(c,xx+4,y-23,3,3,i%2?'#dc7750':'#e9d47b'); }
+      R(c,xx+1,y-25,3,3,i%2?'#eabf53':'#82a35b'); R(c,xx+4,y-23,3,3,i%2?'#dc7750':'#e9d47b');
+      R(c,xx+1,y-20,5,1,'#e0b47a'); R(c,xx+2,y-18,1,2,'#e0b47a'); R(c,xx+4,y-25,1,1,'#f9dc88'); }
     R(c,x+6,y-7,38,1,'#d2a36a'); for(let dx=5;dx<45;dx+=8){R(c,x+dx,y-10,1,5,'#573b2b'); R(c,x+dx+2,y-9,3,1,'#bb8451');} return;
   }
   if (d.kind === 'bench') {
     R(c,x,y-22,3,22,'#4a392c'); R(c,x+25,y-22,3,22,'#4a392c');
     R(c,x-2,y-26,32,5,'#ad754a'); R(c,x-2,y-18,32,4,'#8a5d3c');
+    for(let dx=3;dx<26;dx+=5) {R(c,x+dx,y-24,3,1,'#deb080'); R(c,x+dx,y-16,3,1,'#c08b5a');}
     R(c,x+1,y-25,25,1,'#d39d6b'); R(c,x+2,y-21,24,1,'#d09a67'); R(c,x+1,y-14,26,1,'#6d482f'); R(c,x+2,y-17,2,2,'#e2b783'); R(c,x+23,y-17,2,2,'#e2b783'); return;
   }
   if (d.kind === 'fence') {
-    R(c,x,y-29,4,29,'#604a35'); R(c,x+44,y-29,4,29,'#604a35');
-    R(c,x-3,y-25,54,4,'#bc9462'); R(c,x-3,y-12,54,4,'#bc9462');
-    for(let dx=1;dx<49;dx+=8) { R(c,x+dx,y-31,4,28,'#a37a4c'); R(c,x+dx,y-31,2,3,'#e0b780'); }
+    // Carved teak pickets, dark end grain, braced rails and cast-iron fasteners.
+    R(c,x-5,y-2,58,5,'#40583b');
+    R(c,x-4,y-25,56,5,'#644831'); R(c,x-4,y-13,56,5,'#644831');
+    R(c,x-3,y-26,54,3,'#d5aa71'); R(c,x-3,y-14,54,3,'#c6975f');
+    for(let dx=2;dx<47;dx+=8) {
+      const px=x+dx;
+      R(c,px-1,y-29,6,28,'#60442f'); R(c,px,y-32,4,31,'#a97948');
+      R(c,px+1,y-35,2,4,'#dcb17a'); R(c,px,y-31,1,26,'#dbab71');
+      R(c,px+3,y-28,1,25,'#785037'); R(c,px+1,y-26,2,2,'#f1cc8c');
+      R(c,px+1,y-14,2,2,'#59432e'); R(c,px+1,y-7,2,1,'#e3b77b');
+    }
+    for(const dx of [-3,45]) {
+      R(c,x+dx,y-30,7,30,'#60412d'); R(c,x+dx+1,y-28,3,26,'#b1804e');
+      R(c,x+dx-1,y-33,9,4,'#d8aa6f'); R(c,x+dx+2,y-36,3,3,'#edca89');
+      R(c,x+dx,y-5,7,2,'#503b2a');
+    }
+    // A few rooted flowering vines are part of the fence, not noisy ground texture.
+    for(const dx of [13,31]) {
+      R(c,x+dx,y-8,2,7,'#416c40'); R(c,x+dx-3,y-11,4,3,'#5a8d4b');
+      R(c,x+dx+1,y-15,4,3,'#74a65b'); R(c,x+dx-2,y-12,2,2,'#f0dcb9');
+      R(c,x+dx+2,y-16,2,2,'#e69783');
+    }
     return;
   }
   R(c,x,y-61,2,61,'#765638'); R(c,x-2,y-3,6,3,'#5a4933');
-  for(let i=0;i<18;i++) R(c,x+i,y-62-Math.floor(i*i/42),2,2,'#b9985e');
+  for(let i=0;i<18;i++) { const yy=y-62-Math.floor(i*i/42); R(c,x+i,yy,2,2,'#b9985e'); if(i%3===0) { R(c,x+i,yy-3,4,1,'#789358'); R(c,x+i+2,yy-5,3,2,'#9db274'); } }
+  for(let yy=y-55;yy<y-5;yy+=12){R(c,x-1,yy,4,2,'#c6a76b'); R(c,x,yy+2,1,6,'#b99459');}
   const tipX=x+17, tipY=y-68, flap=motion?Math.round(Math.sin(t*2.4+x*.02)):0;
   R(c,tipX,tipY,2,10,'#ddc28d'); R(c,tipX+1,tipY+5,6,4,'#f2e3b9');
   R(c,tipX+1+flap,tipY+9,5,5,'#d4ad67'); R(c,tipX+2+flap,tipY+14,3,2,'#e5d5aa');
+  R(c,tipX+2+flap,tipY+10,1,4,'#f9eac5'); R(c,tipX+5+flap,tipY+11,1,3,'#9b794d');
+  R(c,tipX+3+flap,tipY+16,1,5,'#e4c58a'); R(c,tipX+1+flap,tipY+20,5,2,'#f1d7a2');
 }
 
 export function drawBaliAmbient(c: CanvasRenderingContext2D, t: number, motion: boolean, donated: boolean) {
