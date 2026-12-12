@@ -666,31 +666,6 @@ export function drawBaliDecor(c: CanvasRenderingContext2D, index: number, t: num
     for(let dx=3;dx<26;dx+=5) {R(c,x+dx,y-24,3,1,'#deb080'); R(c,x+dx,y-16,3,1,'#c08b5a');}
     R(c,x+1,y-25,25,1,'#d39d6b'); R(c,x+2,y-21,24,1,'#d09a67'); R(c,x+1,y-14,26,1,'#6d482f'); R(c,x+2,y-17,2,2,'#e2b783'); R(c,x+23,y-17,2,2,'#e2b783'); return;
   }
-  if (d.kind === 'fence') {
-    // Carved teak pickets, dark end grain, braced rails and cast-iron fasteners.
-    R(c,x-5,y-2,58,5,'#40583b');
-    R(c,x-4,y-25,56,5,'#644831'); R(c,x-4,y-13,56,5,'#644831');
-    R(c,x-3,y-26,54,3,'#d5aa71'); R(c,x-3,y-14,54,3,'#c6975f');
-    for(let dx=2;dx<47;dx+=8) {
-      const px=x+dx;
-      R(c,px-1,y-29,6,28,'#60442f'); R(c,px,y-32,4,31,'#a97948');
-      R(c,px+1,y-35,2,4,'#dcb17a'); R(c,px,y-31,1,26,'#dbab71');
-      R(c,px+3,y-28,1,25,'#785037'); R(c,px+1,y-26,2,2,'#f1cc8c');
-      R(c,px+1,y-14,2,2,'#59432e'); R(c,px+1,y-7,2,1,'#e3b77b');
-    }
-    for(const dx of [-3,45]) {
-      R(c,x+dx,y-30,7,30,'#60412d'); R(c,x+dx+1,y-28,3,26,'#b1804e');
-      R(c,x+dx-1,y-33,9,4,'#d8aa6f'); R(c,x+dx+2,y-36,3,3,'#edca89');
-      R(c,x+dx,y-5,7,2,'#503b2a');
-    }
-    // A few rooted flowering vines are part of the fence, not noisy ground texture.
-    for(const dx of [13,31]) {
-      R(c,x+dx,y-8,2,7,'#416c40'); R(c,x+dx-3,y-11,4,3,'#5a8d4b');
-      R(c,x+dx+1,y-15,4,3,'#74a65b'); R(c,x+dx-2,y-12,2,2,'#f0dcb9');
-      R(c,x+dx+2,y-16,2,2,'#e69783');
-    }
-    return;
-  }
   R(c,x,y-61,2,61,'#765638'); R(c,x-2,y-3,6,3,'#5a4933');
   for(let i=0;i<18;i++) { const yy=y-62-Math.floor(i*i/42); R(c,x+i,yy,2,2,'#b9985e'); if(i%3===0) { R(c,x+i,yy-3,4,1,'#789358'); R(c,x+i+2,yy-5,3,2,'#9db274'); } }
   for(let yy=y-55;yy<y-5;yy+=12){R(c,x-1,yy,4,2,'#c6a76b'); R(c,x,yy+2,1,6,'#b99459');}
