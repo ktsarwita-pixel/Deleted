@@ -9,7 +9,19 @@ export const WATER = { x0: 202, x1: 650, y0: 549, y1: 734 };
 export const CANAL = { x0: 1350, x1: 1414, y0: 394, y1: 620 };
 export const CANAL_BRIDGE = { x0: 1340, x1: 1424, y0: 476, y1: 524 };
 /** Eastern Suaka Gambut stream (Sungai Sebuku): the far side of the expanded map. */
-export const STREAM = { x0: 2270, x1: 2330, y0: 128, y1: 1112 };
+export const STREAM = { x0: 2270, x1: 2330, y0: 128, y1: 1126 };
+/** Exact smooth S-meander + flared coastal estuary span [x0, x1] for the Suaka River (y=124..1180). */
+export function suakaStreamSpan(y: number): [number, number] {
+  const meander = Math.round(Math.sin(y * 0.017) * 3.5 + Math.cos(y * 0.041) * 1.5);
+  let flare = 0;
+  if (y > 936) {
+    const u = Math.min(1, (y - 936) / 184);
+    // Smooth cubic Hermite flare opening gracefully into the Java Sea
+    flare = Math.round((u * u * (3 - 2 * u)) * 44);
+  }
+  return [2270 + meander - flare, 2330 + meander + flare];
+}
+
 /** Kayu ulin patrol footbridge. The deck is walkable; the water under it is not. */
 export const STREAM_BRIDGE = { x0: 2250, x1: 2350, y0: 326, y1: 380 };
 /** Stilted kayu ulin scooping dock jutting out over the west bank of the Suaka stream. */
@@ -43,11 +55,12 @@ export function isCanalWater(x: number, y: number) {
 }
 
 export function isStreamWater(x: number, y: number) {
-  if (x < STREAM.x0 || x > STREAM.x1 || y < STREAM.y0 || y > STREAM.y1) return false;
-  // the deck spans the full channel, so nothing under the bridge counts as open water
+  if (y < STREAM.y0 || y > STREAM.y1) return false;
+  const [sx0, sx1] = suakaStreamSpan(y);
+  if (x < sx0 + 2 || x > sx1 - 2) return false;
   if (y >= STREAM_BRIDGE.y0 - 2 && y <= STREAM_BRIDGE.y1 + 2) return false;
   if (x <= SUAKA_DOCK.x1 + 2 && y >= SUAKA_DOCK.y0 - 2 && y <= SUAKA_DOCK.y1 + 2) return false;
-  if (x <= SUAKA_LOOKOUT.x1 + 2 && y >= SUAKA_LOOKOUT.y0 - 2 && y <= SUAKA_LOOKOUT.y1 + 2) return false;
+  if (y >= SUAKA_LOOKOUT.y0 - 2 && y <= SUAKA_LOOKOUT.y1 + 2) return false;
   return true;
 }
 
