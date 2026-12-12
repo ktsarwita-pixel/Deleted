@@ -418,6 +418,16 @@ function paint(ctx: CanvasRenderingContext2D, s: FrameSpec) {
       if (!back) P(17, ty + 4, 2, 4, L.topShade);
     }
 
+    if (s.pose === 'roadwork' && !back) {
+      // Sewn vest edging and reflective shoulder tabs.
+      P(13,ty+1,1,8,L.innerShade); P(22,ty+1,1,8,L.innerShade);
+      P(14,ty+1,2,1,L.trim); P(20,ty+1,2,1,L.trim);
+    }
+    if (s.pose === 'roadwork' && !back) {
+      // Pockets, fasteners and a small work badge.
+      P(14,ty+5,2,2,L.innerShade); P(20,ty+5,2,2,L.innerShade);
+      P(14,ty+5,2,1,L.topLight); P(20,ty+5,2,1,L.topLight); P(21,ty+2,1,1,'#f6dc94');
+    }
     if (L.kebaya && !back) {
       // Ibu Sari's embroidered V-neck kebaya lapel & gold brooch (peniti emas)
       P(16, ty, 4, 3, L.skin);
@@ -544,6 +554,8 @@ function paint(ctx: CanvasRenderingContext2D, s: FrameSpec) {
     if (s.pose === 'roadwork') {
       // Distinct work strokes, with the hands braced on the tool at each phase.
       const lift = [0, -1, -2, -1][f4];
+      // Sleeve seams distinguish protective clothing from bare arms.
+      P(9,ty+2,3,1,L.topLight); P(24,ty+2,3,1,L.topLight);
       if (s.who === 'road_worker_d') {
         // The marshal's free arm directs traffic while the other holds the flag.
         const wave = [0, -1, -2, -1][f4];
@@ -556,6 +568,8 @@ function paint(ctx: CanvasRenderingContext2D, s: FrameSpec) {
         P(13,ty+4+lift,7,3,L.skinShade); P(19,ty+3+lift,6,3,L.skin);
         P(23,ty+1,3,3,sleeve); P(25,ty+3,3,3,L.skinShade);
         P(24,ty+5+lift,4,3,L.skin); P(24,ty+5+lift,3,1,L.skinLight);
+      // Work-glove cuffs move with the hands through the four stroke frames.
+      P(24,ty+4+lift,3,1,'#d1bc91'); P(25,ty+5+lift,2,1,'#f2dfb1');
       }
     } else if (s.pose === 'pour') {
       for (const ax of [10, 23]) {

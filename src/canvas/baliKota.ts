@@ -226,6 +226,26 @@ function drawBeachJukung(c:CanvasRenderingContext2D,x:number,y:number,variant:nu
   R(c,x+32,y-10,12,3,'#728873');R(c,x+34,y-12,8,3,'#a5b89b');
   for(let j=0;j<3;j++){R(c,x+34+j*3,y-11,1,3,'#e0d6ae');R(c,x+34,y-10+j,8,1,'#768d7d');}
   R(c,x+58,y-11,10,4,'#775536');R(c,x+59,y-12,8,2,'#d0a367');R(c,x+60,y-10,1,2,'#dfbd83');R(c,x+64,y-10,1,2,'#dfbd83');
+  // Plank seams and hand-driven fasteners.
+  R(c,x+14,y-1,19,1,'#97603f'); R(c,x+50,y-1,19,1,'#97603f'); for(const dx of [17,30,57,70]) R(c,x+dx,y,1,1,'#edc88b');
+  // Carved bow chevrons and stern cap.
+  R(c,x+81,y-8,2,1,'#f2d688'); R(c,x+83,y-7,2,1,'#f2d688'); R(c,x-6,y-15,2,1,'#f2d688');
+  // Reinforced ribs and little cross-seat pegs.
+  for(const dx of [20,45,69]) {R(c,x+dx+1,y-10,1,3,'#f3d5a1'); R(c,x+dx+3,y-9,1,2,'#67472f');}
+  // Bamboo joints and bindings on the far float.
+  for(const dx of [9,37,62,84]) {R(c,x+dx,y-20,1,2,'#8a6b43'); R(c,x+dx+1,y-20,2,1,'#e7d29d');}
+  // Near float nodes and sunlit tips.
+  for(const dx of [12,39,65,85]) {R(c,x+dx,y+10,1,2,'#8c7048'); R(c,x+dx+1,y+10,3,1,'#f0d9a3');}
+  // Crossed rattan lashings secure the booms.
+  for(const dx of [18,69]) {R(c,x+dx-1,y+6,1,3,'#ecd095'); R(c,x+dx+3,y+7,1,2,'#9c7448');}
+  // Mast foot, furled sail stitching and tie-downs.
+  R(c,x+47,y-12,5,2,'#705037'); for(const dx of [32,44,56,68]) R(c,x+dx,y-14-Math.floor((dx-29)/4*.9),1,2,'#e6c28a');
+  // Basket weave, rim and fishing-net knots.
+  R(c,x+59,y-11,8,1,'#ecd09b'); R(c,x+61,y-9,1,2,'#4e402c'); R(c,x+65,y-9,1,2,'#4e402c'); R(c,x+37,y-10,1,1,'#e4dcb6');
+  // Small paddle nested inside the hull.
+  R(c,x+73,y-10,11,1,'#e8c991'); R(c,x+83,y-11,4,2,'#bc8b57'); R(c,x+84,y-11,2,1,'#f3d29a');
+  // Painted waterline dashes and a glint in the protective eye.
+  for(const dx of [16,28,40,52,64,76]) R(c,x+dx,y-4,3,1,'#f3d598'); R(c,x+88,y-6,1,1,'#fff3ce');
 }
 
 export function getBaliBackground(width: number, height: number): HTMLCanvasElement {

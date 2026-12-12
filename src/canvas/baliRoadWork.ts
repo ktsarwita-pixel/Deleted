@@ -13,19 +13,25 @@ export function drawRoadTools(c:CanvasRenderingContext2D,x:number,y:number,i:num
   pixelLine(c,topX-1,topY,tipX-1,tipY,'#493629',4);
   pixelLine(c,topX,topY,tipX,tipY,'#b98a54',2);
   R(c,topX-3,topY-3,9,4,'#543a29'); R(c,topX-2,topY-3,7,2,'#e0bb7d');
+  // Grip collar and polished hand-worn shaft.
+  R(c,topX-1,topY+6,3,2,'#e3bb7c'); R(c,topX,topY+10,1,5,'#8c623e');
   if(i===0) { // shovel blade digs and lifts asphalt
     R(c,tipX-6,tipY-1,13,4,'#3b4540'); R(c,tipX-8,tipY+2,17,5,'#77877e');
     R(c,tipX-6,tipY+7,13,3,'#a8b4a5'); R(c,tipX-3,tipY+10,7,2,'#66756f');
+    R(c,tipX-5,tipY+3,11,1,'#c3cec0'); R(c,tipX-4,tipY+6,8,1,'#596c62');
     if(frame===2){R(c,tipX-8,tipY+2,15,3,'#43403a');R(c,tipX-4,tipY,7,2,'#746859');}
   } else if(i===1) { // rake drags from side to side
     R(c,tipX-13,tipY,27,3,'#343d38'); R(c,tipX-12,tipY,25,1,'#bbc6b3');
     for(let j=-10;j<=10;j+=5)R(c,tipX+j,tipY+3,2,5,'#89998b');
+    R(c,tipX-11,tipY+1,23,1,'#d4d7bd'); R(c,tipX-2,tipY-2,4,2,'#b3b69b');
   } else if(i===2) { // rammer rises, then lands on the road
     R(c,tipX-5,tipY-1,11,5,'#46534c'); R(c,tipX-12,tipY+4,25,5,'#323e38'); R(c,tipX-10,tipY+4,21,2,'#aab7a7');
     if(frame===0){R(c,tipX-17,tipY+8,4,2,'#a39778');R(c,tipX+14,tipY+6,3,2,'#a39778');}
+    R(c,tipX-7,tipY+5,15,1,'#d3d4b7'); R(c,tipX-10,tipY+8,20,1,'#566258');
   } else { // signal flag waves on its pole
     R(c,topX+3,topY-2,16,11,'#75392e');R(c,topX+4,topY-1,14,8,'#cf4d35');
     R(c,topX+5,topY+2,12,3,'#f7e5bc');R(c,topX+16,topY,2,6,'#ed8260');
+    R(c,topX+5,topY,1,7,'#f5ad7a'); R(c,topX+14,topY+5,2,2,'#a3382c');
   }
 }
 
@@ -36,6 +42,7 @@ export function drawRoadMaterials(c:CanvasRenderingContext2D,x:number,y:number,i
   R(c,xx-12,yy-1,27,4,'#343831'); R(c,xx-8,yy-4,18,3,'#514b3d');
   R(c,xx-5,yy-6,11,2,'#6c6250');
   for(let k=0;k<5;k++){R(c,xx-9+k*4,yy-2-(k%2)*2,2,1,k%2?'#9d8e72':'#746a56');}
+  R(c,xx-6,yy-3,3,1,'#c0ae89'); R(c,xx+5,yy-4,2,1,'#b2a17e');
   if(i===0 && frame===2){R(c,xx-2,yy-9,3,2,'#8a7d62');R(c,xx+6,yy-12,2,2,'#9e9073');}
   if(i===2 && frame===0){R(c,xx-13,yy-6,3,2,'#a79a7c');R(c,xx+13,yy-8,3,2,'#a79a7c');}
 }
@@ -116,6 +123,26 @@ function rollerSprite(frame:number) {
     R(c,35,40,23,3,'#624b2e');R(c,37,40,18,1,'#e6c16e');
     for(let j=0;j<4;j++){R(c,39+j*4,42,2,2,'#3c3c31');R(c,41+j*4,42,2,2,'#dbad4b');}
     R(c,5,28,3,4,'#f6df9f');R(c,7,30,1,2,'#fff3ca');
+    // Hood rivets and access plate.
+    R(c,12,30,1,1,'#f8dc96'); R(c,28,30,1,1,'#694923'); R(c,19,26,5,1,'#ffe1a2');
+    // Exhaust clamp and soot cap.
+    R(c,11,19,5,1,'#b5a375'); R(c,13,14,2,1,'#302e28');
+    // Cab glazing reflections and window gasket.
+    R(c,36,15,1,13,'#455d55'); R(c,37,18,1,7,'#d5dfc4'); R(c,53,16,2,1,'#d5dfc4');
+    // Operator hardhat rim and reflective vest tab.
+    R(c,40,20,13,1,'#f7dc89'); R(c,40,32,3,2,'#fce2a5'); R(c,48,32,3,2,'#fce2a5');
+    // Steering-column hardware and control lever.
+    R(c,56,29,1,5,'#a69c78'); R(c,54,30,2,1,'#d4bf8a'); R(c,54,27,2,2,'#393e34');
+    // Canopy lip, bolts and underside shade.
+    R(c,34,10,25,1,'#f9df9f'); R(c,35,13,1,1,'#e3c681'); R(c,58,13,1,1,'#e3c681');
+    // Tread blocks and wheel hub highlights.
+    R(c,11,42,2,3,'#2e352e'); R(c,26,42,2,3,'#2e352e'); R(c,17,40,4,1,'#d6d1b5');
+    // Drum end caps and bearing bolts.
+    R(c,59,40,1,4,'#d9d8b7'); R(c,80,40,1,4,'#45594f'); R(c,60,45,1,1,'#eee3b9');
+    // Scraper bracket, hose and hydraulic pivot.
+    R(c,55,35,3,1,'#d0ab63'); R(c,55,36,1,4,'#403d30'); R(c,56,39,2,2,'#a18d5e');
+    // Chassis warning stripe and service step.
+    R(c,37,43,2,1,'#efca70'); R(c,45,43,2,1,'#efca70'); R(c,37,45,13,1,'#9c8357');
     for(const [px,py] of [[12,24],[31,24],[34,38],[54,38],[59,36],[79,36]]) R(c,px,py,1,1,'#f6dda0');
   });rollerFrames.set(frame,cv);return cv;
 }
