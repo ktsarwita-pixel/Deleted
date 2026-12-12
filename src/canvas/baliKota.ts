@@ -578,8 +578,6 @@ export function getBaliBackground(width: number, height: number): HTMLCanvasElem
   drawShopSprite(c, 432, 402, false);
   drawShopSprite(c, 804, 402, true);
   drawShrineSprite(c, 1140, 366);
-  drawHouseSprite(c, 390, 680, 0);
-  drawHouseSprite(c, 1140, 680, 1);
 
   cachedBaliBg = cv;
   return cv;
@@ -754,6 +752,21 @@ export function drawBaliShopSignAndBooth(c: CanvasRenderingContext2D, replaced: 
   c.imageSmoothingEnabled = true;
   c.drawImage(getShopTextLayer(replaced), 810, 304, 140, 24);
   c.imageSmoothingEnabled = smoothing;
+}
+
+// Houses are transparent, cached sprites: render them in the world depth queue,
+// not the ground bitmap, so people and garden walls can pass behind their roofs.
+const baliHouseLayers: HTMLCanvasElement[] = [];
+export function drawBaliHouse(c: CanvasRenderingContext2D, index: number) {
+  if (!baliHouseLayers[index]) {
+    const layer = document.createElement('canvas');
+    layer.width = 212; layer.height = 158;
+    const ctx = layer.getContext('2d')!;
+    ctx.imageSmoothingEnabled = false;
+    drawHouseSprite(ctx, 20, 140, index);
+    baliHouseLayers[index] = layer;
+  }
+  c.drawImage(baliHouseLayers[index], (index === 0 ? 390 : 1140) - 20, 680 - 140);
 }
 
 /** Ambient city sprites stay on the pixel grid and respect reduced motion. */

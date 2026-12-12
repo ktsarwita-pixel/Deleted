@@ -13,7 +13,7 @@ import { FxSystem } from './fx';
 import { canStand, CUTSCENE, INITIAL_FIRE_HOTSPOTS, isOnUnifiedPath } from './worldData';
 import { DropletField, Pendulum, RippleField, Spring, windAt, windAtFast, type Wind } from './physics';
 import { renderNusantaraVoyageOverlay, voyageDepartureOffset, warmupNusantaraAtlas } from './nusantaraVoyage';
-import { drawBaliAmbient, drawBaliDecor, drawBaliPierBoat, drawBaliShopSignAndBooth } from './baliKota';
+import { drawBaliAmbient, drawBaliDecor, drawBaliHouse, drawBaliPierBoat, drawBaliShopSignAndBooth } from './baliKota';
 import { drawPierFoam, drawPierReflections, fishJumpStaysInWater, isOceanWater, isStreamWater, isWater, OCEAN, OCEAN_DOCK, onPier, pierRippleSpots, PIER, STREAM, STREAM_BRIDGE, suakaStreamSpan } from './water';
 import { drawFireGround, drawFirePit, fireLightRadius } from './fire';
 import { drawScreenAtmosphere, drawWorldCanopySmoke, drawWorldGroundFog } from './fog';
@@ -2127,6 +2127,11 @@ export function renderGameWorld(c: CanvasRenderingContext2D, world: GameWorld, v
   const npcMotion: MotionInfo = { dt: m?.dt ?? 0, vx: 0, vy: 0, speed: 0, lean: 0, wind, reduced: !motion };
 
   if (isBali) {
+    // Sort each house at its ground contact rather than flattening it into the terrain.
+    for (let i = 0; i < 2; i++) {
+      const hx = i === 0 ? 390 : 1140;
+      if (preview || (hx + 190 >= cLeft && hx - 20 <= cRight && 680 >= cTop && 550 <= cBot)) pushSort(680, 18, i);
+    }
     // Pedestrians are decorative, non-blocking, and stay on the two road edges.
     // Separate short routes keep them away from the donation entrance and pier.
     if (world.baliCutsceneAge == null) {
@@ -2258,6 +2263,7 @@ export function renderGameWorld(c: CanvasRenderingContext2D, world: GameWorld, v
   for (let n = 0; n < sortCount; n++) {
     const slot = sortPool[sortOrder[n]];
     switch (slot.kind) {
+      case 18: drawBaliHouse(c, slot.idx); break;
       case 15: drawBaliDecor(c, slot.idx, t, motion); break;
       case 17: {
         const who: Who = (['bali_woman', 'bali_man_blue', 'bali_woman_gold', 'bali_man', 'bali_woman_rose', 'bali_man_ochre'] as Who[])[slot.idx];
