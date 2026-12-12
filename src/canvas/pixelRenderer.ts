@@ -2127,6 +2127,27 @@ export function renderGameWorld(c: CanvasRenderingContext2D, world: GameWorld, v
   const npcMotion: MotionInfo = { dt: m?.dt ?? 0, vx: 0, vy: 0, speed: 0, lean: 0, wind, reduced: !motion };
 
   if (isBali) {
+    // Pedestrians are decorative, non-blocking, and stay on the two road edges.
+    // Separate short routes keep them away from the donation entrance and pier.
+    if (world.baliCutsceneAge == null) {
+      const routes: [number, number, number, number][] = [
+        [85, 200, 419, 0], [355, 600, 419, 8], [1000, 1325, 419, 19],
+        [90, 350, 562, 5], [620, 1010, 562, 14], [1080, 1350, 562, 23],
+      ];
+      routes.forEach(([left, right, y, offset], i) => {
+        const speed = 23, travel = (right - left) / speed, pause = 1.2;
+        const cycle = 2 * (travel + pause);
+        const phase = motion ? (t + offset) % cycle : travel * (i % 2 ? .7 : .3);
+        let nx: number, vx = 0;
+        if (phase < travel) { nx = left + phase * speed; vx = speed; }
+        else if (phase < travel + pause) nx = right;
+        else if (phase < 2 * travel + pause) { nx = right - (phase - travel - pause) * speed; vx = -speed; }
+        else nx = left;
+        if (!motion) vx = 0;
+        if (preview || (nx >= cLeft - 30 && nx <= cRight + 30 && y >= cTop && y - 70 <= cBot))
+          pushSort(y, 17, i, Math.round(nx), vx);
+      });
+    }
     // Residents stay clear of the arrival and donation cutscene.
     if (world.baliCutsceneAge == null) { pushSort(706, 16, 0); pushSort(706, 16, 1); }
     for (let i = 0; i < BALI_DECORS.length; i++) {
@@ -2238,6 +2259,18 @@ export function renderGameWorld(c: CanvasRenderingContext2D, world: GameWorld, v
     const slot = sortPool[sortOrder[n]];
     switch (slot.kind) {
       case 15: drawBaliDecor(c, slot.idx, t, motion); break;
+      case 17: {
+        const who: Who = slot.idx % 2 ? 'bali_man' : 'bali_woman';
+        const nx = slot.a, ny = slot.y, vx = slot.b;
+        const spec = npcSpec(who, nx, ny, world, motion ? t + slot.idx : 0);
+        spec.pose = vx ? 'walk' : 'stand';
+        spec.dir = vx < 0 ? 'left' : vx > 0 ? 'right' : 'down';
+        spec.frame = vx ? Math.floor((t * 23 + slot.idx * 17) / 10.5) & 7 : 0;
+        spec.gait = vx ? ((t * 23 + slot.idx * 17) % 84) / 84 : 0;
+        spec.glance = 0; spec.mouth = false; spec.sway = vx ? 1 : 0;
+        const pedestrianMotion: MotionInfo = { ...npcMotion, vx, speed: Math.abs(vx) };
+        drawShadow(c, nx, ny); drawCharacter(c, nx, ny, spec, pedestrianMotion); break;
+      }
       case 16: {
         const who: Who = slot.idx === 0 ? 'bali_woman' : 'bali_man';
         const nx = slot.idx === 0 ? 734 : 974, ny = slot.idx === 0 ? 706 : 706;
