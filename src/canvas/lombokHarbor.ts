@@ -127,18 +127,63 @@ export function renderLombok(c:CanvasRenderingContext2D,w:GameWorld,v:Viewport) 
   add(372,()=>lombokShadow(c,770,373,145,24));
   add(373,()=>{
     c.save();c.translate(770,373);c.scale(1.12,1.55);c.translate(-770,-373);
-    R(c,695,365,151,7,'#6b5540');R(c,701,309,138,58,'#765043');R(c,706,313,128,50,'#eac59c');
-    for(let yy=334;yy<362;yy+=7)R(c,707,yy,126,1,'#d3a77c');
-    R(c,704,316,132,15,'#963d37');for(let k=0;k<8;k++){R(c,706+k*16,316,8,14,'#f8e5c1');R(c,714+k*16,316,8,14,'#d95850');R(c,706+k*16,329,16,3,k%2?'#9d4037':'#d69a77');}
-    for(const dx of [712,775]){R(c,dx,337,31,22,'#476b67');R(c,dx+3,340,25,15,'#a6d0c1');R(c,dx+15,340,2,15,'#6b8c7b');R(c,dx+4,341,8,2,'#dcf0d8');}
-    R(c,748,333,22,34,'#473b31');R(c,752,336,14,30,'#937151');R(c,762,351,2,2,'#f5db91');
-    R(c,699,290,144,23,'#593d31');R(c,702,293,138,17,'#f4dfb9');text(c,w.lombokShopOpened?'STRAWBERRY WIRA':'RUKO KOSONG',771,301,'#9f3536',w.lombokShopOpened?7:8);
-    R(c,706,359,29,7,'#654534');for(let j=0;j<3;j++){R(c,710+j*8,355,6,5,'#df4b44');R(c,711+j*8,354,4,2,'#558a48');}
-    R(c,774,362,45,4,'#6a4a34');R(c,777,358,39,4,'#a47551');
-    // Hanging berry emblem, display jars and shaded door frame.
-    R(c,817,335,11,15,'#70463b');R(c,819,338,7,8,'#c93f3e');R(c,820,336,5,3,'#5c914d');R(c,820,341,1,1,'#ffe3a1');R(c,823,343,1,1,'#ffe3a1');
-    for(let j=0;j<3;j++){R(c,780+j*10,351,6,5,'#dc6655');R(c,781+j*10,350,4,1,'#f7e1b5');}
-    R(c,747,332,24,2,'#d69b71');R(c,746,334,2,33,'#684834');R(c,771,334,2,33,'#684834');
+    const open=!!w.lombokShopOpened;
+    // A proper pitched roof, with stepped clay tiles and a carved ridge.
+    poly(c,[[693,299],[708,277],[727,267],[808,267],[829,277],[847,299]],'#4b3028');
+    for(let row=0;row<9;row++){
+      const yy=270+row*3, inset=Math.max(0,27-row*3), x0=700+inset, ww=140-inset*2;
+      R(c,x0,yy,ww,3,row%2?'#a84c3b':'#bf5b45');
+      for(let dx=(row%2)*5;dx<ww-5;dx+=10){R(c,x0+dx,yy,8,1,'#e18d66');R(c,x0+dx+8,yy+1,1,2,'#77362c');R(c,x0+dx+2,yy+2,4,1,'#ce6b50');}
+    }
+    R(c,725,265,85,4,'#59372a');R(c,728,264,79,1,'#e2b477');
+    for(const xx of [721,810]){R(c,xx,263,5,5,'#7f5034');R(c,xx+1,261,3,2,'#e1b271');}
+    R(c,690,297,158,5,'#4e3228');R(c,694,297,150,2,'#d48d61');
+    // Stucco walls, raised stone plinth, quoins and warm timber framing.
+    R(c,696,301,148,67,'#553c30');R(c,700,302,140,63,open?'#efc99c':'#c9b49a');
+    for(let yy=303;yy<361;yy+=6){R(c,701,yy,138,1,open?'#d8ad81':'#b49c83');for(let xx=703+(yy%12?0:9);xx<837;xx+=18)R(c,xx,yy+1,1,5,'#e8c39c');}
+    R(c,694,364,152,8,'#655140');R(c,696,365,148,2,'#c4a580');
+    for(let xx=698;xx<842;xx+=13){R(c,xx,368,11,2,'#aa9272');R(c,xx+11,368,1,3,'#55483a');}
+    for(const xx of [698,835]){R(c,xx,302,6,63,'#6e4934');R(c,xx+1,303,2,60,'#d4a775');R(c,xx-2,302,10,3,'#e0b682');R(c,xx-2,361,10,4,'#583c2d');}
+    // A substantial framed sign, with berry medallions flanking the name.
+    R(c,698,289,144,24,'#503328');R(c,700,290,140,20,open?'#9e3835':'#7d6a53');
+    R(c,702,292,136,16,open?'#fff0cf':'#c4b396');R(c,703,293,134,1,'#fff6dc');R(c,703,307,134,1,'#c7936c');
+    if(open){
+      for(const bx of [708,830]){R(c,bx-3,297,7,7,'#ad3034');R(c,bx-2,296,5,6,'#e9544a');R(c,bx-1,294,3,2,'#538549');R(c,bx-1,299,1,1,'#ffe3a1');}
+      text(c,'STRAWBERRY WIRA',769,300,'#983435',7);
+    } else {text(c,'RUKO KOSONG',770,300,'#665545',8);R(c,706,294,1,13,'#aa9378');R(c,829,294,1,13,'#aa9378');}
+    // Deep striped canvas awning: scallops, rods and cast shadow.
+    R(c,702,314,136,3,'#6b4031');
+    for(let k=0;k<10;k++){
+      const xx=703+k*13;R(c,xx,317,13,11,open?(k%2?'#bd4f46':'#f6e1c2'):'#b7aa91');
+      R(c,xx,326,13,3,open?(k%2?'#8d3b37':'#d5b992'):'#8e806a');
+      R(c,xx+1,317,2,9,open?(k%2?'#e6816e':'#fff1d5'):'#d5c6aa');R(c,xx+3,329,8,2,open?(k%2?'#ae4740':'#eed5ae'):'#a6987e');
+    }
+    R(c,703,331,134,3,'#614332');
+    // Two deep display windows, with reflected glass, shelves and stock.
+    for(const wx of [710,785]){
+      R(c,wx-2,334,38,28,'#4d352b');R(c,wx,336,34,23,'#bc8a5d');R(c,wx+2,338,30,19,'#426d6a');
+      R(c,wx+4,339,26,15,'#89b7a7');R(c,wx+5,340,7,2,'#d9efe0');R(c,wx+7,342,2,6,'#c4e4d4');R(c,wx+23,340,5,1,'#e3f0dc');
+      R(c,wx+3,350,28,2,'#5e5140');R(c,wx+16,338,2,19,'#704c35');
+      if(open)for(let j=0;j<3;j++){R(c,wx+4+j*9,346,6,4,'#e2b789');R(c,wx+5+j*9,347,4,3,'#d34840');R(c,wx+6+j*9,345,2,2,'#598e52');}
+      R(c,wx-3,359,40,3,'#66432f');R(c,wx-2,359,38,1,'#e2b17a');
+    }
+    // Full-height paneled door with individual panes, hardware and entry step.
+    R(c,749,332,27,34,'#402d25');R(c,752,334,21,32,open?'#986744':'#806a53');R(c,754,336,17,11,'#496c67');R(c,756,337,13,8,'#a5cec0');
+    R(c,761,336,2,11,'#6c4d38');R(c,754,349,17,13,'#694532');R(c,756,351,6,8,'#ae8055');R(c,764,351,5,8,'#ae8055');R(c,769,348,2,3,'#f5db91');
+    R(c,746,365,34,3,'#51392b');R(c,743,368,40,3,'#c9a781');R(c,740,371,46,2,'#e0c49b');
+    if(open){
+      // Side-hung strawberry sign and warm lanterns frame the entrance.
+      R(c,827,332,2,4,'#674534');R(c,823,335,10,14,'#55372a');R(c,824,336,8,12,'#f4deb7');R(c,825,339,6,6,'#c73539');R(c,826,338,4,2,'#63954c');R(c,826,341,1,1,'#ffdc87');R(c,829,343,1,1,'#ffdc87');
+      for(const lx of [705,830]){R(c,lx,332,2,3,'#58402f');R(c,lx-2,335,6,8,'#78513a');R(c,lx-1,336,4,5,'#f7cf7b');R(c,lx,337,2,3,'#ffecb2');}
+      // Fruit crates, woven baskets and flower planters at the storefront.
+      for(const bx of [706,814]){R(c,bx,357,20,8,'#68432e');R(c,bx+1,358,18,6,'#b58355');R(c,bx+2,360,16,1,'#775033');for(let j=0;j<3;j++){R(c,bx+2+j*6,354,5,5,'#bd3637');R(c,bx+3+j*6,355,3,3,'#ef5b4d');R(c,bx+3+j*6,353,3,2,'#568747');}}
+      for(const fx of [704,832]){R(c,fx,361,5,4,'#a65d3e');R(c,fx-2,358,9,3,'#548447');R(c,fx,356,2,2,'#f4c4b3');R(c,fx+4,357,2,2,'#fff0c4');}
+      R(c,760,357,9,5,'#ede4c5');text(c,'OPEN',764,359,'#863b35',3);
+    }else{
+      // Keep the abandoned-shop state distinct until Wira claims it.
+      R(c,713,341,26,3,'#8d775a');R(c,788,344,26,3,'#8d775a');R(c,790,347,1,6,'#6e6252');
+      R(c,811,354,12,9,'#968b79');R(c,814,352,5,2,'#b6a991');
+    }
     c.restore();
   });
   // Raised beds are split by row so the character can walk behind and in front.
