@@ -1,4 +1,4 @@
-import { drawRoadTools, drawRoadMaterials, drawRoadRoller, drawRoadCar, drawRepairedRoad } from './baliRoadWork';
+import { drawRoadTools, drawRoadToolGrip, drawRoadMaterials, drawRoadRoller, drawRoadCar, drawRepairedRoad } from './baliRoadWork';
 import { BALI_DECORS } from './worldData';
 import { FILL_DURATION, type GameWorld, type Viewport } from '../game/model';
 import type { CollectibleItem, Direction, FireHotspot, PlayerState, SceneType } from '../types/gameTypes';
@@ -2299,8 +2299,11 @@ export function renderGameWorld(c: CanvasRenderingContext2D, world: GameWorld, v
         spec.pose = 'roadwork'; spec.breath = 0;
         spec.frame = motion ? Math.floor((t * 3 + slot.idx * 1.7) % 4) : 0;
         drawRoadMaterials(c, wx, wy, slot.idx, spec.frame);
-        drawShadow(c, wx, wy); drawRoadTools(c, wx, wy, slot.idx, spec.frame);
-        drawCharacter(c, wx, wy, spec, npcMotion); break;
+        drawShadow(c, wx, wy);
+        drawCharacter(c, wx, wy, spec, npcMotion);
+        // Tool is in front of the body, with the gripping hand in front of the shaft.
+        drawRoadTools(c, wx, wy, slot.idx, spec.frame);
+        drawRoadToolGrip(c, wx, wy, slot.idx, spec.frame); break;
       }
       case 21: drawRoadRoller(c, 590, slot.y, t, motion); break;
       case 22: {

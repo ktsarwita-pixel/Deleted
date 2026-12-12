@@ -1,4 +1,12 @@
 import { R } from './backgrounds';
+import { getFrame, type Who } from './sprites';
+
+// Use the actual citizen atlas at native pixel scale, clipped by the vehicle.
+// No redrawn or shrunken substitute faces: occupants share citizens' features.
+function citizenFrame(who:Who) {
+  return getFrame({ who, dir:'right', pose:'stand', frame:0, blink:false,
+    holding:false, newShoes:false, flutter:0, breath:0, mouth:false, glance:0, sway:0 });
+}
 
 // Pixel-stepped lines keep the tools crisp while following the workers' hand strokes.
 function pixelLine(c:CanvasRenderingContext2D,x0:number,y0:number,x1:number,y1:number,color:string,width=2) {
@@ -33,6 +41,14 @@ export function drawRoadTools(c:CanvasRenderingContext2D,x:number,y:number,i:num
     R(c,topX+6,topY+1,15,4,'#f7e5bc');R(c,topX+16,topY,2,6,'#ed8260');
     R(c,topX+5,topY,1,7,'#f5ad7a'); R(c,topX+14,topY+5,2,2,'#a3382c');
   }
+}
+
+/** Repaint the hand above the foreground tool so the shaft sits in the grip. */
+export function drawRoadToolGrip(c:CanvasRenderingContext2D,x:number,y:number,i:number,frame:number) {
+  const yy=y-34+(i===3 ? [0,2,4,2][frame&3] : 0);
+  R(c,x+12,yy,8,6,'#917f65');
+  R(c,x+12,yy,7,3,'#d6c5a0');
+  R(c,x+14,yy+3,5,2,'#eee0b8');
 }
 
 /** Ground-level repair material, kept beneath the tools and separated from feet. */
@@ -99,15 +115,15 @@ function rollerSprite(frame:number) {
     R(c,40,9,39,4,'#624624'); R(c,43,6,34,4,'#d4a644');
     R(c,46,5,28,2,'#f4cd73'); R(c,42,10,36,1,'#ffe09a');
     R(c,76,5,4,3,'#ecb52c'); R(c,77,5,2,2,'#ffe483');
-    // Operator seat and a helmeted driver at the game character scale.
+    // The operator is the same hard-hatted crew sprite, at the same pixel
+    // density. The cab edge and platform occlude the seated lower body.
     R(c,48,27,5,10,'#4a4133'); R(c,49,34,15,3,'#4b3c2e');
-    R(c,50,14,13,3,'#694d2b'); R(c,52,12,10,3,'#f4d16e');
-    R(c,50,17,14,2,'#c79f45'); R(c,52,19,10,7,'#d5a276');
-    R(c,53,19,8,5,'#eab98d'); R(c,58,20,2,1,'#3b3028');
-    R(c,50,26,13,9,'#d16e2a'); R(c,51,28,11,2,'#f4dfa8');
-    R(c,61,27,4,3,'#d6a27a'); R(c,64,25,3,3,'#e8b68a');
+    c.save(); c.beginPath(); c.rect(47,11,24,27); c.clip();
+    c.drawImage(citizenFrame('road_worker_a'),6,4,26,28,47,11,26,28);
+    c.restore();
     R(c,65,24,6,2,'#3a3e31'); R(c,69,26,2,8,'#444638');
-    R(c,52,34,10,2,'#405859'); R(c,58,36,8,2,'#334b49');
+    R(c,63,27,4,3,'#d6a27a');
+    R(c,52,36,14,2,'#334b49');
     // Both drums are broad cylindrical steel, in protective forks. Grime
     // bands move with the roller's displacement rather than independently.
     for(const x of [9,77]) {
@@ -160,8 +176,15 @@ function carSprite(variant:number,frame:number) {
       R(c,38,8,3,10,shade); R(c,24,10,2,5,'#dce4cd');
       R(c,43,10,8,1,'#dce4cd');
     }
-    R(c,48,13,4,4,'#bd8b68'); R(c,48,13,4,1,'#3a3129');
-    R(c,47,17,6,1,'#52695f');
+    // Raise the driver's window enough to show a real citizen head at its
+    // native 1x atlas size, rather than a tiny anonymous face.
+    R(c,40,3,20,2,shade); R(c,41,2,18,2,light);
+    R(c,40,5,20,14,'#354945'); R(c,41,5,18,14,'#9cbcae');
+    c.save(); c.beginPath(); c.rect(41,5,18,14); c.clip();
+    const driver:Who = (['bali_man_blue','bali_woman','bali_man_ochre','bali_woman_gold'] as Who[])[variant%4];
+    c.drawImage(citizenFrame(driver),9,7,18,14,41,5,18,14);
+    c.restore();
+    R(c,39,4,2,15,shade); R(c,59,4,2,15,shade);
     R(c,14,20,57,2,light); R(c,14,23,56,6,body);
     R(c,39,20,1,10,shade); R(c,59,20,1,10,shade);
     R(c,26,23,6,1,'#ead2aa'); R(c,47,23,6,1,'#ead2aa');
