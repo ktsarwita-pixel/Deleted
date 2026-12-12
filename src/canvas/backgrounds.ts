@@ -1114,9 +1114,9 @@ function drawSekatBakarCanal(c: CanvasRenderingContext2D) {
 
 /** Solid sanctuary clutter: everything VILLAGE_OBSTACLES blocks is also drawn here. */
 function drawSanctuaryGroundProps(c: CanvasRenderingContext2D) {
-  // 1. Fallen dipterocarp giant lying across the southern branch (obstacle 2086,742 150x30)
+  // 1. Fallen dipterocarp nurse giant south of the sanctuary loop (obstacle 2044,786 138x28)
   {
-    const x0 = 2084, y0 = 742, len = 152;
+    const x0 = 2042, y0 = 786, len = 140;
     R(c, x0, y0 + 4, len, 24, '#1d150f88');
     // root plate on the west end
     poly(c, [[x0 + 2, y0 + 26], [x0 - 6, y0 + 8], [x0 + 4, y0 - 4], [x0 + 16, y0 + 4], [x0 + 20, y0 + 26]], '#3b2a1b');
@@ -1227,77 +1227,79 @@ function drawSanctuaryGroundProps(c: CanvasRenderingContext2D) {
 
 /** Ranger fire tower, river lookout deck and the carved sanctuary boundary post. */
 function drawSanctuaryLandmarks(c: CanvasRenderingContext2D) {
-  // 1. Compacted stone-and-laterite Ranger Outpost Clearing + Fire-Break Cairns beneath the 3D Y-sorted Pos Pantau Tower (2484, 184)
+  // 1. Northern Ranger Fire-Watch Clearing (2484, 186) + Upgraded Balai Konservasi & Ranger Camp Deck (2482, 658)
   {
     const bx = 2484, by = 186;
-    drawPixelBlob(c, bx, by, 48, 22, '#445932');
-    drawPixelBlob(c, bx, by, 40, 17, '#6e5839');
-    drawPixelBlob(c, bx, by + 2, 30, 12, '#8f744d');
+    drawPixelBlob(c, bx, by, 50, 23, '#445932');
+    drawPixelBlob(c, bx, by, 41, 18, '#6e5839');
+    drawPixelBlob(c, bx, by + 2, 31, 13, '#967a52');
     for (const [cx, cy] of [[bx - 42, by + 4], [bx + 40, by + 4]] as [number, number][]) {
       R(c, cx - 4, cy, 9, 5, '#596157'); R(c, cx - 3, cy - 3, 7, 4, '#7d877a');
       R(c, cx - 2, cy - 5, 5, 3, '#a8b3a3'); R(c, cx - 1, cy - 6, 3, 2, '#d95826');
     }
-    // Compacted earth pad & split-log camp bench beside the Ranger Supply Depot (2440, 620)
-    drawPixelBlob(c, 2482, 658, 56, 24, '#445932');
-    drawPixelBlob(c, 2482, 658, 46, 19, '#6e5839');
-    R(c, 2448, 686, 30, 6, '#7d5934'); R(c, 2448, 686, 30, 2, '#cfa76e');
+    // Raised Kayu Ulin Conservation Camp Courtyard & Research Bench beside Ranger Supply Depot (2440, 620)
+    drawPixelBlob(c, 2494, 666, 68, 32, '#445932');
+    drawPixelBlob(c, 2494, 666, 56, 25, '#786140');
+    R(c, 2442, 678, 66, 18, '#3d2c1d');
+    for (let px = 2444; px < 2506; px += 7) {
+      R(c, px, 679, 6, 15, ((px / 7) | 0) % 2 ? '#a67f4b' : '#b58d57');
+      R(c, px, 679, 2, 15, '#d4b27a');
+    }
+    R(c, 2450, 698, 36, 6, '#7d5934'); R(c, 2450, 698, 36, 2, '#cfa76e');
   }
 
-  // 2. Cantilevered Kayu Ulin River Lookout Pier at the southern branch terminus (x=2232..2284, y=728..754), overhanging STREAM (x0=2270)
+  // 2. Southern Kayu Ulin Conservation Footbridge & Mid-Stream Lookout Bay (x=2256..2344, y=724..760)
+  //    Completes the Suaka Gambut Figure-8 Loop across both river banks!
   {
-    const lx0 = 2232, lx1 = 2284, ly0 = 728, ly1 = 754;
-    // Graded trail apron + stone bank abutment at river lip
+    const BX0 = 2256, BX1 = 2344, BY0 = 724, BY1 = 760;
+    R(c, BX0 - 12, BY0 - 1, 12, BY1 - BY0 + 4, '#665b49');
+    R(c, BX0 - 10, BY0 + 1, 8, BY1 - BY0, '#8f826b');
+    R(c, BX1, BY0 - 1, 12, BY1 - BY0 + 4, '#665b49');
+    R(c, BX1 + 2, BY0 + 1, 8, BY1 - BY0, '#8f826b');
+    R(c, BX0 - 2, BY1, BX1 - BX0 + 4, 10, '#0d1d1fcc');
+    for (const px of [2270, 2298, 2324]) {
+      R(c, px, BY1 - 2, 6, 18, '#2b1f14');
+      R(c, px, BY1 - 2, 2, 18, '#6b4f33');
+      R(c, px - 2, BY1 + 14, 10, 2, '#629e99');
+    }
+    R(c, BX0, BY0 + 2, BX1 - BX0, BY1 - BY0 - 2, '#3d2c1d');
+    for (let px = BX0; px < BX1; px += 7) {
+      const sh = ((px / 7) | 0) % 3;
+      R(c, px, BY0 + 2, 6, BY1 - BY0 - 4, sh === 0 ? '#ad8652' : sh === 1 ? '#9e7745' : '#b8915c');
+      R(c, px, BY0 + 2, 2, BY1 - BY0 - 4, '#cfa974');
+      R(c, px + 5, BY0 + 2, 1, BY1 - BY0 - 4, '#573d26');
+    }
     for (let ax = 0; ax < 18; ax += 3) {
-      R(c, lx0 - 16 + ax, ly0 + 4, 4, ly1 - ly0 - 8, ax % 6 === 0 ? '#a4885a' : '#8f7448');
+      R(c, BX0 - 24 + ax, BY0 + 4, 4, BY1 - BY0 - 8, ax % 6 === 0 ? '#a4885a' : '#8f7448');
+      R(c, BX1 + 6 + ax, BY0 + 4, 4, BY1 - BY0 - 8, ax % 6 === 0 ? '#a4885a' : '#8f7448');
     }
-    R(c, 2262, ly0 - 1, 10, ly1 - ly0 + 4, '#665b49');
-    R(c, 2264, ly0 + 1, 7, ly1 - ly0, '#8f826b');
-    // Cast shadow onto the dark peat stream + submerged river pilings
-    R(c, 2266, ly1, lx1 - 2264, 9, '#0d1d1fcc');
-    for (const px of [2236, 2258, 2278]) {
-      const inRiver = px >= 2270;
-      R(c, px, ly1 - 1, 5, inRiver ? 15 : 10, '#2b1f14');
-      R(c, px, ly1 - 1, 2, inRiver ? 15 : 10, '#6b4f33');
-      if (inRiver) R(c, px - 2, ly1 + 12, 9, 2, '#5d9692');
+    R(c, BX0 - 6, BY0, BX1 - BX0 + 12, 3, '#6e4e30'); R(c, BX0 - 6, BY0, BX1 - BX0 + 12, 1, '#d4b27a');
+    R(c, BX0 - 6, BY1 - 3, BX1 - BX0 + 12, 3, '#6e4e30'); R(c, BX0 - 6, BY1 - 3, BX1 - BX0 + 12, 1, '#d4b27a');
+    for (const [px, py] of [[BX0 - 6, BY0 - 3], [BX1 + 1, BY0 - 3], [BX0 - 6, BY1 - 4], [BX1 + 1, BY1 - 4]] as [number, number][]) {
+      R(c, px, py, 6, 7, '#543b24'); R(c, px, py, 6, 2, '#d6b47e');
     }
-    // Under-deck stringer & 6px kayu ulin planks cantilevering out over the stream
-    R(c, lx0, ly0 + 2, lx1 - lx0, ly1 - ly0 - 2, '#3d2c1d');
-    for (let px = lx0; px < lx1; px += 6) {
-      R(c, px, ly0 + 2, 5, ly1 - ly0 - 4, ((px / 6) | 0) % 2 === 0 ? '#a67f4b' : '#b58d57');
-      R(c, px, ly0 + 2, 2, ly1 - ly0 - 4, '#d1af7a');
-      R(c, px + 2, ly0 + 5, 1, 1, '#3b2919');
-      R(c, px + 2, ly1 - 6, 1, 1, '#3b2919');
-    }
-    // North & south timber curbs, corner bollards, river-facing bench & warm brass lantern
-    R(c, lx0, ly0, lx1 - lx0, 3, '#6e4e30'); R(c, lx0, ly0, lx1 - lx0, 1, '#d4b27a');
-    R(c, lx0, ly1 - 3, lx1 - lx0, 3, '#6e4e30'); R(c, lx0, ly1 - 3, lx1 - lx0, 1, '#d4b27a');
-    for (const [px, py] of [[lx0, ly0 - 3], [lx1 - 5, ly0 - 3], [lx0, ly1 - 4], [lx1 - 5, ly1 - 4]] as [number, number][]) {
-      R(c, px, py, 5, 6, '#543b24'); R(c, px, py, 5, 2, '#d6b47e');
-    }
-    R(c, 2248, ly0 + 5, 16, 4, '#c49b66'); R(c, 2248, ly0 + 5, 16, 1, '#e3c38d');
-    R(c, lx1 - 4, ly0 - 20, 3, 18, '#7d5b38');
-    R(c, lx1 - 6, ly0 - 25, 7, 6, '#f2cf7e');
-    R(c, lx1 - 5, ly0 - 24, 3, 3, '#fff6c8');
+    // Warm brass sanctuary bridge lantern at center-north rail
+    R(c, 2299, BY0 - 20, 3, 18, '#7d5b38');
+    R(c, 2297, BY0 - 25, 7, 6, '#f2cf7e');
+    R(c, 2298, BY0 - 24, 3, 3, '#fff6c8');
   }
 
-  // 3. Carved sanctuary boundary post with stone cairns where the trail stops
+  // 3. Eastern Peat-Dome Arboretum Glade & Authentic TMA Gambut Groundwater Piezometer Stations!
   {
-    const px = 2572, py = 398;
-    R(c, px - 9, py + 2, 24, 4, '#141a1488');
-    R(c, px, py - 30, 6, 34, '#7d5b38');
-    R(c, px, py - 30, 2, 34, '#b58b58');
-    R(c, px + 4, py - 30, 1, 34, '#4a3320');
-    R(c, px - 2, py - 35, 10, 6, '#c94838');
-    R(c, px - 2, py - 35, 10, 2, '#ff7a5e');
-    R(c, px + 1, py - 25, 4, 9, '#f2e6c4');
-    R(c, px + 2, py - 22, 2, 1, '#5c4526');
-    R(c, px + 2, py - 19, 2, 1, '#5c4526');
-    // trodden glade around the post so the trail visibly ends somewhere
-    drawPixelBlob(c, px - 4, py + 2, 30, 13, '#66523a');
-    drawPixelBlob(c, px - 4, py + 1, 22, 9, '#8a7048');
-    drawPixelBlob(c, px - 2, py + 1, 12, 5, '#a4885a');
-    for (const [gx, gy] of [[px - 22, py + 8], [px + 14, py + 10], [px + 6, py + 12]] as [number, number][]) {
-      R(c, gx, gy, 4, 2, '#5e6156'); R(c, gx + 1, gy - 1, 2, 1, '#7c8073');
+    const gx = 2556, gy = 404;
+    drawPixelBlob(c, gx, gy, 36, 17, '#496136');
+    drawPixelBlob(c, gx, gy, 27, 12, '#7d6644');
+    drawPixelBlob(c, gx, gy, 18, 8, '#a4885a');
+    // Carved Kalimantan Conservation Monument Post + TMA Gambut Water-Table Gauge!
+    for (const [px, py] of [[2582, 398], [2212, 282]] as [number, number][]) {
+      R(c, px - 4, py + 2, 14, 3, '#141a1488');
+      // PVC/Steel groundwater monitoring pipe + color-coded Safe/Warn/Danger peat moisture staff!
+      R(c, px, py - 24, 4, 26, '#cfd9d5'); R(c, px, py - 24, 2, 26, '#ffffff');
+      R(c, px - 1, py - 26, 6, 3, '#2f7a58'); // green cap
+      R(c, px + 6, py - 22, 3, 7, '#34a853'); // Hijau = Basah / Aman!
+      R(c, px + 6, py - 15, 3, 6, '#f2b938'); // Kuning = Waspada
+      R(c, px + 6, py - 9, 3, 6, '#d94532');  // Merah = Rawan Api
+      R(c, px + 6, py - 3, 2, 6, '#5c4228');
     }
   }
 }
@@ -1327,13 +1329,20 @@ function drawSuakaGambutStream(c: CanvasRenderingContext2D) {
     }
   }
 
-  // 1b. Natural Northern Headwater Spring Pool (y=108..134) & Southern Lotus Reed Delta (y=886..924) so the channel never terminates as a flat rectangle!
-  drawPixelBlob(c, 2300, 124, 42, 20, '#475d35');
-  drawPixelBlob(c, 2300, 124, 34, 15, '#203c3b');
-  drawPixelBlob(c, 2300, 124, 22, 10, '#162c2e');
-  for (const [rx, ry, rw] of [[2268, 108, 12], [2288, 104, 15], [2310, 106, 13], [2326, 114, 10]] as [number, number, number][]) {
-    R(c, rx, ry, rw, 7, '#4c5950'); R(c, rx + 1, ry, rw - 2, 2, '#869486'); R(c, rx + 3, ry + 4, 5, 2, '#537a3b');
-  }
+  // 1b. Cascading Northern Limestone Headwater Waterfall (Mata Air Suaka, y=82..136) & Southern Lotus Reed Delta!
+  drawPixelBlob(c, 2300, 124, 46, 22, '#475d35');
+  drawPixelBlob(c, 2300, 124, 38, 17, '#21484a');
+  drawPixelBlob(c, 2300, 124, 26, 12, '#2d686b');
+  // Stepped mossy karst cliff ledges feeding the spring waterfall
+  R(c, 2266, 86, 68, 28, '#3f4c44');
+  R(c, 2270, 84, 60, 12, '#5d6b61'); R(c, 2272, 84, 56, 3, '#8a998c');
+  R(c, 2262, 98, 22, 16, '#4f5d53'); R(c, 2264, 98, 18, 3, '#7e8f80');
+  R(c, 2316, 98, 22, 16, '#4f5d53'); R(c, 2318, 98, 18, 3, '#7e8f80');
+  R(c, 2266, 84, 16, 4, '#567d3e'); R(c, 2318, 84, 16, 4, '#567d3e');
+  // Twin turquoise-and-foam waterfall ribbons plunging into the headwater basin!
+  R(c, 2286, 88, 28, 28, '#3a848a');
+  R(c, 2290, 88, 8, 28, '#7adbd6'); R(c, 2303, 90, 7, 26, '#7adbd6');
+  R(c, 2292, 88, 4, 26, '#e6fffc'); R(c, 2284, 114, 32, 4, '#d8faf6');
   drawPixelBlob(c, 2300, 898, 48, 22, '#475d35');
   drawPixelBlob(c, 2300, 898, 39, 17, '#203c3b');
   drawPixelBlob(c, 2300, 898, 27, 12, '#162c2e');
@@ -2489,7 +2498,7 @@ function villageBackground(c: CanvasRenderingContext2D) {
   }
 
   // Timber Corduroy Peat Boardwalks (Titian Kayu Ulin) aligned cleanly onto the unified forest & sanctuary splines!
-  for (const [bx0, by0, count] of [[1138, 342, 8], [1552, 405, 8], [1956, 351, 8]] as [number, number, number][]) {
+  for (const [bx0, by0, count] of [[1138, 342, 8], [1552, 405, 8], [2064, 351, 8], [2428, 363, 8]] as [number, number, number][]) {
     R(c, bx0 - 2, by0 - 6, count * 7 + 2, 14, '#2b2116aa');
     R(c, bx0, by0 - 5, count * 7 - 2, 2, '#5c4128');
     R(c, bx0, by0 + 5, count * 7 - 2, 2, '#5c4128');

@@ -4,6 +4,8 @@ import { canStand, CUTSCENE, HOUSE_INTERACTIONS, HOUSE_SIZE, INITIAL_COLLECTIBLE
 import { renderGameWorld } from '../canvas/pixelRenderer';
 import { warmupSprites } from '../canvas/sprites';
 import { warmupTrees } from '../canvas/trees';
+import { warmupDecorations } from '../canvas/decorations';
+import { getBackground } from '../canvas/backgrounds';
 import type { Direction, PlayerState, ShopItem } from '../types/gameTypes';
 import { formatRupiah } from '../utils/formatRupiah';
 import { findPath } from './pathfinding';
@@ -124,7 +126,7 @@ export class GameEngine {
       }
       this.raf = requestAnimationFrame(tick);
     };
-    setTimeout(() => { warmupSprites(); warmupTrees(); }, 16);
+    setTimeout(() => { warmupSprites(); warmupTrees(); warmupDecorations(); getBackground('house'); setTimeout(() => getBackground('village'), 48); }, 16);
     this.lastFrame = 0; this.raf = requestAnimationFrame(tick);
     return () => {
       cancelAnimationFrame(this.raf); observer.disconnect(); this.clearKeys(); this.canvas = null;
@@ -140,12 +142,20 @@ export class GameEngine {
     const isHouse = this.world.scene === 'house';
     const size = isHouse ? HOUSE_SIZE : VILLAGE_SIZE;
     const fit = Math.min(width / 840, height / 570);
-    this.view.scale = isHouse ? Math.max(width >= 600 ? .65 : .72, fit) : width < 600 ? .9 : 1.08;
+    const inCut = !isHouse && this.world.cutscene >= 0;
+    const baseScale = isHouse ? Math.max(width >= 600 ? .65 : .72, fit) : width < 600 ? .9 : 1.08;
+    const targetScale = inCut ? baseScale * (CUTSCENE[this.world.cutscene].zoom ?? 1) : baseScale;
+    const scaleLerp = snap || this.world.reducedMotion ? 1 : 1 - Math.exp(-dt * 4.2);
+    this.view.scale = snap ? targetScale : this.view.scale + (targetScale - this.view.scale) * scaleLerp;
     const halfW = width / this.view.scale / 2, halfH = height / this.view.scale / 2;
-    const cameraTarget = this.world.cutscene >= 0 ? CUTSCENE[this.world.cutscene].camera : this.world.player;
+    const beat = inCut ? CUTSCENE[this.world.cutscene] : null;
+    const driftX = beat && !this.world.reducedMotion ? Math.sin(this.world.time * 0.65) * 14 : 0;
+    const driftY = beat && !this.world.reducedMotion ? Math.cos(this.world.time * 0.5) * 6 : 0;
+    const rawX = (beat ? beat.camera.x : this.world.player.x) + driftX;
+    const rawY = (beat ? beat.camera.y : this.world.player.y) - (isHouse ? 25 : 0) + driftY;
     const clamp = (v: number, half: number, total: number) => total <= half * 2 ? total / 2 : Math.max(half, Math.min(total - half, v));
-    const tx = clamp(cameraTarget.x, halfW, size.width), ty = clamp(cameraTarget.y - (isHouse ? 25 : 0), halfH, size.height);
-    const lerp = snap || this.world.reducedMotion ? 1 : 1 - Math.exp(-dt * (this.world.cutscene >= 0 ? 3.5 : 13));
+    const tx = clamp(rawX, halfW, size.width), ty = clamp(rawY, halfH, size.height);
+    const lerp = snap || this.world.reducedMotion ? 1 : 1 - Math.exp(-dt * (inCut ? 4.4 : 13.5));
     this.view.x += (tx - this.view.x) * lerp; this.view.y += (ty - this.view.y) * lerp;
   }
 
@@ -169,10 +179,15 @@ export class GameEngine {
         this.publish(true);
       }
     }
-    w.effects = w.effects.filter(e => {
-      e.age += dt; e.x += e.vx * dt; e.y += e.vy * dt; e.vy += e.gravity * dt;
-      return e.age < e.duration;
-    });
+    if (w.effects.length) {
+      let ew = 0;
+      for (let i = 0; i < w.effects.length; i++) {
+        const e = w.effects[i];
+        e.age += dt; e.x += e.vx * dt; e.y += e.vy * dt; e.vy += e.gravity * dt;
+        if (e.age < e.duration) w.effects[ew++] = e;
+      }
+      w.effects.length = ew;
+    }
     if (this.blocked) { p.isMoving = false; return; }
     let dx = Number(this.keys.has('d') || this.keys.has('arrowright')) - Number(this.keys.has('a') || this.keys.has('arrowleft'));
     let dy = Number(this.keys.has('s') || this.keys.has('arrowdown')) - Number(this.keys.has('w') || this.keys.has('arrowup'));

@@ -611,7 +611,12 @@ export const VILLAGE_DECORS: WorldDecor[] = [
   { x: 318, y: 1044, kind: 'hibiscus', variant: 0 },
   { x: 526, y: 1046, kind: 'bougainvillea', variant: 1 },
 
-  // Deep Kalimantan Rainforest & Suaka Gambut Sanctuary Pos Pantau Watchtower, Lanterns, Snags & Rafflesia!
+  // Deep Kalimantan Rainforest & Reworked Suaka Gambut Conservation Sanctuary!
+  { x: 1988, y: 356, kind: 'bamboo_arch' }, // Gapura Suaka Gambut welcoming entrance archway!
+  { x: 1954, y: 328, kind: 'umbul', variant: 2 },
+  { x: 2244, y: 274, kind: 'umbul', variant: 2 },
+  { x: 2538, y: 626, kind: 'umbul', variant: 0 },
+  { x: 2544, y: 668, kind: 'street_lamp', flip: true },
   { x: 2484, y: 184, kind: 'pos_pantau' }, // 3D Y-sorted Ranger Fire-Watch Tower on obstacle (2452,150,64,34)!
   { x: 1442, y: 472, kind: 'street_lamp', flip: true },
   { x: 2008, y: 326, kind: 'street_lamp' },

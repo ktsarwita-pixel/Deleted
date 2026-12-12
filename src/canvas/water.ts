@@ -15,7 +15,7 @@ export const STREAM_BRIDGE = { x0: 2250, x1: 2350, y0: 326, y1: 380 };
 /** Stilted kayu ulin scooping dock jutting out over the west bank of the Suaka stream. */
 export const SUAKA_DOCK = { x0: 2218, x1: 2286, y0: 281, y1: 314 };
 /** Southern river lookout deck jutting over the west bank of the Suaka stream. */
-export const SUAKA_LOOKOUT = { x0: 2236, x1: 2282, y0: 728, y1: 752 };
+export const SUAKA_LOOKOUT = { x0: 2236, x1: 2344, y0: 724, y1: 760 };
 /** Southern Kalimantan Ocean & Harbor Pier leading to the Bali boat. */
 export const OCEAN = { x0: 0, x1: 2680, y0: 1112, y1: 1360 };
 export const OCEAN_DOCK = { x0: 382, x1: 458, y0: 1076, y1: 1238 };

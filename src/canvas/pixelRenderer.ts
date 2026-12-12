@@ -9,7 +9,7 @@ import {
 } from './sprites';
 import { canopyCenter, drawProp, drawTree } from './trees';
 import { FxSystem } from './fx';
-import { canStand, INITIAL_FIRE_HOTSPOTS, isOnUnifiedPath } from './worldData';
+import { canStand, CUTSCENE, INITIAL_FIRE_HOTSPOTS, isOnUnifiedPath } from './worldData';
 import { DropletField, Pendulum, RippleField, Spring, windAt, type Wind } from './physics';
 import { drawPierFoam, drawPierReflections, fishJumpStaysInWater, isOceanWater, isStreamWater, isWater, OCEAN, OCEAN_DOCK, onPier, pierRippleSpots, PIER, STREAM, STREAM_BRIDGE } from './water';
 import { drawFireGround, drawFirePit, fireLightRadius } from './fire';
@@ -100,6 +100,8 @@ let pending: { at: number; run: () => void }[] = [];
 let hens: Hen[] = [];
 let tufts: { x: number; y: number; color: string; bloomAt: number }[] | null = null;
 let vignette: { w: number; h: number; c: HTMLCanvasElement } | null = null;
+const activeFiresBuf: FireHotspot[] = [];
+let cutsceneBarsBlend = 0;
 let fireGlowSprite: HTMLCanvasElement | null = null;
 
 function getFireGlowSprite(): HTMLCanvasElement {
@@ -223,7 +225,7 @@ function getForestProps() {
     if (Math.hypot(x - 2484, y - 186) < 56) continue; // 3D Pos Pantau fire tower clearing
     if (Math.hypot(x - 2482, y - 658) < 56) continue; // ranger supply camp clearing
     if (x > 2208 && x < 2296 && y > 268 && y < 354) continue; // repaired Suaka scooping dock & ramp
-    if (x > 2220 && x < 2294 && y > 718 && y < 766) continue; // cantilevered river lookout pier
+    if (x > 2228 && x < 2362 && y > 714 && y < 770) continue; // southern Suaka conservation footbridge
     if (Math.hypot(x - 2572, y - 398) < 42) continue; // sanctuary boundary post
     if (isOnUnifiedPath(x, y, 11)) continue; // never spawn shrubs/saplings/bananas on the unified trail network!
     forestProps.push({ x: snap(x), y: snap(y), kind: kinds[i % kinds.length], scale: 0.85 + hash(i, 11) * 0.58 });
@@ -1062,6 +1064,7 @@ function drawVillageGround(c: CanvasRenderingContext2D, w: GameWorld, m: Mem, vi
   const vTop = view.y - view.height / view.scale / 2 - 90;
   const vBot = view.y + view.height / view.scale / 2 + 90;
   const wind = m.wind;
+  if (vLeft < 960 && vTop < 320) {
   // Rumah Wira warm porch lantern glow
   c.globalAlpha = 0.14 + 0.03 * Math.sin(t * 2.4);
   R(c, 176, 153, 16, 17, '#ffd984');
@@ -1147,6 +1150,7 @@ function drawVillageGround(c: CanvasRenderingContext2D, w: GameWorld, m: Mem, vi
     R(c, snap(sx), snap(sy), sz, sz, '#cfc7b6');
     R(c, snap(sx) + 2, snap(sy) - 2, Math.max(2, sz - 4), 3, '#e2dbcb');
     c.globalAlpha = 1;
+  }
   }
   if (vLeft < 690 && vRight > 170 && vBot > 500) {
     c.globalAlpha = 0.42;
@@ -1304,8 +1308,19 @@ function drawVillageGround(c: CanvasRenderingContext2D, w: GameWorld, m: Mem, vi
     R(c, 469 + (Math.floor(t * 5) % 2) * 2, 893, 4, 1, '#a8e8ee');
     c.globalAlpha = 1;
   }
-  // Live shimmer, drifting foam and clipped ripples on the Suaka Gambut stream
-  if (vRight > STREAM.x0 - 60 && vLeft < STREAM.x1 + 60 && vBot > STREAM.y0 && vTop < STREAM.y1) {
+  // Live shimmer, cascading headwater waterfall & clipped ripples on the reworked Suaka Gambut stream
+  if (vRight > STREAM.x0 - 60 && vLeft < STREAM.x1 + 60 && vBot > 80 && vTop < STREAM.y1) {
+    if (vTop < 145) {
+      for (let k = 0; k < 5; k++) {
+        const wy = 89 + ((k * 6 + Math.floor(t * 28)) % 25);
+        c.globalAlpha = 0.72;
+        R(c, 2291 + (k % 2) * 12, wy, 4, 5, '#ffffff');
+      }
+      const plungeW = 20 + Math.round(Math.sin(t * 8) * 4);
+      c.globalAlpha = 0.65;
+      R(c, 2300 - (plungeW >> 1), 115, plungeW, 3, '#ebfffc');
+      c.globalAlpha = 1;
+    }
     for (let i = 0; i < 24; i++) {
       const span = STREAM.y1 - STREAM.y0 - 24;
       const cy = STREAM.y0 + 12 + ((i * 37 + Math.floor(t * 9)) % span);
@@ -1783,20 +1798,28 @@ export function renderGameWorld(c: CanvasRenderingContext2D, world: GameWorld, v
     pushSort(534, 4);
   } else {
     if (preview || (cLeft < 900 && cBot > 160 && cTop < 270)) pushSort(208, 5);
-    activeFires = world.fires.filter(f => f.intensity > 0);
+    activeFiresBuf.length = 0;
+    for (let fi = 0; fi < world.fires.length; fi++) {
+      if (world.fires[fi].intensity > 0) activeFiresBuf.push(world.fires[fi]);
+    }
+    activeFires = activeFiresBuf;
     for (let i = 0; i < VILLAGE_TREES.length; i++) {
       const [tx, ty, s] = VILLAGE_TREES[i];
       if (!preview && (tx < cLeft || tx > cRight || ty < cTop || ty > cBot)) continue;
       let burnt = false;
       for (let fi = 0; fi < activeFires.length; fi++) {
         const f = activeFires[fi];
-        if ((f.x - tx) ** 2 + (f.y - ty) ** 2 < 36100) { burnt = true; break; }
+        const dxF = f.x - tx, dyF = f.y - ty;
+        if (dxF * dxF + dyF * dyF < 36100) { burnt = true; break; }
       }
       let st = m?.treeState.get(i);
       if (m && (!st || st.burnt !== burnt)) { st = { burnt, since: st ? world.time : -99 }; m.treeState.set(i, st); }
       const since = st ? world.time - st.since : 99;
-      const w2 = windAt(tx, ty, t);
-      const sway = motion ? (w2.dir * (1.2 + w2.gust * 2.1) + Math.sin(t * 1.15 + tx * 0.07 + ty * 0.03) * 0.85) * (0.65 + s * 0.3) : 0;
+      let sway = 0;
+      if (motion) {
+        const w2 = windAt(tx, ty, t);
+        sway = (w2.dir * (1.2 + w2.gust * 2.1) + Math.sin(t * 1.15 + tx * 0.07 + ty * 0.03) * 0.85) * (0.65 + s * 0.3);
+      }
       pushSort(ty, 6, i, sway, since, burnt);
     }
 
@@ -1808,16 +1831,20 @@ export function renderGameWorld(c: CanvasRenderingContext2D, world: GameWorld, v
       let scorch = 0;
       for (let fi = 0; fi < activeFires.length; fi++) {
         const f = activeFires[fi];
-        if ((f.x - pr.x) ** 2 + (f.y - pr.y) ** 2 < 27225) { scorch = 1; break; }
+        const dxF = f.x - pr.x, dyF = f.y - pr.y;
+        if (dxF * dxF + dyF * dyF < 27225) { scorch = 1; break; }
       }
       const prev = m?.propBurn.get(i) ?? scorch;
       const eased = motion && m ? prev + (scorch - prev) * Math.min(1, (m.dt || 0) * 1.6) : scorch;
       if (m) m.propBurn.set(i, eased);
-      const pw = windAt(pr.x, pr.y, t);
       const dxP = pr.x - pp.x, dyP = pr.y - pp.y;
       const d2 = dxP * dxP + dyP * dyP;
       const parted = d2 < 900 ? (dxP / 30) * 5 : 0;
-      const sway = motion ? (pw.dir * (1.3 + pw.gust * 2.4) + Math.sin(t * 1.6 + pr.x * 0.05) * 0.75 + parted) : parted;
+      let sway = parted;
+      if (motion) {
+        const pw = windAt(pr.x, pr.y, t);
+        sway += pw.dir * (1.3 + pw.gust * 2.4) + Math.sin(t * 1.6 + pr.x * 0.05) * 0.75;
+      }
       pushSort(pr.y, 7, i, sway, eased);
     }
 
@@ -2093,7 +2120,32 @@ export function renderGameWorld(c: CanvasRenderingContext2D, world: GameWorld, v
       reduced: !motion,
     });
   }
-  if (!preview) c.drawImage(getVignette(width, height), 0, 0);
+  if (!preview) {
+    c.drawImage(getVignette(width, height), 0, 0);
+    const targetBars = world.cutscene >= 0 ? 1 : 0;
+    cutsceneBarsBlend = !motion ? targetBars : cutsceneBarsBlend + (targetBars - cutsceneBarsBlend) * Math.min(1, (m?.dt ?? 0.016) * 8);
+    if (cutsceneBarsBlend > 0.01) {
+      const barH = Math.round(Math.min(38, height * 0.06) * cutsceneBarsBlend);
+      if (barH > 0) {
+        c.fillStyle = 'rgba(14, 18, 15, 0.86)';
+        c.fillRect(0, 0, width, barH);
+        c.fillRect(0, height - barH, width, barH);
+        c.fillStyle = 'rgba(232, 196, 118, 0.42)';
+        c.fillRect(0, barH - 1, width, 1);
+        c.fillRect(0, height - barH, width, 1);
+        if (world.cutscene >= 0 && barH >= 16) {
+          const total = CUTSCENE.length;
+          const startX = Math.round(width / 2 - ((total - 1) * 14) / 2);
+          const pipY = Math.max(6, Math.round(barH / 2 - 2));
+          for (let bi = 0; bi < total; bi++) {
+            const active = bi === world.cutscene;
+            c.fillStyle = active ? '#f5d478' : bi < world.cutscene ? '#9ec486' : 'rgba(245, 236, 214, 0.28)';
+            c.fillRect(startX + bi * 14 - (active ? 2 : 0), pipY, active ? 10 : 6, 4);
+          }
+        }
+      }
+    }
+  }
   if (world.transition > 0 && !preview) {
     const alpha = world.transition / 0.38, b = 8;
     c.fillStyle = '#121b16';

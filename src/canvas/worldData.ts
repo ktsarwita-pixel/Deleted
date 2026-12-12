@@ -36,11 +36,11 @@ export const VILLAGE_INTERACTIONS: Interaction[] = [
   { id: 'chief', kind: 'chief', x: 825, y: 269, stand: { x: 825, y: 312 }, radius: 68, label: 'Bicara dengan Pak RT' },
 ];
 
-export const CUTSCENE: { camera: Point; dialogue: DialogueMessage }[] = [
-  { camera: { x: 210, y: 300 }, dialogue: { speaker: 'Wira', role: 'Warga Desa Rantau', portrait: 'wira', text: 'Uhuk... Asapnya tebal sekali. Apa yang terjadi di luar rumah?' } },
-  { camera: { x: 1180, y: 400 }, dialogue: { speaker: 'Pak RT Daman', role: 'Ketua RT', portrait: 'pak_rt', text: 'Wira, ada karhutla di hutan gambut! Warga sudah menghubungi petugas. Bantu padamkan titik api di tepi hingga dalam hutan.' } },
-  { camera: { x: 565, y: 260 }, dialogue: { speaker: 'Pak Budi', role: 'Pemilik warung', portrait: 'budi', text: 'Ambil perlengkapan di warungku, Wira. Ember biasa Rp 12.000,00. Ada juga ember besar dan sepatu baru untuk perjalananmu.' } },
-  { camera: { x: 442, y: 520 }, dialogue: { speaker: 'Wira', role: 'Warga Desa Rantau', portrait: 'wira', text: 'Aku bisa menimba air di danau desa atau kanal sekat bakar di tengah hutan, lalu menyiram titik api!' } },
+export const CUTSCENE: { camera: Point; zoom?: number; dialogue: DialogueMessage }[] = [
+  { camera: { x: 240, y: 296 }, zoom: 1.12, dialogue: { speaker: 'Wira', role: 'Warga Desa Rantau', portrait: 'wira', text: 'Uhuk... Asapnya tebal sekali. Apa yang terjadi di luar rumah?' } },
+  { camera: { x: 610, y: 262 }, zoom: 1.08, dialogue: { speaker: 'Pak Budi', role: 'Pemilik warung', portrait: 'budi', text: 'Ambil perlengkapan di warungku, Wira! Ember air Rp 12.000,00, dan ada ember besar serta sepatu baru untuk mempercepat langkahmu.' } },
+  { camera: { x: 1240, y: 420 }, zoom: 0.98, dialogue: { speaker: 'Pak RT Daman', role: 'Ketua RT', portrait: 'pak_rt', text: 'Ada karhutla di hutan gambut! Timba air di danau, kanal sekat bakar, atau aliran Suaka Gambut di timur untuk memadamkan semua titik api.' } },
+  { camera: { x: 2180, y: 342 }, zoom: 0.96, dialogue: { speaker: 'Wira', role: 'Warga Desa Rantau', portrait: 'wira', text: 'Suaka Gambut di timur harus kita jaga! Setelah 100% api padam, aku juga bisa mengunjungi dermaga laut selatan menuju Pulau Bali.' } },
 ];
 
 const HOUSE_OBSTACLES = [
@@ -67,7 +67,7 @@ const VILLAGE_OBSTACLES = [
   { x: 252, y: 798, w: 60, h: 16 }, // southern lakeside kayu ulin bench
   { x: 704, y: 618, w: 76, h: 36 }, // saung tepi danau lakeside pavilion
   // --- Suaka Gambut sanctuary (eastern map expansion) ---
-  { x: 2086, y: 742, w: 150, h: 30 }, // fallen dipterocarp giant, straddling the sanctuary trail
+  { x: 2044, y: 786, w: 138, h: 28 }, // fallen dipterocarp nurse giant south of the sanctuary loop
   { x: 2440, y: 620, w: 86, h: 58 }, // ranger supply crates & rain barrel
   { x: 2532, y: 306, w: 58, h: 30 }, // granite outcrop at the eastern rim
   { x: 2158, y: 512, w: 34, h: 26 }, // carved patrol marker stones (solid)
@@ -132,12 +132,13 @@ export const UNIFIED_PATH_RIBBONS: PathRibbon[] = [
       [2030, 350], [2128, 352], [2206, 352], [2260, 352],
     ],
   },
-  // 5) Continuous East Suaka Gambut Main Trail (East Bridge Abutment -> Carved Sanctuary Boundary Glade)
+  // 5) Continuous East Suaka Gambut Conservation Loop (East Patrol Bridge -> Arboretum Glade -> Ranger Camp -> South Footbridge!)
   {
     halfWidth: 12.5,
     forest: true,
     points: [
-      [2340, 352], [2384, 354], [2438, 364], [2502, 378], [2566, 396],
+      [2340, 352], [2384, 354], [2446, 366], [2518, 382], [2558, 418],
+      [2566, 488], [2556, 568], [2536, 654], [2478, 712], [2404, 738], [2340, 742],
     ],
   },
   // 6) Continuous Southeast Peat Hollow Loop (rejoins Suaka Main Trail smoothly at 1842,348 — zero dead-end!)
@@ -155,13 +156,13 @@ export const UNIFIED_PATH_RIBBONS: PathRibbon[] = [
     forest: true,
     points: [[2212, 352], [2226, 334], [2231, 314]],
   },
-  // 8) Suaka Gambut Southern River-Lookout Branch (reaches the cantilevered lookout deck cleanly!)
+  // 8) Suaka Gambut West-Bank Loop Branch (links Main Trail -> Peat Boardwalk -> Southern Conservation Footbridge!)
   {
-    halfWidth: 11,
+    halfWidth: 11.5,
     forest: true,
     points: [
-      [2030, 350], [2068, 432], [2118, 512], [2134, 586],
-      [2152, 662], [2196, 712], [2236, 738],
+      [2030, 350], [2068, 432], [2118, 512], [2138, 592],
+      [2158, 672], [2204, 726], [2260, 742],
     ],
   },
   // 9) Suaka Gambut Northern Ranger Fire-Tower Spur
@@ -243,7 +244,7 @@ export function canStand(scene: SceneType, x: number, y: number): boolean {
   if (x > 2266 && x < 2334 && y > 124 && y < 896 && !(
     (y >= 324 && y <= 382) ||
     (x <= 2282 && y >= 285 && y <= 312) ||
-    (x <= 2278 && y >= 730 && y <= 750)
+    (y >= 726 && y <= 758)
   )) return false;
   return !VILLAGE_OBSTACLES.some(r => x > r.x - 8 && x < r.x + r.w + 8 && y > r.y && y < r.y + r.h + 10);
 }
