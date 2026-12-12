@@ -1,6 +1,6 @@
 import { soundEngine } from '../audio/soundEngine';
 import { createActiveEmote, stepActiveEmote, type EmoteId } from '../canvas/emotes';
-import { BALI_INTERACTIONS, BALI_SIZE, JAKARTA_INTERACTIONS, JAKARTA_SIZE, canStand, CUTSCENE, HOUSE_INTERACTIONS, HOUSE_SIZE, INITIAL_COLLECTIBLES, INITIAL_FIRE_HOTSPOTS, VILLAGE_INTERACTIONS, VILLAGE_SIZE } from '../canvas/worldData';
+import { BALI_INTERACTIONS, BALI_SIZE, LOMBOK_INTERACTIONS, LOMBOK_SIZE, canStand, CUTSCENE, HOUSE_INTERACTIONS, HOUSE_SIZE, INITIAL_COLLECTIBLES, INITIAL_FIRE_HOTSPOTS, VILLAGE_INTERACTIONS, VILLAGE_SIZE } from '../canvas/worldData';
 import { renderGameWorld, warmupWorldAssets } from '../canvas/pixelRenderer';
 import { VOYAGE_DURATION, voyageDepartureOffset } from '../canvas/nusantaraVoyage';
 import { BALI_CUTSCENE_DURATION } from '../canvas/baliKota';
@@ -87,14 +87,16 @@ export class GameEngine {
   private restore() {
     try {
       const data = JSON.parse(localStorage.getItem(SAVE_KEY) ?? 'null');
-      if (data?.version !== 3 || !data.player || !['house', 'village', 'bali', 'jakarta'].includes(data.scene) || !Number.isFinite(data.player.rupiah)) return;
+      // Migrate saves from the briefly released Jakarta route.
+      if (data?.scene === 'jakarta') data.scene = 'lombok';
+      if (data?.version !== 3 || !data.player || !['house', 'village', 'bali', 'lombok'].includes(data.scene) || !Number.isFinite(data.player.rupiah)) return;
       const p = { ...initialPlayer(), ...data.player, isMoving: false } as PlayerState;
       if (!['none', 'normal', 'big'].includes(p.bucketType)) return;
       p.maxWaterUnits = p.bucketType === 'big' ? 2 : p.bucketType === 'normal' ? 1 : 0;
       p.waterUnits = Math.max(0, Math.min(p.maxWaterUnits, Number(p.waterUnits) || 0));
       p.rupiah = Math.max(0, Math.floor(p.rupiah));
       if (!Number.isFinite(p.x) || !Number.isFinite(p.y) || !canStand(data.scene, p.x, p.y)) {
-        p.x = data.scene === 'house' ? 435 : data.scene === 'bali' ? 880 : data.scene === 'jakarta' ? 270 : 210; p.y = data.scene === 'house' ? 365 : data.scene === 'bali' ? 418 : data.scene === 'jakarta' ? 245 : 310;
+        p.x = data.scene === 'house' ? 435 : data.scene === 'bali' ? 880 : data.scene === 'lombok' ? 270 : 210; p.y = data.scene === 'house' ? 365 : data.scene === 'bali' ? 418 : data.scene === 'lombok' ? 245 : 310;
       }
       this.world.scene = data.scene; this.world.player = p;
       this.world.discovered = !!data.discovered;
@@ -155,7 +157,7 @@ export class GameEngine {
     const { width, height } = this.view;
     const isHouse = this.world.scene === 'house';
     const isBali = this.world.scene === 'bali';
-    const size = isHouse ? HOUSE_SIZE : isBali ? BALI_SIZE : this.world.scene === 'jakarta' ? JAKARTA_SIZE : VILLAGE_SIZE;
+    const size = isHouse ? HOUSE_SIZE : isBali ? BALI_SIZE : this.world.scene === 'lombok' ? LOMBOK_SIZE : VILLAGE_SIZE;
     const fit = Math.min(width / 840, height / 570);
     const inVoyage = !isHouse && !isBali && this.world.voyageAge != null;
     const voyageZoom = inVoyage ? Math.max(0.35, 1 - Math.min(1, (this.world.voyageAge ?? 0) / 1.7) * 0.65) : 1;
@@ -343,7 +345,7 @@ export class GameEngine {
 
   interactions(): Interaction[] {
     const w = this.world;
-    const base = w.scene === 'house' ? HOUSE_INTERACTIONS : w.scene === 'bali' ? [...BALI_INTERACTIONS, ...(w.uwaisMet ? [{ id:'bali_ferry', kind:'bali_ferry', x:1100, y:195, stand:{x:1100,y:200}, radius:75, label:'Naik kapal ke Jakarta' } as Interaction] : [])] : w.scene === 'jakarta' ? JAKARTA_INTERACTIONS : VILLAGE_INTERACTIONS;
+    const base = w.scene === 'house' ? HOUSE_INTERACTIONS : w.scene === 'bali' ? [...BALI_INTERACTIONS, ...(w.uwaisMet ? [{ id:'bali_ferry', kind:'bali_ferry', x:1100, y:195, stand:{x:1100,y:200}, radius:75, label:'Naik kapal ke Lombok' } as Interaction] : [])] : w.scene === 'lombok' ? LOMBOK_INTERACTIONS : VILLAGE_INTERACTIONS;
     const list = base.filter(i => i.kind !== 'collect' || !w.collectibles.find(c => c.id === i.id)?.collected);
     if (w.scene === 'village') {
       const boatIdx = list.findIndex(i => i.id === 'boat');
@@ -468,11 +470,11 @@ export class GameEngine {
   private finishModernVoyage() {
     const w = this.world, p = w.player, back = !!w.modernVoyageReturning;
     w.modernVoyageAge = null; w.modernVoyageReturning = false;
-    w.scene = back ? 'bali' : 'jakarta'; w.aboardBoat = false;
+    w.scene = back ? 'bali' : 'lombok'; w.aboardBoat = false;
     p.x = back ? 1100 : 270; p.y = 220; p.dir = 'down'; p.isMoving = false;
     w.transition = w.reducedMotion ? 0 : .36;
     this.clearKeys(); this.updateCamera(1, true); this.refreshPrompt();
-    this.notify(back ? 'Tiba kembali di Bali.' : 'Selamat datang di Jakarta!', 'success'); this.publish(true);
+    this.notify(back ? 'Tiba kembali di Bali.' : 'Selamat datang di Lombok!', 'success'); this.publish(true);
   }
   private finishVoyage() {
     const w = this.world, p = w.player;
@@ -635,8 +637,8 @@ export class GameEngine {
         portrait: 'wira',
         text: w.baliRoadRepaired ? 'Jalan sudah diperbaiki. Terima kasih kepada semua warga!' : w.baliCrewHired ? 'Tim perbaikan sedang menambal jalan. Terima kasih kepada semua warga!' : 'Jalan berlubang ini membutuhkan Rp 1.500.000,00. Kunjungi posko donasi dan kumpulkan bantuan warga untuk mempekerjakan tim.',
       };
-    } else if (target.kind === 'bali_ferry' || target.kind === 'jakarta_boat') {
-      w.modernVoyageReturning = target.kind === 'jakarta_boat'; w.modernVoyageAge = 0;
+    } else if (target.kind === 'bali_ferry' || target.kind === 'lombok_boat') {
+      w.modernVoyageReturning = target.kind === 'lombok_boat'; w.modernVoyageAge = 0;
       w.path = []; w.destination = null; w.prompt = null; p.isMoving = false;
       soundEngine.playBoatVoyage();
     } else if (target.kind === 'bali_boat') {

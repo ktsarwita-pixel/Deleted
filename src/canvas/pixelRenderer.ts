@@ -1,4 +1,4 @@
-import { drawJakartaDock, renderJakarta, renderModernVoyage } from './jakartaHarbor';
+import { drawLombokDock, renderLombok, renderModernVoyage } from './lombokHarbor';
 import { drawRoadTools, drawRoadToolGrip, drawRoadMaterials, drawRoadRoller, drawRoadCar, drawRepairedRoad } from './baliRoadWork';
 import { BALI_DECORS } from './worldData';
 import { FILL_DURATION, type GameWorld, type Viewport } from '../game/model';
@@ -1897,7 +1897,7 @@ function drawBaliHarborBoat(
 export function renderGameWorld(c: CanvasRenderingContext2D, world: GameWorld, view: Viewport, opts: RenderOptions = {}) {
   const preview = !!opts.preview;
   if (world.modernVoyageAge != null && !preview) { renderModernVoyage(c, view.width, view.height, world.modernVoyageAge, !!world.modernVoyageReturning, world.reducedMotion); return; }
-  if (world.scene === 'jakarta') { renderJakarta(c, world, view); return; }
+  if (world.scene === 'lombok') { renderLombok(c, world, view); return; }
   const { width, height, scale, x, y } = view;
   const t = world.reducedMotion ? 0 : world.time;
   const motion = !world.reducedMotion && !preview;
@@ -2088,7 +2088,7 @@ export function renderGameWorld(c: CanvasRenderingContext2D, world: GameWorld, v
     if (world.baliRoadRepaired) drawRepairedRoad(c, 1440);
     drawBaliAmbient(c, t, motion, !!world.baliSignReplaced);
     drawBaliPierBoat(c, t, wind, motion);
-    if (world.uwaisMet) drawJakartaDock(c, t, motion);
+    if (world.uwaisMet) drawLombokDock(c, t, motion);
     drawBaliShopSignAndBooth(c, !!world.baliSignReplaced, t, wind, motion);
   } else drawHouseLife(c, world, doorRig, t, motion);
   if (!preview) fx.draw(c, true, cLeft, cRight, cTop, cBot);

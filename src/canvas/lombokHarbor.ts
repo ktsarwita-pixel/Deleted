@@ -18,16 +18,16 @@ export function drawModernFerry(c: CanvasRenderingContext2D, x:number, y:number,
   for(let i=0;i<6;i++){R(c,x+21+i*23,y-19,2,6,'#657e7c');} R(c,x+20,y-20,116,2,'#e8e9dc');
   R(c,x+13,y-2,8,3,'#e6b254'); R(c,x+154,y-5,7,3,'#f6d889');
 }
-export function drawJakartaDock(c:CanvasRenderingContext2D,t:number,motion:boolean){
+export function drawLombokDock(c:CanvasRenderingContext2D,t:number,motion:boolean){
   // The pier joins the beach and stays separate from the original jukung dock.
   R(c,1064,126,74,92,'#5a6861'); R(c,1068,130,66,84,'#b3b19b');
   for(let y=136;y<212;y+=12){R(c,1068,y,66,1,'#848e81');R(c,1072,y+2,58,1,'#d8d5ba');}
   for(let y=142;y<212;y+=20){R(c,1061,y,5,8,'#536566');R(c,1137,y,5,8,'#536566');}
   R(c,1060,215,84,4,'#d4c9a3');
   drawModernFerry(c,1145,156,t,motion);
-  R(c,1067,207,68,14,'#2c4a49'); text(c,'JAKARTA',1101,214,'#f8e6a9',9);
+  R(c,1067,207,68,14,'#2c4a49'); text(c,'LOMBOK',1101,214,'#f8e6a9',9);
 }
-export function renderJakarta(c:CanvasRenderingContext2D,w:GameWorld,v:Viewport) {
+export function renderLombok(c:CanvasRenderingContext2D,w:GameWorld,v:Viewport) {
   const {width,height,scale,x,y}=v;
   c.setTransform(1,0,0,1,0,0); c.imageSmoothingEnabled=false; R(c,0,0,width,height,'#273a3b');
   c.setTransform(scale,0,0,scale,Math.round(width/2-x*scale),Math.round(height/2-y*scale));
@@ -38,20 +38,16 @@ export function renderJakarta(c:CanvasRenderingContext2D,w:GameWorld,v:Viewport)
   R(c,0,228,1440,50,'#b8a98a'); for(let i=0;i<90;i++)R(c,(i*71)%1440,230+(i*13)%45,12,1,'#e4d2a7');
   R(c,0,420,1440,108,'#515d60'); R(c,0,423,1440,3,'#ece0ba'); R(c,0,523,1440,3,'#ece0ba');
   for(let xx=0;xx<1440;xx+=70)R(c,xx,475,40,3,'#e9d998');
+  // Sasak-inspired waterfront houses with stepped thatch roofs and timber walls.
   for(let xx=70;xx<1440;xx+=210){
-    const h=90+(xx%4)*16; R(c,xx,365-h,145,h,'#3d5b63'); R(c,xx+5,370-h,135,h-5,'#78999b');
-    R(c,xx+9,359-h,128,6,'#c4cabe');
-    for(let yy=378-h;yy<355;yy+=14)for(let dx=14;dx<130;dx+=19){R(c,xx+dx,yy,11,8,'#315c69');R(c,xx+dx+1,yy+1,8,2,'#a5c8c4');}
-    R(c,xx-5,359,155,9,'#53685e'); R(c,xx+5,368,135,6,'#e1d5b6');
-    R(c,xx+52,339,36,29,'#2b4952'); R(c,xx+55,342,14,25,'#739e9d'); R(c,xx+72,342,13,25,'#739e9d');
-    R(c,xx+59,346,2,18,'#c6d8c5'); R(c,xx+78,346,2,18,'#c6d8c5');
-    R(c,xx+16,334,30,4,'#e1ceb1'); R(c,xx+95,334,30,4,'#e1ceb1');
-    for(let roof=xx+12;roof<xx+130;roof+=25){R(c,roof,365-h,14,2,'#e9e0c8');}
-
+    R(c,xx+5,300,135,68,'#71533c'); R(c,xx+10,305,125,57,'#d2b184');
+    for(let yy=309;yy<360;yy+=7){R(c,xx+11,yy,123,1,'#ae885f');for(let dx=16;dx<125;dx+=18)R(c,xx+dx+(yy%2)*4,yy,1,6,'#e1c69c');}
+    for(let row=0;row<16;row++) { const inset=Math.abs(row-8)*6; R(c,xx-4+inset,267+row*3,152-inset*2,4,row%3?'#725337':'#a58154'); }
+    R(c,xx+4,313,137,5,'#4a392c');R(c,xx+9,310,128,2,'#d0a76b');
+    R(c,xx+53,330,32,36,'#45372d');R(c,xx+56,333,26,35,'#886b4d');R(c,xx+68,333,2,34,'#4e3c2e');R(c,xx+73,350,2,2,'#edc57d');
+    for(const dx of [19,100]){R(c,xx+dx,330,23,18,'#614d38');R(c,xx+dx+2,332,19,14,'#9dc1ad');R(c,xx+dx+11,332,2,14,'#6b5740');R(c,xx+dx+2,337,19,2,'#6b5740');}
+    R(c,xx-4,364,152,7,'#665442'); R(c,xx+2,369,140,4,'#e2cfaa');
   }
-  // A clear Monas silhouette makes the destination recognizable.
-  R(c,675,265,72,10,'#a5a798');R(c,686,250,50,15,'#dedac8');R(c,704,150,14,100,'#f2e8cb');
-  R(c,702,144,18,8,'#d3ccb5');R(c,708,130,6,15,'#e9b54e');R(c,710,124,3,8,'#ffdb6c');
   for(let xx=50;xx<1440;xx+=160){
     R(c,xx-17,411,38,6,'#63745c');R(c,xx-14,412,32,3,'#a3a98b');
     R(c,xx,387,5,25,'#6d5941');R(c,xx-15,374,34,16,'#315e47');
@@ -77,6 +73,6 @@ export function renderModernVoyage(c:CanvasRenderingContext2D,w:number,h:number,
   for(let i=0;i<45;i++){const x=((i*137+(reduced?0:age*35*(i%2?1:-1)))% (w+100)+w+100)%(w+100)-50;R(c,x,h*.46+(i*43)%(h*.5),18+i%30,2,i%2?'#80bfc0':'#b1d7cc');}
   c.save();c.translate(w*.5-80,h*.62); if(returning){c.translate(170,0);c.scale(-1,1);} drawModernFerry(c,0,0,age,!reduced);c.restore();
   R(c,0,0,w,36,'#172e32');R(c,0,h-36,w,36,'#172e32');
-  text(c,returning?'JAKARTA  →  BALI':'BALI  →  JAKARTA',w/2,19,'#f9e7b8',13);
+  text(c,returning?'LOMBOK  →  BALI':'BALI  →  LOMBOK',w/2,19,'#f9e7b8',13);
   text(c,'PENYEBERANGAN NUSANTARA',w/2,h-18,'#f9e7b8',10);
 }
