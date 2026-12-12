@@ -11,6 +11,7 @@ import { canopyCenter, drawProp, drawTree } from './trees';
 import { FxSystem } from './fx';
 import { canStand, CUTSCENE, INITIAL_FIRE_HOTSPOTS, isOnUnifiedPath } from './worldData';
 import { DropletField, Pendulum, RippleField, Spring, windAt, windAtFast, type Wind } from './physics';
+import { renderNusantaraVoyageOverlay } from './nusantaraVoyage';
 import { drawPierFoam, drawPierReflections, fishJumpStaysInWater, isOceanWater, isStreamWater, isWater, OCEAN, OCEAN_DOCK, onPier, pierRippleSpots, PIER, STREAM, STREAM_BRIDGE, suakaStreamSpan } from './water';
 import { drawFireGround, drawFirePit, fireLightRadius } from './fire';
 import { drawScreenAtmosphere, drawWorldCanopySmoke, drawWorldGroundFog } from './fog';
@@ -1710,7 +1711,9 @@ function drawBaliHarborBoat(
   motion: boolean,
   layer: 'back' | 'front',
 ) {
-  const bob = motion ? Math.round(Math.sin(t * 2.1) * 2) : 0;
+  const vDep = world.voyageAge != null ? Math.min(1, world.voyageAge / 2.2) : 0;
+  const depX = Math.round(vDep * vDep * 118), depY = Math.round(vDep * vDep * 64);
+  const bob = (motion ? Math.round(Math.sin(t * 2.1) * 2) : 0) + depY;
   const ready = world.fires.every(f => f.intensity <= 0);
   const bx = 472; // port stern near pier landing (458)
   const by = 1204 + bob;
@@ -2544,6 +2547,9 @@ export function renderGameWorld(c: CanvasRenderingContext2D, world: GameWorld, v
         }
       }
     }
+  }
+  if (world.voyageAge != null && !preview) {
+    renderNusantaraVoyageOverlay(c, width, height, world.voyageAge, world.reducedMotion);
   }
   if (world.transition > 0 && !preview) {
     const alpha = world.transition / 0.38, b = 8;

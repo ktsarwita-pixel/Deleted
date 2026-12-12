@@ -218,16 +218,17 @@ export default function App() {
         <section className="game-console" ref={consoleRef} aria-label="Permainan Karhutla">
           <div className="console-header"><div className="location"><Icon name={state.scene==='house'?'home':'pin'} size={17}/><strong>{state.scene==='house'?'Rumah Wira':'Desa Rantau'}</strong><span className="location-divider"/><span className="location-caption">{state.scene==='house'?'Awal sebuah perjalanan':'Kalimantan, Indonesia'}</span></div><div className="console-tools"><span className="chapter">BAB {state.discovered?'02':'01'}</span><button className="console-reset-button" onClick={()=>{setEmoteWheelOpen(false);setResetConfirmOpen(true);}} aria-label="Reset permainan" title="Ulang permainan dari awal"><Icon name="reset" size={13}/><span>Reset</span></button><button className="icon-button" onClick={toggleFullscreen} aria-label={isFullscreen?'Keluar layar penuh':'Layar penuh'}><Icon name="expand" size={17}/></button></div></div>
           <div className="mobile-wallet"><span><RupiahCoinIcon size={19}/>Uang Wira</span><strong>{formatRupiah(state.player.rupiah)}</strong>{state.player.bucketType!=='none'&&<span className="mobile-water"><Icon name="drop" size={15}/>{state.player.waterUnits}/{state.player.maxWaterUnits}</span>}</div>
-          <div className={`canvas-stage ${state.cutscene>=0?'is-cinematic':''}`}>
+          <div className={`canvas-stage ${(state.cutscene>=0||state.voyageActive)?'is-cinematic':''}`}>
             <GameCanvas engine={engine}/>
-            <div className="stage-location"><span className="tiny-square"/>{state.cutscene>=0?'KABUT DI UJUNG DESA':state.scene==='house'?'RUMAH PANGGUNG WIRA':'DESA RANTAU'}</div>
+            <div className="stage-location"><span className="tiny-square"/>{state.voyageActive?'NUSANTARA · KALIMANTAN KE BALI':state.cutscene>=0?'KABUT DI UJUNG DESA':state.scene==='house'?'RUMAH PANGGUNG WIRA':'DESA RANTAU'}</div>
              {!state.discovered&&<div className="canvas-hint"><span className="hint-dot"/>Sentuh atau klik objek untuk berinteraksi</div>}
-            {state.cutscene>=0&&<button className="skip-scene" onClick={engine.skipCutscene}>Lewati cerita<Icon name="chevron" size={13}/></button>}
+            {(state.cutscene>=0||state.voyageActive)&&<button className="skip-scene" onClick={engine.skipCutscene}>{state.voyageActive?'Lewati pelayaran':'Lewati cerita'}<Icon name="chevron" size={13}/></button>}
+            {state.aboardBoat&&!state.voyageActive&&!state.dialogue&&<button className="skip-scene" onClick={engine.replayVoyage}>Berlayar ke Bali lagi<Icon name="arrow" size={13}/></button>}
             {state.dialogue&&<div className="dialogue" key={state.dialogue.text} role="region" aria-label="Dialog cerita"><PortraitPixelArt portrait={state.dialogue.portrait} size={48} animated/><div className="dialogue-text"><div><strong>{state.dialogue.speaker}</strong><span>{state.cutscene>=0?`${state.cutscene+1} / ${CUTSCENE.length}`:state.dialogue.role}</span></div><p>{state.dialogue.text}</p></div><button className="dialogue-next" onClick={engine.advanceDialogue} aria-label={state.cutscene>=0?'Lanjutkan cerita':'Tutup dialog'}><span>{state.cutscene===CUTSCENE.length-1?'Mulai misi':state.cutscene>=0?'Lanjut':'Tutup'}</span><Icon name="arrow" size={18}/></button></div>}
             {state.notice&&!state.panel&&<div className={`game-notice notice-${state.notice.tone}`} key={state.notice.id} role="status"><Icon name={state.notice.tone==='success'?'check':state.notice.tone==='error'?'help':'leaf'} size={17}/><span>{state.notice.text}</span></div>}
             <EmoteWheel
               open={emoteWheelOpen}
-              disabled={!!state.panel || !!state.dialogue || state.cutscene >= 0}
+              disabled={!!state.panel || !!state.dialogue || state.cutscene >= 0 || !!state.voyageActive}
               activeEmote={state.activeEmote ?? null}
               onToggle={() => setEmoteWheelOpen(v => !v)}
               onClose={() => setEmoteWheelOpen(false)}

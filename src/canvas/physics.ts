@@ -1,7 +1,6 @@
 /* Shared motion physics: wind field, pendulums, verlet chains, springs. */
 
 /** Layered value-noise so the whole scene shares one coherent breeze. */
-const n1 = (x: number) => { const s = Math.sin(x); return s * 0.5 + 0.5; };
 
 export interface Wind { dir: number; power: number; gust: number; turb: number }
 

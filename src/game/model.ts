@@ -49,6 +49,7 @@ export interface GameWorld {
   notice: { id: number; text: string; tone: 'success' | 'info' | 'error' } | null;
   emote?: ActiveEmote | null;
   aboardBoat?: boolean;
+  voyageAge?: number | null;
 }
 export interface GameSnapshot {
   scene: SceneType;
@@ -66,6 +67,7 @@ export interface GameSnapshot {
   saved: boolean;
   activeEmote?: EmoteId | null;
   aboardBoat?: boolean;
+  voyageActive?: boolean;
 }
 export interface Viewport { x: number; y: number; scale: number; width: number; height: number }
 

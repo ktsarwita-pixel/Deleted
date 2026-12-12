@@ -793,6 +793,48 @@ class SoundEngine {
     this.noiseSlice(ctx, this.brownBuf, t0 + 0.25, 1.25, 'lowpass', 190, 55, 0.7, 0.15, 0.08);
   }
 
+  /** Nusantara Kalimantan -> Bali Voyage soundtrack: ocean surf, brass ship bell & Balinese Pelog Gamelan chime */
+  public playBoatVoyage() {
+    const ctx = this.getContext();
+    if (!ctx) return;
+    const t0 = ctx.currentTime;
+
+    // Warm Java Sea trade-wind & surf swell
+    this.noiseSlice(ctx, this.pinkBuf, t0, 1.75, 'lowpass', 620, 280, 0.9, 0.085, 0.25);
+    this.noiseSlice(ctx, this.brownBuf, t0 + 0.1, 1.65, 'lowpass', 180, 95, 0.7, 0.11, 0.3);
+
+    // Harbor departure brass bell + Pelog pentatonic gamelan motif (C5 - Db5 - Eb5 - G5 - Ab5 - C6)
+    const notes = [
+      { f: 523.25, t: 0.05, d: 0.55, g: 0.09 },
+      { f: 554.37, t: 0.32, d: 0.48, g: 0.075 },
+      { f: 622.25, t: 0.58, d: 0.52, g: 0.08 },
+      { f: 783.99, t: 0.86, d: 0.62, g: 0.09 },
+      { f: 830.61, t: 1.14, d: 0.58, g: 0.08 },
+      { f: 1046.5, t: 1.42, d: 0.95, g: 0.105 },
+    ];
+    for (const n of notes) {
+      const st = t0 + n.t;
+      const o1 = ctx.createOscillator();
+      const o2 = ctx.createOscillator();
+      const g = ctx.createGain();
+      o1.type = 'sine';
+      o2.type = 'triangle';
+      // Slight Balinese ombak (paired-tuning shimmer)
+      o1.frequency.setValueAtTime(n.f, st);
+      o2.frequency.setValueAtTime(n.f * 1.004, st);
+      g.gain.setValueAtTime(0.0001, st);
+      g.gain.linearRampToValueAtTime(n.g, st + 0.012);
+      g.gain.exponentialRampToValueAtTime(0.0001, st + n.d);
+      o1.connect(g);
+      o2.connect(g);
+      g.connect(ctx.destination);
+      o1.start(st);
+      o2.start(st);
+      o1.stop(st + n.d + 0.02);
+      o2.stop(st + n.d + 0.02);
+    }
+  }
+
   /** Friendly Kalimantan wave & cheer: sleeve rustle, real hand-claps & warm bamboo angklung chord */
   public playEmoteCheer(waveOnly: boolean = false) {
     const ctx = this.getContext();

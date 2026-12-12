@@ -2,6 +2,7 @@ import { soundEngine } from '../audio/soundEngine';
 import { createActiveEmote, stepActiveEmote, type EmoteId } from '../canvas/emotes';
 import { canStand, CUTSCENE, HOUSE_INTERACTIONS, HOUSE_SIZE, INITIAL_COLLECTIBLES, INITIAL_FIRE_HOTSPOTS, VILLAGE_INTERACTIONS, VILLAGE_SIZE } from '../canvas/worldData';
 import { renderGameWorld, warmupWorldAssets } from '../canvas/pixelRenderer';
+import { VOYAGE_DURATION } from '../canvas/nusantaraVoyage';
 import { warmupSprites } from '../canvas/sprites';
 import { warmupTrees } from '../canvas/trees';
 import { warmupDecorations } from '../canvas/decorations';
@@ -18,7 +19,7 @@ const freshWorld = (): GameWorld => ({
   scene: 'house', player: initialPlayer(), fires: INITIAL_FIRE_HOTSPOTS.map(f => ({ ...f })),
   collectibles: INITIAL_COLLECTIBLES.map(c => ({ ...c })), discovered: false, cutscene: -1,
   dialogue: null, panel: null, prompt: null, path: [], destination: null, effects: [], action: null,
-  time: 0, transition: 0, muted: false, reducedMotion: false, notice: null, emote: null,
+  time: 0, transition: 0, muted: false, reducedMotion: false, notice: null, emote: null, aboardBoat: false, voyageAge: null,
 });
 
 export class GameEngine {
@@ -49,14 +50,14 @@ export class GameEngine {
   subscribe = (listener: () => void) => { this.listeners.add(listener); return () => { this.listeners.delete(listener); }; };
   getSnapshot = () => this.snapshot;
   get progress() { let n = 0; const fs = this.world.fires; for (let i = 0; i < fs.length; i++) if (fs[i].intensity === 0) n++; return n * 10; }
-  get blocked() { return !!this.world.panel || !!this.world.dialogue || !!this.world.action; }
+  get blocked() { return !!this.world.panel || !!this.world.dialogue || !!this.world.action || this.world.voyageAge != null; }
 
   private makeSnapshot(): GameSnapshot {
     const w = this.world;
     return { scene: w.scene, player: { ...w.player }, progress: this.progress, discovered: w.discovered, cutscene: w.cutscene,
       dialogue: w.dialogue, panel: w.panel, prompt: w.prompt ? { id: w.prompt.id, label: w.prompt.label } : null,
       walking: w.path.length > 0, muted: w.muted, reducedMotion: w.reducedMotion, notice: w.notice, saved: this.saved,
-      activeEmote: w.emote?.id ?? null };
+      activeEmote: w.emote?.id ?? null, aboardBoat: !!w.aboardBoat, voyageActive: w.voyageAge != null };
   }
   private publish(save = false) {
     if (save) this.save();
@@ -142,10 +143,12 @@ export class GameEngine {
     const isHouse = this.world.scene === 'house';
     const size = isHouse ? HOUSE_SIZE : VILLAGE_SIZE;
     const fit = Math.min(width / 840, height / 570);
+    const inVoyage = !isHouse && this.world.voyageAge != null;
+    const voyageZoom = inVoyage ? Math.max(0.28, 1 - Math.min(1, (this.world.voyageAge ?? 0) / 2.1) * 0.72) : 1;
     const inCut = !isHouse && this.world.cutscene >= 0;
     const baseScale = isHouse ? Math.max(width >= 600 ? .65 : .72, fit) : width < 600 ? .9 : 1.08;
-    const targetScale = inCut ? baseScale * (CUTSCENE[this.world.cutscene].zoom ?? 1) : baseScale;
-    const scaleLerp = snap || this.world.reducedMotion ? 1 : 1 - Math.exp(-dt * 4.2);
+    const targetScale = inVoyage ? baseScale * voyageZoom : inCut ? baseScale * (CUTSCENE[this.world.cutscene].zoom ?? 1) : baseScale;
+    const scaleLerp = snap || this.world.reducedMotion ? 1 : 1 - Math.exp(-dt * (inVoyage ? 2.6 : 4.2));
     this.view.scale = snap ? targetScale : this.view.scale + (targetScale - this.view.scale) * scaleLerp;
     const halfW = width / this.view.scale / 2, halfH = height / this.view.scale / 2;
     const beat = inCut ? CUTSCENE[this.world.cutscene] : null;
@@ -165,6 +168,13 @@ export class GameEngine {
     if (w.panel) { p.isMoving = false; return; }
     w.time += dt;
     w.transition = Math.max(0, w.transition - dt);
+    if (w.voyageAge != null) {
+      w.voyageAge += dt;
+      if (w.voyageAge >= VOYAGE_DURATION) {
+        this.finishVoyage();
+      }
+      return;
+    }
     if (w.emote) {
       const nextEmote = stepActiveEmote(w.emote, dt);
       if (!nextEmote) { w.emote = null; this.publish(); }
@@ -265,7 +275,7 @@ export class GameEngine {
           ? { id: 'boat', kind: 'boat', x: 516, y: 1204, stand: { x: 516, y: 1204 }, radius: 110, label: 'Turun ke dermaga' }
           : {
               ...list[boatIdx],
-              label: this.progress === 100 ? 'Naik perahu ke Pulau Bali' : 'Perahu ke Bali (Selesaikan 100%)',
+              label: 'Naik perahu & berlayar ke Bali',
             };
       }
       w.collectibles.filter(c => c.scene === 'village' && !c.collected).forEach(c => list.push({ ...c, kind: 'collect', label: c.id === 'rattan' ? 'Ambil upah rotan' : 'Ambil bantuan', stand: { x: c.x, y: c.y }, radius: 52 }));
@@ -345,7 +355,34 @@ export class GameEngine {
     } else this.world.dialogue = null;
     this.clearKeys(); soundEngine.playBlip(420); this.publish(true);
   };
-  skipCutscene = () => { this.world.cutscene = -1; this.world.dialogue = null; this.clearKeys(); this.publish(true); };
+  skipCutscene = () => {
+    if (this.world.voyageAge != null) { this.finishVoyage(); return; }
+    this.world.cutscene = -1; this.world.dialogue = null; this.clearKeys(); this.publish(true);
+  };
+  replayVoyage = () => {
+    const w = this.world, p = w.player;
+    if (w.scene !== 'village') return;
+    w.panel = null; w.dialogue = null; w.aboardBoat = true;
+    p.x = 516; p.y = 1204; p.dir = 'down'; p.isMoving = false;
+    w.voyageAge = 0;
+    soundEngine.playBoatVoyage();
+    this.publish(true);
+  };
+  private finishVoyage() {
+    const w = this.world;
+    w.voyageAge = null;
+    this.updateCamera(1, true);
+    w.dialogue = {
+      speaker: 'Wira',
+      role: 'Pelayaran Kalimantan — Bali',
+      portrait: 'wira',
+      text: this.progress === 100
+        ? 'Luar biasa! Dari pesisir Kalimantan Selatan menyeberangi Laut Jawa hingga berlabuh di Pulau Bali di bawah Gunung Agung. Tekan E kapan saja untuk turun kembali ke dermaga.'
+        : 'Indah sekali jalur pelayaran Nusantara dari Kalimantan menuju Pulau Bali! Sekarang aku kembali ke Dermaga Rantau untuk menuntaskan sisa titik api.',
+    };
+    this.refreshPrompt();
+    this.publish(true);
+  }
 
   /**
    * Where the bucket actually meets water, and which way Wira faces.
@@ -406,24 +443,11 @@ export class GameEngine {
         p.x = 434; p.y = 1204; p.dir = 'left';
         soundEngine.playStep(p.hasNewShoes);
         this.notify('Turun kembali ke Dermaga Pelabuhan Rantau.', 'info');
-      } else if (this.progress < 100) {
-        p.dir = 'right';
-        w.dialogue = {
-          speaker: 'Wira',
-          role: 'Warga Desa Rantau',
-          portrait: 'wira',
-          text: 'Perahu layar ini menuju Pulau Bali, tetapi hutan gambut masih terbakar! Aku harus memadamkan semua titik api hingga 100% terlebih dahulu.',
-        };
       } else {
         w.aboardBoat = true;
         p.x = 516; p.y = 1204; p.dir = 'down';
-        soundEngine.playMilestone();
-        w.dialogue = {
-          speaker: 'Wira',
-          role: 'Pelabuhan Menuju Bali',
-          portrait: 'wira',
-          text: 'Aku sudah naik perahu menuju Pulau Bali! Angin laut terasa segar sekali. (Pulau Bali akan hadir selanjutnya — untuk saat ini belum terjadi perpindahan pulau.)',
-        };
+        w.voyageAge = 0;
+        soundEngine.playBoatVoyage();
       }
     } else if (target.kind === 'lake') {
       if (p.bucketType==='none') { this.notify('Beli ember di Warung Budi terlebih dahulu.', 'error'); return; }
