@@ -6,9 +6,10 @@ function pixelLine(c:CanvasRenderingContext2D,x0:number,y0:number,x1:number,y1:n
   for(let j=0;j<=steps;j++){const x=Math.round(x0+(x1-x0)*j/steps),y=Math.round(y0+(y1-y0)*j/steps);R(c,x,y,width,width,color);}
 }
 export function drawRoadTools(c:CanvasRenderingContext2D,x:number,y:number,i:number,frame:number) {
-  const sweep=[0,3,6,3][frame&3];
-  const tipX=x+19+(i===1 ? -sweep : sweep), tipY=y+(i===2 ? -[0,3,7,3][frame&3] : 0);
-  const topX=x+15, topY=y-48-[0,2,4,2][frame&3];
+  const stroke=[0,1,2,1][frame&3];
+  const sweep=[0,4,8,4][frame&3];
+  const tipX=x+19+(i===1 ? -sweep : i===3 ? 0 : sweep), tipY=y+(i===2 ? -[0,4,8,4][frame&3] : 0);
+  const topX=x+15, topY=y-48+(i===3 ? stroke*2 : 0);
   pixelLine(c,topX-1,topY,tipX-1,tipY,'#493629',4);
   pixelLine(c,topX,topY,tipX,tipY,'#b98a54',2);
   R(c,topX-3,topY-3,9,4,'#543a29'); R(c,topX-2,topY-3,7,2,'#e0bb7d');
@@ -26,6 +27,17 @@ export function drawRoadTools(c:CanvasRenderingContext2D,x:number,y:number,i:num
     R(c,topX+3,topY-2,16,11,'#75392e');R(c,topX+4,topY-1,14,8,'#cf4d35');
     R(c,topX+5,topY+2,12,3,'#f7e5bc');R(c,topX+16,topY,2,6,'#ed8260');
   }
+}
+
+/** Ground-level repair material, kept beneath the tools and separated from feet. */
+export function drawRoadMaterials(c:CanvasRenderingContext2D,x:number,y:number,i:number,frame:number) {
+  if(i===3) return;
+  const xx=x+(i===1?-37:28), yy=y+4;
+  R(c,xx-12,yy-1,27,4,'#343831'); R(c,xx-8,yy-4,18,3,'#514b3d');
+  R(c,xx-5,yy-6,11,2,'#6c6250');
+  for(let k=0;k<5;k++){R(c,xx-9+k*4,yy-2-(k%2)*2,2,1,k%2?'#9d8e72':'#746a56');}
+  if(i===0 && frame===2){R(c,xx-2,yy-9,3,2,'#8a7d62');R(c,xx+6,yy-12,2,2,'#9e9073');}
+  if(i===2 && frame===0){R(c,xx-13,yy-6,3,2,'#a79a7c');R(c,xx+13,yy-8,3,2,'#a79a7c');}
 }
 
 // Like characters and trees, vehicles are painted on a small transparent canvas,
@@ -59,21 +71,25 @@ function rollerSprite(frame:number) {
     R(c,13,21,18,3,'#e5b95b');R(c,9,28,28,2,'#f4d083');
     R(c,11,32,19,7,'#9c6c30');R(c,12,33,16,5,'#4c5043');
     for(let j=0;j<5;j++)R(c,13+j*3,33,1,4,'#b7ad80');
+    R(c,31,31,3,5,'#a86f28');R(c,32,32,1,2,'#edca78');R(c,15,24,11,1,'#f5d48b');
+    R(c,10,35,1,3,'#ecc278');R(c,27,37,2,1,'#e9c77d');
     R(c,9,38,28,3,'#664723');R(c,11,26,3,2,'#f8de9d');
     R(c,12,16,3,7,'#454337');R(c,11,15,5,2,'#716b50');R(c,12,15,3,1,'#b3ab87');
     // Operator station, with a complete driver (head, shoulder, hands) and steering wheel.
     R(c,32,12,4,27,'#544637');R(c,56,12,4,26,'#544637');
     R(c,35,14,22,21,'#6d8c83');R(c,37,16,18,17,'#a1b5a0');
     R(c,38,17,2,12,'#cfceb0');R(c,42,17,8,1,'#d6d9bd');
-    R(c,41,22,9,9,'#a96e49');R(c,42,23,7,6,'#d8a27b');
-    R(c,40,20,11,3,'#d1a447');R(c,42,18,7,3,'#efd37e');
-    R(c,47,25,2,2,'#49342c');R(c,39,30,14,8,'#b66b37');
-    R(c,40,32,12,2,'#e4c17d');R(c,50,30,5,2,'#d1a07a');
-    R(c,53,28,2,8,'#42483b');R(c,50,28,7,2,'#42483b');
+    // Driver matches the same warm, dark-outlined human palette as the crew.
+    R(c,39,20,15,13,'#654635');R(c,40,21,13,10,'#be8059');
+    R(c,41,22,10,8,'#dfa979');R(c,41,28,11,2,'#ac704b');
+    R(c,39,19,15,3,'#92702c');R(c,40,17,13,3,'#ddbc62');R(c,42,16,9,2,'#f4d890');
+    R(c,42,24,2,2,'#3b3028');R(c,49,24,2,2,'#3b3028');R(c,45,28,3,1,'#754a35');
+    R(c,38,31,18,7,'#b86830');R(c,40,32,14,2,'#f3d499');
+    R(c,53,31,5,2,'#cd966c');R(c,57,28,2,8,'#42483b');R(c,54,28,7,2,'#42483b');
     R(c,36,35,22,4,'#695138');
     // Roof is offset, shaded, highlighted and edged like Bali building eaves.
     R(c,30,11,33,4,'#624a30');R(c,32,9,29,3,'#c69a4a');
-    R(c,35,8,23,2,'#e5c176');R(c,33,11,27,1,'#f3dc9e');
+    R(c,35,8,23,2,'#e5c176');R(c,33,11,27,1,'#f3dc9e');R(c,61,8,3,3,'#72542b');R(c,61,8,2,2,'#f3cb5d');
     R(c,30,14,33,1,'#332c24');R(c,32,15,2,2,'#997548');R(c,59,15,2,2,'#997548');
     // Massive steel drum, drum frame and scraper bar. Its broad cylindrical surface
     // carries bands, bolts and slowly rolling grime rather than spinning in place.
@@ -81,7 +97,8 @@ function rollerSprite(frame:number) {
     rounded(c,57,33,26,18,'#4e5b55');rounded(c,59,34,22,15,'#84948a');
     rounded(c,61,35,18,13,'#a8b8a8');R(c,62,36,3,10,'#d5d9c0');
     R(c,78,37,2,9,'#71887d');R(c,61,47,19,2,'#62766d');
-    R(c,63,35,15,1,'#d5ddc8');
+    R(c,63,35,15,1,'#d5ddc8');R(c,67,38,2,1,'#d8e2ce');R(c,74,44,3,1,'#a1b3a3');
+    R(c,57,38,2,7,'#746d50');R(c,80,38,2,7,'#566b60');
     for(let j=0;j<3;j++){const yy=37+(j*4+frame)%10;R(c,66,yy,10,1,'#8e9f91');}
     R(c,58,33,24,2,'#5f6c5e');R(c,60,32,20,1,'#d2c590');
     R(c,60,48,22,2,'#4f5c51');R(c,60,43,2,3,'#dfd2a3');
@@ -110,8 +127,13 @@ function carSprite(variant:number,frame:number) {
     R(c,19,8,22,4,body);R(c,21,6,18,3,shade);R(c,22,6,15,1,light);
     R(c,17,12,28,5,'#414e49');R(c,19,11,10,5,'#8aaba1');R(c,31,11,10,5,'#a7c2ae');
     R(c,20,12,2,3,'#d3d9bc');R(c,32,12,6,1,'#d4dfc9');R(c,29,10,2,8,'#483c30');
+    // Headrests and a small driver silhouette make the cabin less empty.
+    R(c,34,13,4,3,'#627f75');R(c,35,12,3,3,'#ba8c69');R(c,35,12,3,1,'#40372e');
+    R(c,40,16,2,2,'#50443a');R(c,41,17,3,1,'#e5d4a3');
     R(c,8,18,50,2,light);R(c,8,22,48,4,body);R(c,29,19,1,7,shade);
     R(c,32,20,5,1,'#e6cda1');R(c,12,20,5,1,'#e6cda1');
+    R(c,43,19,1,7,shade);R(c,47,21,5,1,light);R(c,9,23,3,1,light);
+    R(c,7,26,3,1,'#d4c19c');R(c,52,24,5,1,light);
     R(c,55,20,4,3,'#f5e4a3');R(c,6,19,2,4,'#d07758');
     R(c,59,24,3,4,'#3e4840');R(c,56,28,8,2,'#c4bda1');R(c,4,27,4,2,'#c4bda1');
     R(c,9,25,47,2,shade);

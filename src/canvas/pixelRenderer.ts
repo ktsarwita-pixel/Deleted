@@ -1,4 +1,4 @@
-import { drawRoadTools, drawRoadRoller, drawRoadCar, drawRepairedRoad } from './baliRoadWork';
+import { drawRoadTools, drawRoadMaterials, drawRoadRoller, drawRoadCar, drawRepairedRoad } from './baliRoadWork';
 import { BALI_DECORS } from './worldData';
 import { FILL_DURATION, type GameWorld, type Viewport } from '../game/model';
 import type { CollectibleItem, Direction, FireHotspot, PlayerState, SceneType } from '../types/gameTypes';
@@ -2298,6 +2298,7 @@ export function renderGameWorld(c: CanvasRenderingContext2D, world: GameWorld, v
         spec.dir = 'down'; spec.mouth = false; spec.glance = 0;
         spec.pose = 'roadwork'; spec.breath = 0;
         spec.frame = motion ? Math.floor((t * 3 + slot.idx * 1.7) % 4) : 0;
+        drawRoadMaterials(c, wx, wy, slot.idx, spec.frame);
         drawShadow(c, wx, wy); drawRoadTools(c, wx, wy, slot.idx, spec.frame);
         drawCharacter(c, wx, wy, spec, npcMotion); break;
       }

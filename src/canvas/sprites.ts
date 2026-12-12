@@ -193,6 +193,7 @@ export function upperOffset(s: Pick<FrameSpec, 'pose' | 'frame' | 'breath'>) {
   if (s.pose === 'juggle67') return (f4 === 1 || f4 === 3) ? 1 : 0;
   if (s.pose === 'celebrate') return [1, -1, -1, 0][f4];
   if (s.pose === 'walk') return WALK_BOB_8[f8];
+  if (s.pose === 'roadwork') return [0, 1, 2, 1][f4];
   const crouch = s.pose === 'fill' ? 3 : s.pose === 'pour' ? 1 : s.pose === 'cough' ? 1 : 0;
   return crouch - (s.pose === 'stand' || s.pose === 'wipe' || s.pose === 'radio_check' ? s.breath : 0);
 }
@@ -541,12 +542,21 @@ function paint(ctx: CanvasRenderingContext2D, s: FrameSpec) {
   if (!side) {
     const holdLeft = s.holding && back, holdRight = s.holding && !back;
     if (s.pose === 'roadwork') {
-      // Both hands reach the tool shaft. Four frames form a push / pull stroke.
+      // Distinct work strokes, with the hands braced on the tool at each phase.
       const lift = [0, -1, -2, -1][f4];
-      P(9,ty+1,3,3,sleeve); P(10,ty+3,4,3,sleeveShade);
-      P(13,ty+4+lift,7,3,L.skinShade); P(19,ty+3+lift,6,3,L.skin);
-      P(23,ty+1,3,3,sleeve); P(25,ty+3,3,3,L.skinShade);
-      P(24,ty+5+lift,4,3,L.skin); P(24,ty+5+lift,3,1,L.skinLight);
+      if (s.who === 'road_worker_d') {
+        // The marshal's free arm directs traffic while the other holds the flag.
+        const wave = [0, -1, -2, -1][f4];
+        P(9,ty+1,3,3,sleeve); P(7,ty-1+wave,3,5,L.skinShade);
+        P(5,ty-4+wave,4,4,L.skin); P(5,ty-4+wave,3,1,L.skinLight);
+        P(24,ty+1,3,3,sleeve); P(25,ty+3,3,4,L.skinShade);
+        P(24,ty+5,4,3,L.skin); P(24,ty+5,3,1,L.skinLight);
+      } else {
+        P(9,ty+1,3,3,sleeve); P(10,ty+3,4,3,sleeveShade);
+        P(13,ty+4+lift,7,3,L.skinShade); P(19,ty+3+lift,6,3,L.skin);
+        P(23,ty+1,3,3,sleeve); P(25,ty+3,3,3,L.skinShade);
+        P(24,ty+5+lift,4,3,L.skin); P(24,ty+5+lift,3,1,L.skinLight);
+      }
     } else if (s.pose === 'pour') {
       for (const ax of [10, 23]) {
         P(ax, ty, 3, 3, sleeve);
