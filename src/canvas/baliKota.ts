@@ -702,13 +702,26 @@ export function drawBaliDecor(c: CanvasRenderingContext2D, index: number, t: num
 }
 
 export function drawBaliAmbient(c: CanvasRenderingContext2D, t: number, motion: boolean, donated: boolean) {
-  // Short shoreline highlights, not a distracting row across the screen.
+  // Tide highlights and foam animate over the cached sea, leaving pier and boat clear.
+  // With reduced motion enabled, the detailed cached sea remains completely still.
   if (motion) {
-    for (let i = 0; i < 18; i++) {
-      const x = 30 + i * 78 + Math.round(Math.sin(t * 1.3 + i) * 4);
-      if (x > 200 && x < 420) continue;
-      const y = 177 + i % 3 * 4;
-      R(c, x, y, 9 + (i % 3) * 4, 1, '#ecf7df');
+    for (let row = 0; row < 4; row++) {
+      const yy = 142 + row * 12;
+      for (let i = 0; i < 24; i++) {
+        const xx = i * 62 + Math.round(Math.sin(t * .9 + i * 1.2 + row) * 5);
+        if (xx > 190 && xx < 427 && yy > 75) continue;
+        const width = 9 + (i * 7 + row * 3) % 18;
+        const glint = Math.sin(t * 1.5 + i * .8 + row * 1.7) > -.15;
+        if (glint) { R(c, xx, yy, width, 1, row > 1 ? '#b2e0d4' : '#82c9c2'); R(c,xx+3,yy+2,Math.max(4,width-9),1,'#70bcb6'); }
+      }
+    }
+    for (let i = 0; i < 48; i++) {
+      const xx = i * 31;
+      if (xx > 194 && xx < 427) continue;
+      const wave = Math.round(Math.sin(t * 1.25 + i * .31) * 2);
+      const length = 10 + (i * 13) % 20;
+      R(c,xx,187+wave,length,2,'#c5ebdc');
+      if ((i + Math.floor(t * 1.5)) % 3 !== 0) R(c,xx+4,190+wave,Math.max(4,length-8),1,'#f4f7df');
     }
     for (let i = 0; i < 4; i++) {
       const x = 80 + i * 370 + Math.round(Math.sin(t * 1.7 + i * 4) * 15);

@@ -51,6 +51,10 @@ export const BALI_DECORS: { kind: 'tree' | 'palm' | 'penjor' | 'bench' | 'fence'
   ...([[751,390],[1240,390]] as [number,number][]).map(([x,y]) => ({kind:'penjor' as const,x,y,size:1})),
   ...([90,1260].map(x => ({kind:'bench' as const,x,y:401,size:28}))),
   ...([66,680,1000,1332].map(x => ({kind:'fence' as const,x,y:652,size:48}))),
+  // Neighborhood fence runs. Openings align with house paths and street crossings.
+  ...([62,112,162,222, 600,650,700, 820,870, 946,996, 1332].map(x => ({kind:'fence' as const,x,y:600,size:48}))),
+  // The southern boundary is below the walkable area; openings keep the edge varied.
+  ...([62,110,158,206,254, 390,438,486,534,582,630, 760,808,856,904,952,1000, 1144,1192,1240,1288,1336].map(x => ({kind:'fence' as const,x,y:746,size:48}))),
   ...([[54,348,92],[1260,350,128],[600,397,52]] as [number,number,number][]).map(([x,y,size]) => ({kind:'wall' as const,x,y,size})),
   ...([[282,680],[586,710],[771,662],[930,670]] as [number,number][]).map(([x,y]) => ({kind:'planter' as const,x,y,size:22})),
   ...([[826,701],[1020,708]] as [number,number][]).map(([x,y]) => ({kind:'stall' as const,x,y,size:50})),
