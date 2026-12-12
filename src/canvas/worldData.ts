@@ -1,3 +1,4 @@
+import { suakaStreamSpan } from './water';
 import type { CollectibleItem, DialogueMessage, FireHotspot, SceneType } from '../types/gameTypes';
 import type { Interaction, Point } from '../game/model';
 
@@ -242,11 +243,14 @@ export function canStand(scene: SceneType, x: number, y: number): boolean {
   if (x > 174 && x < 684 && y > 532 && y < 766 && !(x > 418 && x < 467 && y < 625)) return false;
   // Forest Sekat Bakar peat canal (ironwood footbridge at y=476..524 walkable!)
   if (x > 1344 && x < 1420 && y > 388 && y < 626 && !(y >= 476 && y <= 524)) return false;
-  // Suaka Gambut river & coastal estuary all the way into the Southern Ocean (y=118..1112)!
-  if (x > 2256 && x < 2344 && y > 118 && y <= 1112 && !(
-    (y >= 326 && y <= 378) ||
-    (x <= 2282 && y >= 285 && y <= 312) ||
-    (y >= 726 && y <= 758)
-  )) return false;
+  // Suaka Gambut river & flared coastal estuary all the way into the Southern Ocean (y=118..1112)!
+  if (y > 118 && y <= 1112) {
+    const [sx0, sx1] = suakaStreamSpan(y);
+    if (x > sx0 - 12 && x < sx1 + 12 && !(
+      (y >= 326 && y <= 378) ||
+      (x <= 2282 && y >= 285 && y <= 312) ||
+      (y >= 726 && y <= 758)
+    )) return false;
+  }
   return !VILLAGE_OBSTACLES.some(r => x > r.x - 8 && x < r.x + r.w + 8 && y > r.y && y < r.y + r.h + 10);
 }

@@ -11,7 +11,7 @@ import { canopyCenter, drawProp, drawTree } from './trees';
 import { FxSystem } from './fx';
 import { canStand, CUTSCENE, INITIAL_FIRE_HOTSPOTS, isOnUnifiedPath } from './worldData';
 import { DropletField, Pendulum, RippleField, Spring, windAt, type Wind } from './physics';
-import { drawPierFoam, drawPierReflections, fishJumpStaysInWater, isOceanWater, isStreamWater, isWater, OCEAN, OCEAN_DOCK, onPier, pierRippleSpots, PIER, STREAM, STREAM_BRIDGE } from './water';
+import { drawPierFoam, drawPierReflections, fishJumpStaysInWater, isOceanWater, isStreamWater, isWater, OCEAN, OCEAN_DOCK, onPier, pierRippleSpots, PIER, STREAM, STREAM_BRIDGE, suakaStreamSpan } from './water';
 import { drawFireGround, drawFirePit, fireLightRadius } from './fire';
 import { drawScreenAtmosphere, drawWorldCanopySmoke, drawWorldGroundFog } from './fog';
 import { bumpSign, drawSign, type SignStyle } from './signs';
@@ -143,6 +143,59 @@ function getTuftSprite(lean: number, flatten: number, bloomColor: string | null)
     R(ctx, ox + lean, oy - 14 + flatten, 2, 2, '#e3a13c');
   }
   tuftSpriteCache.set(key, c);
+  return c;
+}
+
+// Pre-baked 8-frame Suaka Estuary River-to-Ocean Current & Sandspit Surf Sprite (1 drawImage blit/frame, 0 allocs!)
+const ESTUARY_FRAMES: HTMLCanvasElement[] = [];
+function getEstuarySprite(frame: number): HTMLCanvasElement {
+  const idx = ((frame % 8) + 8) % 8;
+  if (ESTUARY_FRAMES[idx]) return ESTUARY_FRAMES[idx];
+  const W = 96, H = 72;
+  const c = document.createElement('canvas'); c.width = W; c.height = H;
+  const ctx = c.getContext('2d')!; ctx.imageSmoothingEnabled = false;
+  const ph = idx / 8;
+  const P = (x: number, y: number, w: number, h: number, col: string, a = 1) => {
+    ctx.globalAlpha = a; ctx.fillStyle = col; ctx.fillRect(Math.round(x), Math.round(y), w, h);
+  };
+  const lanes = [-0.68, -0.36, 0, 0.36, 0.68];
+  for (let li = 0; li < lanes.length; li++) {
+    const lane = lanes[li];
+    for (let k = 0; k < 4; k++) {
+      const u = (ph + k * 0.25 + Math.abs(lane) * 0.14) % 1;
+      const wy = 4 + u * 58;
+      const halfSpan = 16 + (u * u * (3 - 2 * u)) * 21;
+      const wx = 48 + lane * halfSpan + Math.sin(u * 6.28 + li) * 1.4;
+      const alpha = Math.sin(u * Math.PI) * 0.58;
+      const col = u < 0.35 ? '#7edcd6' : u < 0.72 ? '#bcf7f2' : '#e6fffd';
+      P(wx - 1, wy, 2, 5, col, alpha);
+      if (u > 0.3 && u < 0.85) P(wx, wy + 1, 1, 3, '#ffffff', alpha * 0.75);
+    }
+  }
+  const surfRun = Math.sin(ph * Math.PI * 2);
+  for (let s = 0; s < 7; s++) {
+    const su = s / 6;
+    const sy = Math.round(35 - Math.sin(su * Math.PI * 0.85) * 5 - surfRun * 1.5);
+    const lx = 10 + s * 2.5;
+    const rx = 84 - s * 2.5;
+    P(lx, sy, 3, 1, '#ebfffc', 0.48 + (1 - su) * 0.3);
+    P(rx, sy, 3, 1, '#ebfffc', 0.48 + (1 - su) * 0.3);
+    P(lx + 1, sy + 1, 2, 1, '#9cebe4', 0.32);
+    P(rx - 1, sy + 1, 2, 1, '#9cebe4', 0.32);
+  }
+  for (let b = 0; b < 3; b++) {
+    const bu = (ph + b / 3) % 1;
+    const by = 40 + bu * 22;
+    const rad = 12 + bu * 18;
+    const ba = Math.sin(bu * Math.PI) * 0.45;
+    for (let a = -5; a <= 5; a++) {
+      const bx = 48 + a * (rad / 5.5);
+      const arcY = by + (1 - (a * a) / 25) * 3.5;
+      P(bx, arcY, 2, 1, Math.abs(a) < 3 ? '#e8fffd' : '#a8f0ea', ba);
+    }
+  }
+  ctx.globalAlpha = 1;
+  ESTUARY_FRAMES[idx] = c;
   return c;
 }
 
@@ -1398,7 +1451,7 @@ function drawVillageGround(c: CanvasRenderingContext2D, w: GameWorld, m: Mem, vi
     c.globalAlpha = 1;
   }
   // Live shimmer, cascading headwater waterfall & clipped ripples on the reworked Suaka Gambut stream
-  if (vRight > STREAM.x0 - 60 && vLeft < STREAM.x1 + 60 && vBot > 80 && vTop < STREAM.y1) {
+  if (vRight > 2200 && vLeft < 2400 && vBot > 80 && vTop < 1190) {
     if (vTop < 155) {
       for (let k = 0; k < 7; k++) {
         const wy = 88 + ((k * 5 + Math.floor(t * 30)) % 27);
@@ -1442,26 +1495,21 @@ function drawVillageGround(c: CanvasRenderingContext2D, w: GameWorld, m: Mem, vi
         R(c, snap(px + sp), snap(py0 + dy), 3, 2, '#d8faf4');
       }
     }
-    // Estuary Freshwater-Meets-Sea Mixing Swirl Plume at river mouth (y=1076..1138, ARI #2)
-    if (vBot > 1070 && vTop < 1150) {
-      for (let ei = 0; ei < 6; ei++) {
-        const ph = (t * 0.72 + ei / 6) % 1;
-        const ey = snap(1082 + ph * 52);
-        const spread = (ei % 2 === 0 ? -1 : 1) * (8 + ph * 28);
-        const ex = snap(2300 + spread + Math.sin(t * 2.4 + ei) * 4);
-        c.globalAlpha = (1 - ph) * 0.46;
-        R(c, ex - 4, ey, 9, 2, ph < 0.45 ? '#9cdbd4' : '#dffcf8');
-      }
-      c.globalAlpha = 1;
-    }
-    for (let i = 0; i < 24; i++) {
-      const span = STREAM.y1 - STREAM.y0 - 24;
-      const cy = STREAM.y0 + 12 + ((i * 37 + Math.floor(t * 9)) % span);
-      if (cy > STREAM_BRIDGE.y0 - 8 && cy < STREAM_BRIDGE.y1 + 8) continue;
-      const cx = STREAM.x0 + 6 + Math.round(hash(i, 23) * (STREAM.x1 - STREAM.x0 - 12));
+    // Smooth Flared River-to-Ocean Shimmer + Single-Blit Pre-Baked Estuary Delta Sprite!
+    for (let i = 0; i < 22; i++) {
+      const span = 940 - STREAM.y0;
+      const cy = STREAM.y0 + 12 + ((i * 41 + Math.floor(t * 11)) % span);
+      if ((cy > STREAM_BRIDGE.y0 - 8 && cy < STREAM_BRIDGE.y1 + 8) || (cy > 718 && cy < 766)) continue;
+      const [sx0, sx1] = suakaStreamSpan(cy);
+      const cx = sx0 + 6 + Math.round(hash(i, 23) * Math.max(8, sx1 - sx0 - 12));
       if (!isStreamWater(cx, cy)) continue;
       c.globalAlpha = 0.24 + 0.2 * Math.sin(t * 2.2 + i * 1.3);
-      R(c, snap(cx), snap(cy), 4, 6, i % 2 ? '#8ed4d0' : '#c6f2ec');
+      R(c, snap(cx), snap(cy), 2, 6, i % 2 ? '#8ed4d0' : '#c6f2ec');
+    }
+    c.globalAlpha = 1;
+    if (vBot > 1030 && vTop < 1190) {
+      const estSpr = getEstuarySprite(Math.floor(t * 7.5));
+      c.drawImage(estSpr, 2204, 1040, estSpr.width * 2, estSpr.height * 2);
     }
     c.globalAlpha = 0.5;
     for (let i = 0; i < 9; i++) {
@@ -1480,7 +1528,7 @@ function drawVillageGround(c: CanvasRenderingContext2D, w: GameWorld, m: Mem, vi
     const xEnd = Math.min(OCEAN.x1, Math.ceil(vRight / 24) * 24);
     // 1. Gentle rhythmic shoreline surf washing onto the golden sand
     for (let sx = xStart; sx < xEnd; sx += 24) {
-      if ((sx >= OCEAN_DOCK.x0 - 8 && sx <= OCEAN_DOCK.x1 + 4) || (sx >= 2232 && sx <= 2368)) continue;
+      if ((sx >= OCEAN_DOCK.x0 - 8 && sx <= OCEAN_DOCK.x1 + 4) || (sx >= 2216 && sx <= 2384)) continue;
       const shore = 1110 + Math.round(Math.sin(sx * 0.013) * 3 + Math.cos(sx * 0.031) * 2);
       const phase = (t * 0.55 + sx * 0.0045) % 1;
       const runUp = Math.sin(phase * Math.PI);
@@ -2476,6 +2524,7 @@ export function warmupWorldAssets() {
   worldWarmed = true;
   warmupDecorations();
   getFireGlowSprite();
+  for (let ef = 0; ef < 8; ef++) getEstuarySprite(ef);
   getTuftSprite(0, 0, null);
   getTuftSprite(2, 0, null);
   getTuftSprite(-2, 0, null);

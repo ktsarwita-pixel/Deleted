@@ -1,5 +1,6 @@
 import type { SceneType } from '../types/gameTypes';
 import { INITIAL_FIRE_HOTSPOTS, UNIFIED_PATH_RIBBONS, sampleSplinePoints, VILLAGE_SIZE } from './worldData';
+import { suakaStreamSpan } from './water';
 import { drawTree } from './trees';
 
 const cache = new Map<SceneType, HTMLCanvasElement>();
@@ -1443,12 +1444,25 @@ function paviliunDermagaNusantara(c: CanvasRenderingContext2D) {
   weatherBuilding(c, x0 - 4, yRoof + 6, x1 - x0 + 8, 26, 57);
 }
 
-/** Eastern Suaka Gambut stream: tea-dark peat water, reedy banks and a kayu ulin patrol bridge. */
+/** Eastern Suaka Gambut stream: tea-dark peat water, curved sandspit estuary & seamless Java Sea delta. */
 function drawSuakaGambutStream(c: CanvasRenderingContext2D) {
-  const SX0 = 2270, SX1 = 2330, SY0 = 124, SY_SEA = 1134;
-  const lerpHex = (a: [number, number, number], b: [number, number, number], t: number) => {
-    const u = Math.max(0, Math.min(1, t));
-    return `rgb(${Math.round(a[0] + (b[0] - a[0]) * u)},${Math.round(a[1] + (b[1] - a[1]) * u)},${Math.round(a[2] + (b[2] - a[2]) * u)})`;
+  const SY0 = 124, SY_PLUME = 1196;
+  const bayer4 = [
+    [0, 8, 2, 10],
+    [12, 4, 14, 6],
+    [3, 11, 1, 9],
+    [15, 7, 13, 5],
+  ];
+  const outerRamp = ['#203e3e', '#244b4b', '#2b5d5d', '#347474', '#3f8f8e', '#4da9a8', '#58bdb9', '#62c7c0', '#4eb8b6', '#41adae', '#359ca3', '#2b8d99'];
+  const midRamp   = ['#1a3436', '#1e4042', '#245153', '#2c6768', '#358081', '#419b9b', '#4db1ae', '#55beb9', '#46b0af', '#3ea6a8', '#31959d', '#2b8d99'];
+  const deepRamp  = ['#142a2d', '#183538', '#1d4548', '#24585b', '#2c7073', '#368a8c', '#3fa1a2', '#47b0ae', '#3da5a6', '#389ea2', '#2e9099', '#2b8d99'];
+  const sampleRamp = (ramp: string[], u: number, x: number, y: number) => {
+    const clamped = Math.max(0, Math.min(0.999, u));
+    const scaled = clamped * (ramp.length - 1);
+    const idx = Math.floor(scaled);
+    const frac = scaled - idx;
+    const dither = (bayer4[(y >> 1) & 3][(x >> 1) & 3] + 0.5) / 16;
+    return ramp[Math.min(ramp.length - 1, idx + (frac > dither ? 1 : 0))];
   };
 
   // 1. Cascading Northern Limestone Headwater Waterfall (Mata Air Suaka, y=82..132)
@@ -1464,77 +1478,101 @@ function drawSuakaGambutStream(c: CanvasRenderingContext2D) {
   R(c, 2290, 88, 8, 28, '#7adbd6'); R(c, 2303, 90, 7, 26, '#7adbd6');
   R(c, 2292, 88, 4, 26, '#e6fffc'); R(c, 2284, 114, 32, 4, '#d8faf6');
 
-  // 2. ONE Seamless Continuous River Channel -> Brackish Coastal Estuary -> Ocean Mouth (y=124..1134, ZERO horizontal bands!)
-  for (let y = SY0; y < SY_SEA; y += 2) {
-    const meander = Math.round(Math.sin(y * 0.017) * 3.5 + Math.cos(y * 0.041) * 1.5);
-    const deltaU = y > 960 ? (y - 960) / (SY_SEA - 960) : 0;
-    const flare = Math.round(deltaU * deltaU * 34);
-    const x0 = SX0 + meander - flare;
-    const x1 = SX1 + meander + flare;
+  // 2. Seamless Bayer-Dithered River -> Flared Golden Sandspit Estuary -> Rounded Offshore Plume (y=124..1196)!
+  const bankOuterRamp = ['#475d35', '#5b7040', '#76864d', '#989c60', '#b8ab76', '#cfbda0', '#dfd0a5', '#d4c194'];
+  const bankLipRamp   = ['#6d5839', '#7d6846', '#917c56', '#a8926a', '#bca57c', '#c7b186', '#b59f72', '#a89266'];
+
+  for (let y = SY0; y < SY_PLUME; y += 2) {
+    const [rx0, rx1] = suakaStreamSpan(y);
+    let x0 = rx0, x1 = rx1;
+    if (y > 1114) {
+      const pU = (y - 1114) / (SY_PLUME - 1114);
+      const shrink = Math.round(pU * pU * 52);
+      const wave = Math.round(Math.sin(y * 0.09) * 3);
+      x0 = rx0 + shrink + wave;
+      x1 = rx1 - shrink + wave;
+    }
     const w = x1 - x0;
+    if (w <= 6) continue;
 
-    // Smooth bank shoulder: mossy peat in forest (y<965) grading smoothly into wet tidal sandbar on the beach (y>=965)!
-    if (y < 1110) {
-      const bankCol = y < 960 ? '#475d35' : lerpHex([71, 93, 53], [181, 159, 114], (y - 960) / 55);
-      const lipCol = y < 960 ? '#6d5839' : lerpHex([109, 88, 57], [163, 141, 98], (y - 960) / 55);
-      R(c, x0 - 9, y, w + 18, 2, bankCol);
-      R(c, x0 - 4, y, w + 8, 2, lipCol);
+    if (y < 1112) {
+      const bU = y < 952 ? 0 : Math.min(1, (y - 952) / 146);
+      const spitExtra = y > 1010 ? Math.round(Math.sin(((y - 1010) / 102) * Math.PI) * 14) : 0;
+      const bCol = sampleRamp(bankOuterRamp, bU, x0, y);
+      const lCol = sampleRamp(bankLipRamp, bU, x0 + 4, y);
+      R(c, x0 - 11 - spitExtra, y, w + 22 + spitExtra * 2, 2, bCol);
+      R(c, x0 - 5 - (spitExtra >> 1), y, w + 10 + spitExtra, 2, lCol);
     }
 
-    // Smooth continuous water color transition: tea-dark peat stream -> brackish emerald -> sunlit turquoise sea!
-    const tSea = y < 860 ? 0 : (y - 860) / (SY_SEA - 860);
-    const outerCol = lerpHex([32, 62, 62], [86, 194, 190], tSea);
-    const midCol   = lerpHex([26, 52, 54], [65, 173, 174], tSea);
-    const deepCol  = lerpHex([20, 42, 45], [52, 156, 162], tSea);
+    let wU = 0;
+    if (y >= 840 && y <= 1112) {
+      wU = ((y - 840) / (1112 - 840)) * 0.64;
+    } else if (y > 1112) {
+      wU = 0.64 + ((y - 1112) / (SY_PLUME - 1112)) * 0.36;
+    }
 
-    R(c, x0, y, w, 2, outerCol);
-    R(c, x0 + 6, y, Math.max(8, w - 12), 2, midCol);
-    R(c, x0 + 15, y, Math.max(4, w - 30), 2, deepCol);
+    for (let px = x0; px < x1; px += 4) {
+      const bw = Math.min(4, x1 - px);
+      const distEdge = Math.min(px - x0, x1 - px);
+      const depthT = Math.min(1, distEdge / Math.max(12, w * 0.34));
+      const ramp = depthT < 0.36 ? outerRamp : depthT < 0.72 ? midRamp : deepRamp;
+      R(c, px, y, bw, 2, sampleRamp(ramp, wU, px, y));
+    }
 
-    // Subtle recessed bank shadow inside the forest reach
-    if (y < 990) {
-      R(c, x0, y, 3, 2, '#12262a');
-      R(c, x1 - 3, y, 3, 2, '#12262a');
+    if (y < 996) {
+      const shW = y < 950 ? 3 : Math.max(1, Math.round((1 - (y - 950) / 46) * 3));
+      const shCol = y < 964 ? '#12262a' : '#244d4e';
+      R(c, x0, y, shW, 2, shCol);
+      R(c, x1 - shW, y, shW, 2, shCol);
     }
   }
 
-  // Feathered mossy turf & grass tufts softening the forest banks (never crossing the channel!)
-  for (let y = SY0 + 8; y < 956; y += 12) {
-    const meander = Math.round(Math.sin(y * 0.017) * 3.5 + Math.cos(y * 0.041) * 1.5);
+  // Curved coastal surf-lip wrap curling smoothly into West & East river-mouth sandspits
+  for (let i = 0; i < 14; i++) {
+    const u = i / 13;
+    const wy = Math.round(1111 - Math.sin(u * Math.PI * 0.85) * 9);
+    const lx = 2218 + i * 3;
+    const rx = 2382 - i * 3;
+    R(c, lx, wy, 4, 3, u < 0.7 ? '#dcf7f4' : '#9eeae3');
+    R(c, rx, wy, 4, 3, u < 0.7 ? '#dcf7f4' : '#9eeae3');
+    R(c, lx, wy - 4, 4, 4, '#b59f72');
+    R(c, rx, wy - 4, 4, 4, '#b59f72');
+  }
+  drawPixelBlob(c, 2248, 1126, 20, 6, '#72d4cd');
+  drawPixelBlob(c, 2352, 1126, 20, 6, '#72d4cd');
+  drawPixelBlob(c, 2300, 1148, 34, 8, '#4eb8b6');
+
+  for (let y = SY0 + 8; y < 948; y += 12) {
+    const [sx0, sx1] = suakaStreamSpan(y);
     const jl = hash(y, 71) * 6, jr = hash(y, 73) * 6;
-    drawPixelBlob(c, SX0 + meander - 14 - jl, y, 11 + jl * 0.6, 5, '#475d35');
-    drawPixelBlob(c, SX1 + meander + 14 + jr, y, 11 + jr * 0.6, 5, '#475d35');
+    drawPixelBlob(c, sx0 - 14 - jl, y, 11 + jl * 0.6, 5, '#475d35');
+    drawPixelBlob(c, sx1 + 14 + jr, y, 11 + jr * 0.6, 5, '#475d35');
     if (y % 24 === 8) {
-      R(c, SX0 + meander - 18 - Math.round(jl), y, 2, 5, '#6f8a45');
-      R(c, SX1 + meander + 16 + Math.round(jr), y + 1, 2, 5, '#6f8a45');
+      R(c, sx0 - 18 - Math.round(jl), y, 2, 5, '#6f8a45');
+      R(c, sx1 + 16 + Math.round(jr), y + 1, 2, 5, '#6f8a45');
     }
   }
 
-  // Long vertical flow ribbons & sunlit turquoise estuary threads (zero horizontal bars!)
-  for (let y = SY0 + 14; y < 1116; y += 14) {
+  for (let y = SY0 + 14; y < 1146; y += 14) {
     if ((y > 324 && y < 382) || (y > 718 && y < 766)) continue;
-    const meander = Math.round(Math.sin(y * 0.017) * 3.5);
-    const lane = SX0 + meander + 10 + Math.round(hash(y, 151) * 38);
-    const len = 10 + Math.round(hash(y, 157) * 18);
-    const isEstuary = y > 920;
-    R(c, lane, y, 2, len, isEstuary ? '#78dcd8' : (y % 28 === 0 ? '#38635f' : '#294b48'));
+    const [sx0, sx1] = suakaStreamSpan(y);
+    const frac = 0.2 + hash(y, 151) * 0.6;
+    const lane = Math.round(sx0 + (sx1 - sx0) * frac);
+    const len = 10 + Math.round(hash(y, 157) * 16);
+    const col = y > 1060 ? '#8ae6e0' : y > 920 ? '#5ec2be' : (y % 28 === 0 ? '#38635f' : '#294b48');
+    R(c, lane, y, 2, len, col);
   }
 
-  // Estuary river-mouth surf bars where the river meets the Java Sea (x=2236..2364, y=1110..1122)
-  R(c, 2238, 1112, 22, 2, '#e6fffc'); R(c, 2340, 1112, 22, 2, '#e6fffc');
-  R(c, 2266, 1120, 68, 2, '#bdf7f2');
-
-  // Floating lily pads, shoreline reeds, Kantong Semar pitcher plants & natural bank boulders (no mid-river bars!)
   for (const [lx, ly, bl] of [[2286, 196, false], [2314, 244, true], [2292, 470, false], [2314, 588, true], [2284, 836, true]] as [number, number, boolean][]) {
     R(c, lx - 5, ly - 3, 11, 6, '#477842'); R(c, lx - 3, ly - 2, 6, 3, '#6aa158');
     if (bl) R(c, lx - 1, ly - 4, 3, 3, '#f2aec2');
   }
-  drawPitcherPlant(c, SX0 - 12, 412);
-  drawPitcherPlant(c, SX1 + 12, 618);
-  for (const [bx, by] of [[2276, 516], [2324, 646], [2316, 266], [2262, 998], [2338, 1012]] as [number, number][]) {
+  drawPitcherPlant(c, 2258, 412);
+  drawPitcherPlant(c, 2342, 618);
+  for (const [bx, by] of [[2276, 516], [2324, 646], [2316, 266], [2248, 1024], [2352, 1032]] as [number, number][]) {
     R(c, bx - 6, by - 4, 13, 7, '#4a5a52');
     R(c, bx - 4, by - 5, 8, 3, '#7c8c80');
-    R(c, bx - 7, by + 3, 15, 2, by > 960 ? '#62c4be' : '#2f4c48');
+    R(c, bx - 7, by + 3, 15, 2, by > 960 ? '#7adbd4' : '#2f4c48');
   }
 
   // 5. Repaired Kayu Ulin River Scooping Pier (SUAKA_DOCK: x=2218..2288, y=281..314)
@@ -2362,7 +2400,7 @@ function drawCoastalBeachAndOcean(c: CanvasRenderingContext2D) {
   for (let i = 0; i < 160; i++) {
     const sx = 24 + hash(i, 311) * (W - 48);
     const sy = 1004 + hash(i, 317) * 96;
-    if (sx > 366 && sx < 474) continue; // keep harbor plaza & pier clear
+    if ((sx > 366 && sx < 474) || (sx > 2212 && sx < 2388)) continue; // keep harbor pier & Suaka estuary clear
     const sh = hash(i, 331);
     R(c, sx, sy, 6 + sh * 10, 2, sh > 0.55 ? '#f4e8c6' : '#cfbda0');
   }
