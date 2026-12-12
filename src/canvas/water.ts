@@ -12,6 +12,13 @@ export const CANAL_BRIDGE = { x0: 1340, x1: 1424, y0: 476, y1: 524 };
 export const STREAM = { x0: 2270, x1: 2330, y0: 128, y1: 892 };
 /** Kayu ulin patrol footbridge. The deck is walkable; the water under it is not. */
 export const STREAM_BRIDGE = { x0: 2250, x1: 2350, y0: 326, y1: 380 };
+/** Stilted kayu ulin scooping dock jutting out over the west bank of the Suaka stream. */
+export const SUAKA_DOCK = { x0: 2218, x1: 2286, y0: 281, y1: 314 };
+/** Southern river lookout deck jutting over the west bank of the Suaka stream. */
+export const SUAKA_LOOKOUT = { x0: 2236, x1: 2282, y0: 728, y1: 752 };
+/** Southern Kalimantan Ocean & Harbor Pier leading to the Bali boat. */
+export const OCEAN = { x0: 0, x1: 2680, y0: 1112, y1: 1360 };
+export const OCEAN_DOCK = { x0: 382, x1: 458, y0: 1076, y1: 1238 };
 /** Pilings driven into the lake bed: ripples radiate from these, not the deck. */
 export const PIER_POSTS: [number, number][] = [
   [406, 552], [478, 552], [406, 586], [478, 586], [406, 620], [478, 620],
@@ -20,7 +27,10 @@ export const PIER_POSTS: [number, number][] = [
 export const onPier = (x: number, y: number) =>
   (x > PIER_WALK.x0 - 14 && x < PIER_WALK.x1 + 14 && y > PIER.y0 - 4 && y < PIER_WALK.y1 + 10) ||
   (x >= CANAL_BRIDGE.x0 && x <= CANAL_BRIDGE.x1 && y >= CANAL_BRIDGE.y0 && y <= CANAL_BRIDGE.y1) ||
-  (x >= STREAM_BRIDGE.x0 && x <= STREAM_BRIDGE.x1 && y >= STREAM_BRIDGE.y0 && y <= STREAM_BRIDGE.y1);
+  (x >= STREAM_BRIDGE.x0 && x <= STREAM_BRIDGE.x1 && y >= STREAM_BRIDGE.y0 && y <= STREAM_BRIDGE.y1) ||
+  (x >= SUAKA_DOCK.x0 && x <= SUAKA_DOCK.x1 && y >= SUAKA_DOCK.y0 && y <= 350) ||
+  (x >= SUAKA_LOOKOUT.x0 && x <= SUAKA_LOOKOUT.x1 && y >= SUAKA_LOOKOUT.y0 && y <= SUAKA_LOOKOUT.y1) ||
+  (x >= OCEAN_DOCK.x0 && x <= OCEAN_DOCK.x1 && y >= OCEAN_DOCK.y0 && y <= OCEAN_DOCK.y1);
 
 export const inDeck = (x: number, y: number) =>
   x >= PIER.x0 - 2 && x <= PIER.x1 + 2 && y >= PIER.y0 - 2 && y <= PIER.y1 + 2;
@@ -36,6 +46,14 @@ export function isStreamWater(x: number, y: number) {
   if (x < STREAM.x0 || x > STREAM.x1 || y < STREAM.y0 || y > STREAM.y1) return false;
   // the deck spans the full channel, so nothing under the bridge counts as open water
   if (y >= STREAM_BRIDGE.y0 - 2 && y <= STREAM_BRIDGE.y1 + 2) return false;
+  if (x <= SUAKA_DOCK.x1 + 2 && y >= SUAKA_DOCK.y0 - 2 && y <= SUAKA_DOCK.y1 + 2) return false;
+  if (x <= SUAKA_LOOKOUT.x1 + 2 && y >= SUAKA_LOOKOUT.y0 - 2 && y <= SUAKA_LOOKOUT.y1 + 2) return false;
+  return true;
+}
+
+export function isOceanWater(x: number, y: number) {
+  if (x < OCEAN.x0 || x > OCEAN.x1 || y < OCEAN.y0 || y > OCEAN.y1) return false;
+  if (x >= OCEAN_DOCK.x0 - 2 && x <= OCEAN_DOCK.x1 + 2 && y >= OCEAN_DOCK.y0 - 2 && y <= OCEAN_DOCK.y1 + 2) return false;
   return true;
 }
 

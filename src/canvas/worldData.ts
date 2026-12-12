@@ -3,7 +3,7 @@ import type { Interaction, Point } from '../game/model';
 
 export const HOUSE_SIZE = { width: 880, height: 620 };
 /** Village + peat forest + the eastern Suaka Gambut sanctuary (widened 1960 -> 2680). */
-export const VILLAGE_SIZE = { width: 2680, height: 1020 };
+export const VILLAGE_SIZE = { width: 2680, height: 1360 };
 
 export const INITIAL_COLLECTIBLES: CollectibleItem[] = [
   { id: 'savings', scene: 'house', x: 660, y: 356, name: 'Tabungan di meja', rupiahValue: 12000, collected: false, description: 'Tabungan Wira', iconType: 'celengan' },
@@ -31,7 +31,8 @@ export const VILLAGE_INTERACTIONS: Interaction[] = [
   { id: 'shop', kind: 'shop', x: 565, y: 230, stand: { x: 565, y: 281 }, radius: 93, label: 'Buka Warung Budi' },
   { id: 'lake', kind: 'lake', x: 442, y: 598, stand: { x: 442, y: 610 }, radius: 96, label: 'Timba air danau' },
   { id: 'canal', kind: 'lake', x: 1382, y: 500, stand: { x: 1382, y: 500 }, radius: 84, label: 'Timba air kanal sekat bakar' },
-  { id: 'stream', kind: 'lake', x: 2250, y: 300, stand: { x: 2246, y: 300 }, radius: 88, label: 'Timba air sungai gambut' },
+  { id: 'stream', kind: 'lake', x: 2276, y: 298, stand: { x: 2272, y: 298 }, radius: 88, label: 'Timba air sungai gambut' },
+  { id: 'boat', kind: 'boat', x: 468, y: 1204, stand: { x: 432, y: 1204 }, radius: 94, label: 'Perahu ke Pulau Bali' },
   { id: 'chief', kind: 'chief', x: 825, y: 269, stand: { x: 825, y: 312 }, radius: 68, label: 'Bicara dengan Pak RT' },
 ];
 
@@ -148,19 +149,19 @@ export const UNIFIED_PATH_RIBBONS: PathRibbon[] = [
       [1672, 668], [1736, 608], [1804, 536], [1828, 438], [1842, 348],
     ],
   },
-  // 7) Suaka Gambut Stream Scooping-Bay Spur
+  // 7) Suaka Gambut Stream Scooping-Bay Spur (connects trail directly onto the timber dock ramp at 2231,314!)
   {
-    halfWidth: 10.5,
+    halfWidth: 11,
     forest: true,
-    points: [[2186, 352], [2194, 326], [2198, 304]],
+    points: [[2212, 352], [2226, 334], [2231, 314]],
   },
-  // 8) Suaka Gambut Southern River-Lookout Branch
+  // 8) Suaka Gambut Southern River-Lookout Branch (reaches the cantilevered lookout deck cleanly!)
   {
     halfWidth: 11,
     forest: true,
     points: [
       [2030, 350], [2068, 432], [2118, 512], [2134, 586],
-      [2152, 662], [2196, 710], [2238, 732],
+      [2152, 662], [2196, 712], [2236, 738],
     ],
   },
   // 9) Suaka Gambut Northern Ranger Fire-Tower Spur
@@ -169,6 +170,20 @@ export const UNIFIED_PATH_RIBBONS: PathRibbon[] = [
     forest: true,
     points: [
       [2384, 354], [2406, 312], [2432, 268], [2460, 228], [2484, 198],
+    ],
+  },
+  // 10) Southern Harbor Road (branches off South Lakeside Loop below the main lake -> Candi Bentar Gate -> Ocean Harbor Dock!)
+  {
+    halfWidth: 14,
+    points: [
+      [420, 836], [420, 896], [420, 962], [420, 1026], [420, 1080],
+    ],
+  },
+  // 11) Scenic Golden Beach Promenade flanking the Harbor Gate
+  {
+    halfWidth: 11,
+    points: [
+      [226, 1044], [318, 1054], [420, 1058], [526, 1054], [624, 1042],
     ],
   },
 ];
@@ -215,12 +230,20 @@ export function canStand(scene: SceneType, x: number, y: number): boolean {
     if (x < 129 || x > 751 || y < 194 || y > 523) return false;
     return !HOUSE_OBSTACLES.some(r => x > r.x - 9 && x < r.x + r.w + 9 && y > r.y - 5 && y < r.y + r.h + 7);
   }
-  if (x < 34 || x > VILLAGE_SIZE.width - 38 || y < 68 || y > 982) return false;
+  if (x < 34 || x > VILLAGE_SIZE.width - 38 || y < 68 || y > 1324) return false;
+  // Forest & Suaka southern mangrove/cliff treeline east of the coastal beach (x >= 1040)
+  if (x >= 1040 && y > 982) return false;
+  // Southern Ocean open water (sandy beach walkable down to y=1104; Ocean Harbor Pier walkable out to y=1228!)
+  if (y > 1104 && !(x >= 394 && x <= 446 && y <= 1228)) return false;
   // Danau Rantau open water (pier walkable)
   if (x > 174 && x < 684 && y > 532 && y < 766 && !(x > 418 && x < 467 && y < 625)) return false;
   // Forest Sekat Bakar peat canal (ironwood footbridge at y=476..524 walkable!)
   if (x > 1344 && x < 1420 && y > 388 && y < 626 && !(y >= 476 && y <= 524)) return false;
-  // Suaka Gambut stream (patrol footbridge at y=326..380 walkable!)
-  if (x > 2266 && x < 2334 && y > 124 && y < 896 && !(y >= 324 && y <= 382)) return false;
+  // Suaka Gambut stream (patrol footbridge y=324..382, stilted scooping dock y=285..312 x<=2282, & lookout y=730..750 x<=2278 walkable!)
+  if (x > 2266 && x < 2334 && y > 124 && y < 896 && !(
+    (y >= 324 && y <= 382) ||
+    (x <= 2282 && y >= 285 && y <= 312) ||
+    (x <= 2278 && y >= 730 && y <= 750)
+  )) return false;
   return !VILLAGE_OBSTACLES.some(r => x > r.x - 8 && x < r.x + r.w + 8 && y > r.y && y < r.y + r.h + 10);
 }

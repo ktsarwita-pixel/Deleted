@@ -193,6 +193,21 @@ export class GameEngine {
       }
       dx = goal.x - p.x; dy = goal.y - p.y; travel = Math.min(travel, dist);
     }
+    if (w.aboardBoat) {
+      if (dx < -0.15 || w.path.length) {
+        w.aboardBoat = false;
+        p.x = 434; p.y = 1204; p.dir = 'left'; p.isMoving = false;
+        this.refreshPrompt(); this.publish(true);
+        if (!w.path.length) return;
+      } else {
+        if (dx > 0.15 || Math.abs(dy) > 0.15) {
+          p.dir = Math.abs(dx) > Math.abs(dy) ? (dx > 0 ? 'right' : 'left') : (dy > 0 ? 'down' : 'up');
+        }
+        p.x = 516; p.y = 1204; p.isMoving = false;
+        this.refreshPrompt();
+        return;
+      }
+    }
     const len = Math.hypot(dx, dy);
     if (len) {
       const strength = !this.keys.size && (this.analog.x || this.analog.y) ? Math.min(1, len) : 1;
@@ -229,6 +244,15 @@ export class GameEngine {
     const base = w.scene === 'house' ? HOUSE_INTERACTIONS : VILLAGE_INTERACTIONS;
     const list = base.filter(i => i.kind !== 'collect' || !w.collectibles.find(c => c.id === i.id)?.collected);
     if (w.scene === 'village') {
+      const boatIdx = list.findIndex(i => i.id === 'boat');
+      if (boatIdx >= 0) {
+        list[boatIdx] = w.aboardBoat
+          ? { id: 'boat', kind: 'boat', x: 516, y: 1204, stand: { x: 516, y: 1204 }, radius: 110, label: 'Turun ke dermaga' }
+          : {
+              ...list[boatIdx],
+              label: this.progress === 100 ? 'Naik perahu ke Pulau Bali' : 'Perahu ke Bali (Selesaikan 100%)',
+            };
+      }
       w.collectibles.filter(c => c.scene === 'village' && !c.collected).forEach(c => list.push({ ...c, kind: 'collect', label: c.id === 'rattan' ? 'Ambil upah rotan' : 'Ambil bantuan', stand: { x: c.x, y: c.y }, radius: 52 }));
       w.fires.filter(f => f.intensity > 0).forEach(f => list.push({ ...f, kind: 'fire', label: 'Siram titik api', stand: { x: f.x - 60, y: f.y + 15 }, radius: 120 }));
     }
@@ -238,7 +262,7 @@ export class GameEngine {
     const p = this.world.player;
     const near = this.interactions().filter(i => Math.hypot(i.x - p.x, i.y - p.y) < i.radius)
       .sort((a,b) => Math.hypot(a.x - p.x,a.y-p.y) - Math.hypot(b.x-p.x,b.y-p.y))[0] ?? null;
-    if (near?.id !== this.world.prompt?.id) { this.world.prompt = near; this.publish(); }
+    if (near?.id !== this.world.prompt?.id || near?.label !== this.world.prompt?.label) { this.world.prompt = near; this.publish(); }
   }
   walkTo(point: Point, interactId: string | null = null) {
     if (this.world.panel || this.world.dialogue) return;
@@ -263,7 +287,7 @@ export class GameEngine {
       ? [{ id: 'exit', x: 351, y: 511 }, { id: 'radio', x: 640, y: 250 }]
       : [{ id: 'home', x: 210, y: 144 }, { id: 'shop', x: 565, y: 111 },
         { id: 'shop', x: 491, y: 174 }, { id: 'chief', x: 825, y: 171 },
-        { id: 'lake', x: 522, y: 454 }, { id: 'canal', x: 1252, y: 452 }, { id: 'stream', x: 2234, y: 268 }, { id: 'menara', x: 2088, y: 486 },
+        { id: 'lake', x: 522, y: 454 }, { id: 'boat', x: 492, y: 1062 }, { id: 'canal', x: 1252, y: 452 }, { id: 'stream', x: 2234, y: 268 }, { id: 'menara', x: 2088, y: 486 },
         { id: 'fire', x: 884, y: 362 }];
     const signRadius = touch ? 58 : 42;
     const sign = !clicked ? signAnchors.find(s => Math.hypot(s.x - point.x, s.y - point.y) < signRadius) : null;
@@ -317,6 +341,9 @@ export class GameEngine {
     const clamp = (v: number, lo: number, hi: number) => Math.max(lo, Math.min(hi, v));
     if (target.id === 'stream') {
       const y = clamp(p.y - 2, 168, 856);
+      if (p.y >= 280 && p.y <= 316 && p.x <= 2286) {
+        return { dir: 'right', target: { x: 2304, y: clamp(p.y, 288, 308) }, label: 'sungai gambut' };
+      }
       if (p.x < 2270) return { dir: 'right', target: { x: 2296, y }, label: 'sungai gambut' };
       if (p.x > 2330) return { dir: 'left', target: { x: 2304, y }, label: 'sungai gambut' };
       // standing on the patrol deck: scoop just clear of the planks, never a long rope throw
@@ -349,7 +376,7 @@ export class GameEngine {
       }
     } else if (target.kind === 'exit') { this.exitHouse(); return; }
     else if (target.kind === 'home') {
-      w.scene='house'; w.emote=null; p.x=440; p.y=480; p.dir='up'; w.prompt=null; w.transition=w.reducedMotion?0:.38;
+      w.scene='house'; w.emote=null; w.aboardBoat=false; p.x=440; p.y=480; p.dir='up'; w.prompt=null; w.transition=w.reducedMotion?0:.38;
       soundEngine.playDoorOpen(); this.updateCamera(1,true);
     } else if (target.kind === 'shop') w.panel='shop';
     else if (target.kind === 'radio') {
@@ -358,6 +385,31 @@ export class GameEngine {
       w.dialogue={speaker:'Wira',role:'Warga Desa Rantau',portrait:'wira',text:w.discovered?'Dari sini aku bisa melihat desa. Aku harus tetap menjaga hutan kita.':'Langitnya tidak seperti biasanya. Ada kabut asap di luar. Aku harus keluar dan memeriksanya.'};
     } else if (target.kind === 'chief') {
       w.dialogue={speaker:'Pak RT Daman',role:'Ketua RT',portrait:'pak_rt',text:`Sudah ${this.progress}% titik api padam. Semangat, Wira! Setiap titik api yang kamu padamkan mendapat bantuan Rp 6.000,00 untuk perlengkapan.`};
+    } else if (target.kind === 'boat') {
+      if (w.aboardBoat) {
+        w.aboardBoat = false;
+        p.x = 434; p.y = 1204; p.dir = 'left';
+        soundEngine.playStep(p.hasNewShoes);
+        this.notify('Turun kembali ke Dermaga Pelabuhan Rantau.', 'info');
+      } else if (this.progress < 100) {
+        p.dir = 'right';
+        w.dialogue = {
+          speaker: 'Wira',
+          role: 'Warga Desa Rantau',
+          portrait: 'wira',
+          text: 'Perahu layar ini menuju Pulau Bali, tetapi hutan gambut masih terbakar! Aku harus memadamkan semua titik api hingga 100% terlebih dahulu.',
+        };
+      } else {
+        w.aboardBoat = true;
+        p.x = 516; p.y = 1204; p.dir = 'down';
+        soundEngine.playMilestone();
+        w.dialogue = {
+          speaker: 'Wira',
+          role: 'Pelabuhan Menuju Bali',
+          portrait: 'wira',
+          text: 'Aku sudah naik perahu menuju Pulau Bali! Angin laut terasa segar sekali. (Pulau Bali akan hadir selanjutnya — untuk saat ini belum terjadi perpindahan pulau.)',
+        };
+      }
     } else if (target.kind === 'lake') {
       if (p.bucketType==='none') { this.notify('Beli ember di Warung Budi terlebih dahulu.', 'error'); return; }
       if (p.waterUnits===p.maxWaterUnits) { this.notify('Ember sudah penuh. Saatnya menuju titik api.', 'info'); return; }

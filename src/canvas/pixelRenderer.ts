@@ -11,7 +11,7 @@ import { canopyCenter, drawProp, drawTree } from './trees';
 import { FxSystem } from './fx';
 import { canStand, INITIAL_FIRE_HOTSPOTS, isOnUnifiedPath } from './worldData';
 import { DropletField, Pendulum, RippleField, Spring, windAt, type Wind } from './physics';
-import { drawPierFoam, drawPierReflections, fishJumpStaysInWater, isStreamWater, isWater, onPier, pierRippleSpots, PIER, STREAM, STREAM_BRIDGE } from './water';
+import { drawPierFoam, drawPierReflections, fishJumpStaysInWater, isOceanWater, isStreamWater, isWater, OCEAN, OCEAN_DOCK, onPier, pierRippleSpots, PIER, STREAM, STREAM_BRIDGE } from './water';
 import { drawFireGround, drawFirePit, fireLightRadius } from './fire';
 import { drawScreenAtmosphere, drawWorldCanopySmoke, drawWorldGroundFog } from './fog';
 import { bumpSign, drawSign, type SignStyle } from './signs';
@@ -22,7 +22,7 @@ export interface RenderOptions { preview?: boolean }
 const VILLAGE_TREES: [number, number, number][] = [
   // village & southern lakeside meadow shade trees
   [57, 219, 1.2], [358, 196, 1.05], [78, 427, 1.3], [106, 690, 1], [721, 512, 1.05], [842, 642, 1.15], [352, 470, 0.9],
-  [118, 876, 1.18], [388, 912, 1.05], [748, 898, 1.22], [866, 788, 1.12], [878, 944, 1.28],
+  [118, 876, 1.18], [332, 912, 1.05], [748, 898, 1.22], [866, 788, 1.12], [878, 944, 1.28],
   // western peat forest stand
   [1132, 142, 1.12], [1268, 154, 1.28], [986, 266, 1.05], [1142, 244, 0.96], [1312, 232, 1.1],
   [1118, 412, 1.08], [1298, 368, 1.18], [1154, 512, 1.15], [992, 566, 1.04], [1306, 588, 1.22],
@@ -69,6 +69,7 @@ const VILLAGE_SIGNS: SignDef[] = [
   { id: 'posko', x: 825, y: 132, depth: 193, style: { label: 'POSKO', kind: 'board', icon: 'shield', w: 52, h: 19, paint: '#34523b', ink: '#fff3d1', scale: 1.45 } },
   { id: 'home', x: 210, y: 144, depth: 174, style: { label: 'RUMAH WIRA', kind: 'board', icon: 'home', w: 82, h: 19, paint: '#6e4429', ink: '#fff2cf', scale: 1.38 } },
   { id: 'lake', x: 522, y: 500, depth: 500, style: { label: 'DANAU', sub: 'ISI AIR', kind: 'post', posts: 2, icon: 'drop', dirArrow: 'down', w: 68, h: 29, paint: '#274f57', ink: '#effcf5', scale: 1.38 } },
+  { id: 'boat', x: 506, y: 1058, depth: 1058, style: { label: 'DERMAGA', sub: 'KE BALI', kind: 'post', posts: 2, dirArrow: 'down', w: 74, h: 29, paint: '#235366', ink: '#fff6dc', scale: 1.38 } },
   { id: 'forest', x: 884, y: 410, depth: 410, style: { label: 'HUTAN', sub: 'AWAS API', kind: 'post', posts: 1, icon: 'flame', dirArrow: 'right', warn: true, w: 78, h: 29, paint: '#523822', ink: '#fff2c7', scale: 1.42 } },
   { id: 'canal', x: 1252, y: 452, depth: 452, style: { label: 'KANAL', sub: 'ISI AIR', kind: 'post', posts: 1, icon: 'drop', dirArrow: 'right', w: 78, h: 29, paint: '#274f57', ink: '#effcf5', scale: 1.36 } },
   { id: 'suaka', x: 1968, y: 300, depth: 306, style: { label: 'SUAKA GAMBUT', kind: 'board', icon: 'shield', w: 96, h: 19, paint: '#3a5130', ink: '#f2f7d8', scale: 1.3 } },
@@ -221,7 +222,8 @@ function getForestProps() {
     if (x > 2244 && x < 2360 && y > 96 && y < 924) continue; // keep the Suaka stream, headwater, delta & deck clear
     if (Math.hypot(x - 2484, y - 186) < 56) continue; // 3D Pos Pantau fire tower clearing
     if (Math.hypot(x - 2482, y - 658) < 56) continue; // ranger supply camp clearing
-    if (Math.hypot(x - 2238, y - 742) < 42) continue; // river lookout deck
+    if (x > 2208 && x < 2296 && y > 268 && y < 354) continue; // repaired Suaka scooping dock & ramp
+    if (x > 2220 && x < 2294 && y > 718 && y < 766) continue; // cantilevered river lookout pier
     if (Math.hypot(x - 2572, y - 398) < 42) continue; // sanctuary boundary post
     if (isOnUnifiedPath(x, y, 11)) continue; // never spawn shrubs/saplings/bananas on the unified trail network!
     forestProps.push({ x: snap(x), y: snap(y), kind: kinds[i % kinds.length], scale: 0.85 + hash(i, 11) * 0.58 });
@@ -700,7 +702,8 @@ function drawPlayer(c: CanvasRenderingContext2D, w: GameWorld, spec: FrameSpec, 
   const p = w.player;
   const hopY = emoteHopOffset(w.emote ?? null, w.reducedMotion);
   drawEmoteGround(c, w.emote ?? null, p.x, p.y, w.reducedMotion);
-  drawShadow(c, p.x, p.y, (spec.pose === 'fill' ? 34 : 30) + Math.round(hopY * 0.4));
+  const boatShadowBob = w.aboardBoat && !w.reducedMotion ? Math.round(Math.sin(t * 2.1) * 2) : 0;
+  drawShadow(c, p.x, p.y + boatShadowBob, (spec.pose === 'fill' ? 34 : 30) + Math.round(hopY * 0.4));
   const motion: MotionInfo | undefined = m ? { dt: m.dt, vx: m.vx, vy: m.vy, speed: m.speed, lean: m.lean, wind, reduced: w.reducedMotion } : undefined;
   if (p.hasNewShoes && p.isMoving && m) {
     const back = p.dir === 'left' ? 1 : p.dir === 'right' ? -1 : 0;
@@ -799,8 +802,9 @@ function drawPlayer(c: CanvasRenderingContext2D, w: GameWorld, spec: FrameSpec, 
       drawBucketLive(c, snap(bp.x), snap(bp.y), big, bp.fillRatio, m?.slosh ?? 0, t, 2, bp.angle, 0);
     }
   };
+  const boatBobY = w.aboardBoat && !w.reducedMotion ? Math.round(Math.sin(t * 2.1) * 2) : 0;
   if (spec.dir === 'up' && !bp?.rope) paintBucket();
-  drawCharacter(c, p.x, p.y + hopY, spec, motion);
+  drawCharacter(c, p.x, p.y + hopY + boatBobY, spec, motion);
   if (spec.dir !== 'up' || bp?.rope) paintBucket();
 }
 
@@ -1307,6 +1311,7 @@ function drawVillageGround(c: CanvasRenderingContext2D, w: GameWorld, m: Mem, vi
       const cy = STREAM.y0 + 12 + ((i * 37 + Math.floor(t * 9)) % span);
       if (cy > STREAM_BRIDGE.y0 - 8 && cy < STREAM_BRIDGE.y1 + 8) continue;
       const cx = STREAM.x0 + 6 + Math.round(hash(i, 23) * (STREAM.x1 - STREAM.x0 - 12));
+      if (!isStreamWater(cx, cy)) continue;
       c.globalAlpha = 0.24 + 0.2 * Math.sin(t * 2.2 + i * 1.3);
       R(c, snap(cx), snap(cy), 4, 6, i % 2 ? '#8ed4d0' : '#c6f2ec');
     }
@@ -1315,11 +1320,58 @@ function drawVillageGround(c: CanvasRenderingContext2D, w: GameWorld, m: Mem, vi
       const yy = STREAM.y0 + 26 + i * 84;
       if (yy > STREAM.y1 - 20 || (yy > STREAM_BRIDGE.y0 - 10 && yy < STREAM_BRIDGE.y1 + 10)) continue;
       const drift = Math.round(Math.sin(t * 1.6 + i) * 2) * 2;
-      R(c, STREAM.x0 + 8 + drift, yy, 12, 2, '#dff8f0');
-      R(c, STREAM.x1 - 22 - drift, yy + 34, 10, 2, '#dff8f0');
+      if (isStreamWater(STREAM.x0 + 10 + drift, yy)) R(c, STREAM.x0 + 8 + drift, yy, 12, 2, '#dff8f0');
+      if (isStreamWater(STREAM.x1 - 18 - drift, yy + 34)) R(c, STREAM.x1 - 22 - drift, yy + 34, 10, 2, '#dff8f0');
     }
     c.globalAlpha = 1;
     m.ripples.draw(c, snap, '#ccf9f0', isStreamWater);
+  }
+  // Live 60 FPS Southern Nusantara Ocean Surf, Rolling Swell Crests & Sunlit Sea Glints (y=1104..1360)
+  if (vBot > OCEAN.y0 - 16) {
+    const xStart = Math.max(0, Math.floor(vLeft / 24) * 24);
+    const xEnd = Math.min(OCEAN.x1, Math.ceil(vRight / 24) * 24);
+    // 1. Gentle rhythmic shoreline surf washing onto the golden sand
+    for (let sx = xStart; sx < xEnd; sx += 24) {
+      if (sx >= OCEAN_DOCK.x0 - 8 && sx <= OCEAN_DOCK.x1 + 4) continue;
+      const shore = 1110 + Math.round(Math.sin(sx * 0.013) * 3 + Math.cos(sx * 0.031) * 2);
+      const phase = (t * 0.55 + sx * 0.0045) % 1;
+      const runUp = Math.sin(phase * Math.PI);
+      const surfY = snap(shore + 6 - runUp * 9);
+      c.globalAlpha = 0.32 + runUp * 0.46;
+      R(c, sx + 2, surfY, 18, 2, '#ebfffc');
+      c.globalAlpha = 0.22 * (1 - Math.abs(phase - 0.5) * 2);
+      R(c, sx + 4, surfY + 3, 14, 2, '#9cebe4');
+    }
+    // 2. Travelling offshore wave crests & sunlit sea sparkles
+    for (let row = 0; row < 4; row++) {
+      const baseY = 1144 + row * 48;
+      if (baseY < vTop - 16 || baseY > vBot + 16) continue;
+      const drift = ((t * (10 + row * 3)) % 64);
+      c.globalAlpha = 0.34 - row * 0.05;
+      for (let wx = xStart - 64; wx < xEnd + 64; wx += 64) {
+        const rx = snap(wx + drift + (row % 2) * 28);
+        const ry = snap(baseY + Math.sin(rx * 0.02 + row) * 3);
+        if (!isOceanWater(rx, ry) || !isOceanWater(rx + 22, ry)) continue;
+        if (rx > 456 && rx < 596 && ry > 1172 && ry < 1236) continue; // keep moored Bali boat hull clean
+        R(c, rx, ry, 20 - row * 2, 2, row < 2 ? '#bff7f2' : '#79cad4');
+      }
+    }
+    c.globalAlpha = 1;
+    for (let i = 0; i < 26; i++) {
+      if ((t * 1.4 + hash(i, 91) * 3) % 3 > 0.34) continue;
+      const gx = 20 + hash(i, 97) * (OCEAN.x1 - 40);
+      const gy = OCEAN.y0 + 14 + hash(i, 103) * 210;
+      if (gx < vLeft || gx > vRight || !isOceanWater(gx, gy)) continue;
+      if (gx > 456 && gx < 596 && gy > 1172 && gy < 1236) continue;
+      R(c, snap(gx), snap(gy), 2, 2, '#f5fffd');
+    }
+    // Subtle foam collar around the Ocean Harbor Pierhead pilings
+    if (vLeft < OCEAN_DOCK.x1 + 30 && vRight > OCEAN_DOCK.x0 - 30) {
+      c.globalAlpha = 0.42 + 0.16 * Math.sin(t * 2.6);
+      R(c, OCEAN_DOCK.x0 - 3, OCEAN_DOCK.y1 - 3, 10, 2, '#dffcf8');
+      R(c, OCEAN_DOCK.x1 - 7, OCEAN_DOCK.y1 - 3, 10, 2, '#dffcf8');
+      c.globalAlpha = 1;
+    }
   }
   // damp boards at the water end of the jetty, with a slow travelling sheen
   for (let i = 0; i < 4; i++) {
@@ -1367,6 +1419,150 @@ function getVignette(w: number, h: number) {
 const BAYER = [[0, 8, 2, 10], [12, 4, 14, 6], [3, 11, 1, 9], [15, 7, 13, 5]];
 
 // ------------------------------------------------------------------ main
+
+/**
+ * Traditional Nusantara / Balinese Outrigger Sailboat (Perahu Layar Jukung Bali)
+ * Moored at Dermaga Pelabuhan Rantau (x=466..588, y=1204).
+ * Split into 'back' (y=1198) and 'front' (y=1212) depth layers so Wira (y=1204) stands visibly INSIDE the cockpit!
+ */
+function drawBaliHarborBoat(
+  c: CanvasRenderingContext2D,
+  world: GameWorld,
+  t: number,
+  wind: Wind,
+  motion: boolean,
+  layer: 'back' | 'front',
+) {
+  const bob = motion ? Math.round(Math.sin(t * 2.1) * 2) : 0;
+  const ready = world.fires.every(f => f.intensity <= 0);
+  const bx = 472; // port stern near pier landing (458)
+  const by = 1204 + bob;
+
+  if (layer === 'back') {
+    // 1. Marine shadow & gentle turquoise hull lap ripples
+    c.globalAlpha = 0.38;
+    R(c, bx - 4, by + 6, 114, 12, '#0b2633');
+    c.globalAlpha = 0.52;
+    const lap = motion ? Math.round(Math.sin(t * 2.7) * 2) : 0;
+    R(c, bx + 4 + lap, by + 13, 32, 2, '#cdfaf6');
+    R(c, bx + 62 - lap, by + 13, 34, 2, '#cdfaf6');
+    c.globalAlpha = 1;
+
+    // 2. Northern Bamboo Outrigger Float (Cadik Utara) & Curved Cross-Spars
+    R(c, bx + 16, by - 25, 76, 4, '#d9bf7a');
+    R(c, bx + 14, by - 24, 80, 2, '#f2dfa6');
+    R(c, bx + 12, by - 24, 4, 2, '#c93f2c'); // painted red tip
+    R(c, bx + 90, by - 24, 4, 2, '#c93f2c');
+    for (const sx of [bx + 28, bx + 70]) {
+      R(c, sx, by - 23, 3, 16, '#6e4c2e');
+      R(c, sx, by - 23, 1, 16, '#b88b56');
+    }
+
+    // 3. Inner Port Gunwale, Carved Teak Cockpit Deck & Curved Balinese Bow/Stern Finials
+    // Hull interior shadow + slatted kayu ulin deck planks where Wira stands (x=516, y=1204)
+    R(c, bx + 4, by - 9, 96, 15, '#47311e');
+    for (let px = bx + 8; px < bx + 96; px += 6) {
+      R(c, px, by - 7, 5, 12, ((px / 6) | 0) % 2 === 0 ? '#9e7646' : '#8c663b');
+      R(c, px, by - 7, 2, 12, '#c49b66');
+    }
+    // Upper (north) gunwale rail in ivory, crimson & gold
+    R(c, bx + 2, by - 11, 100, 3, '#f5efe2');
+    R(c, bx + 4, by - 9, 96, 2, '#c93f2c');
+    // Stern post (west, near pier) + soaring carved Gajah-Mina Balinese Prow (east, pointing toward Bali!)
+    R(c, bx - 2, by - 16, 6, 12, '#f5efe2');
+    R(c, bx - 2, by - 18, 5, 3, '#e6b84c');
+    poly(c, [[bx + 98, by - 10], [bx + 112, by - 22], [bx + 116, by - 20], [bx + 104, by - 4]], '#f5efe2');
+    poly(c, [[bx + 102, by - 10], [bx + 113, by - 20], [bx + 115, by - 18], [bx + 105, by - 6]], '#c93f2c');
+    R(c, bx + 112, by - 25, 5, 4, '#f2c757'); // golden crown finial on bow!
+
+    // 4. Sturdy Cleated Kayu Ulin Boarding Gangplank (bridging pier x=454 -> boat x=478) & Mooring Hawser
+    // Mooring rope from pier bollard (453, 1184) to stern cleat
+    for (let i = 0; i <= 8; i++) {
+      const u = i / 8;
+      const rx = Math.round(455 + u * (bx - 455));
+      const ry = Math.round(1184 + u * (by - 12 - 1184) + Math.sin(u * Math.PI) * 4);
+      R(c, rx, ry, 2, 2, '#d8c596');
+    }
+    // Cleated wooden gangplank resting on the pier's east landing stage (y=1198..1210)
+    R(c, 452, 1199, 28, 11, '#3b2818');
+    R(c, 452, 1198, 28, 9, '#ad8450');
+    R(c, 452, 1198, 28, 2, '#d9b57e');
+    for (let gx = 455; gx <= 476; gx += 5) R(c, gx, 1199, 2, 7, '#6e4e2e');
+
+    // 5. Tall Bamboo Mast & Traditional Nusantara-Bali Triangular Sail (Layar Tanjak)
+    const mx = bx + 58; // x=530 (just east of Wira at 516 so Wira's face is 100% unobstructed!)
+    R(c, mx - 2, by - 78, 4, 74, '#6e4e2e');
+    R(c, mx - 2, by - 78, 2, 74, '#bd9258');
+    R(c, mx - 3, by - 81, 6, 3, '#f0c456'); // masthead gold cap
+
+    // Fluttering Merah-Putih / Gold masthead pennant
+    const pDir = wind.dir >= 0 ? 1 : -1;
+    for (let s = 0; s < 5; s++) {
+      const wv = motion ? Math.round(Math.sin(t * 5.8 - s * 0.8) * (0.6 + s * 0.25)) : 0;
+      R(c, mx + pDir * (2 + s * 3), by - 80 + wv, 3, 3, s < 3 ? '#d93b2b' : '#f7f3e6');
+    }
+
+    if (ready) {
+      // 100% Victory State: Full Golden-Saffron & Crimson Striped Layar Tanjak Billowing Proudly!
+      const billow = motion ? Math.round(Math.sin(t * 2.8) * 2 + wind.gust * 2) : 1;
+      // Diagonal upper yardarm + lower boom
+      for (let k = 0; k < 16; k++) {
+        R(c, mx - 18 + k * 3, by - 46 - Math.round(k * 1.8), 4, 2, '#7d5934');
+        R(c, mx - 16 + k * 3, by - 22 - Math.round(k * 0.25), 4, 2, '#7d5934');
+      }
+      // Billowing triangular striped cloth panels between yardarm and boom
+      for (let col = 0; col < 14; col++) {
+        const sx = mx - 14 + col * 3;
+        const topY = by - 45 - Math.round(col * 1.75);
+        const botY = by - 23 - Math.round(col * 0.25);
+        const arch = Math.round(Math.sin((col / 13) * Math.PI) * (3 + billow));
+        const h = Math.max(4, botY - topY);
+        const stripe = ((col >> 1) % 3);
+        const colMain = stripe === 0 ? '#f5c34b' : stripe === 1 ? '#fcf5df' : '#d64531';
+        const colLit = stripe === 0 ? '#ffe082' : stripe === 1 ? '#ffffff' : '#f06b54';
+        R(c, sx + Math.round(arch * 0.4), topY, 3, h, colMain);
+        R(c, sx + Math.round(arch * 0.4), topY, 3, Math.min(4, h), colLit);
+      }
+      // Subtle warm golden harbor readiness glint on the bow finial
+      if (motion) {
+        c.globalAlpha = 0.22 + 0.12 * Math.sin(t * 3.4);
+        R(c, bx + 108, by - 29, 13, 12, '#ffe891');
+        c.globalAlpha = 1;
+      }
+    } else {
+      // Pre-100% State: Sail neatly furled along the diagonal bamboo boom with rope lashings
+      for (let k = 0; k < 15; k++) {
+        const sx = mx - 16 + k * 3, sy = by - 34 - Math.round(k * 1.4);
+        R(c, sx, sy, 4, 2, '#7d5934');
+        R(c, sx, sy + 2, 4, 4, k % 2 === 0 ? '#f2e6c9' : '#d99b38');
+        if (k % 3 === 1) R(c, sx + 1, sy, 1, 6, '#8c3728');
+      }
+    }
+  } else {
+    // FRONT LAYER (sorted at y=1212, in front of Wira's boots when aboard at y=1204!)
+    // 1. Starboard (south) carved hull freeboard in Ivory, Balinese Crimson, Sapphire & Gold
+    poly(c, [[bx - 1, by - 2], [bx + 104, by - 2], [bx + 96, by + 11], [bx + 6, by + 11]], '#f5efe2');
+    R(c, bx + 4, by, 96, 3, '#c93f2c');      // crimson sheer band
+    R(c, bx + 6, by + 3, 92, 2, '#f0c456');  // gold leaf pinstripe
+    R(c, bx + 7, by + 5, 90, 4, '#246685');  // deep Nusantara sea-blue lower strake
+    R(c, bx + 9, by + 9, 86, 2, '#174359');  // dark keel shadow
+    // Traditional Balinese protective boat eye (Mata Perahu) near the bow!
+    R(c, bx + 90, by - 1, 6, 4, '#ffffff');
+    R(c, bx + 92, by, 3, 2, '#1c1c1c');
+    R(c, bx + 90, by - 2, 6, 1, '#241a14');
+
+    // 2. Southern Bamboo Outrigger Float (Cadik Selatan) & Cross-Spars
+    for (const sx of [bx + 28, bx + 70]) {
+      R(c, sx, by + 4, 3, 18, '#5c3e24');
+      R(c, sx, by + 4, 1, 18, '#ad804c');
+    }
+    R(c, bx + 14, by + 20, 80, 5, '#b89b58');
+    R(c, bx + 16, by + 19, 76, 3, '#ebd494');
+    R(c, bx + 12, by + 20, 4, 3, '#c93f2c');
+    R(c, bx + 90, by + 20, 4, 3, '#c93f2c');
+  }
+}
+
 export function renderGameWorld(c: CanvasRenderingContext2D, world: GameWorld, view: Viewport, opts: RenderOptions = {}) {
   const preview = !!opts.preview;
   const { width, height, scale, x, y } = view;
@@ -1652,6 +1848,10 @@ export function renderGameWorld(c: CanvasRenderingContext2D, world: GameWorld, v
       if (!preview && (f.x < cLeft || f.x > cRight || f.y < cTop || f.y > cBot)) continue;
       pushSort(f.y, 11, i);
     }
+    if (preview || (590 >= cLeft && 450 <= cRight && 1235 >= cTop && 1115 <= cBot)) {
+      pushSort(1198, 13, 0);
+      pushSort(1212, 14, 0);
+    }
   }
 
   // Sort active command indices in-place and execute without a single closure allocation
@@ -1746,6 +1946,14 @@ export function renderGameWorld(c: CanvasRenderingContext2D, world: GameWorld, v
       }
       case 12: {
         drawWorldDecor(c, VILLAGE_DECORS[slot.idx], t, wind, motion);
+        break;
+      }
+      case 13: {
+        drawBaliHarborBoat(c, world, t, wind, motion, 'back');
+        break;
+      }
+      case 14: {
+        drawBaliHarborBoat(c, world, t, wind, motion, 'front');
         break;
       }
     }

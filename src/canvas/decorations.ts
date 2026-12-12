@@ -26,7 +26,9 @@ export type StaticDecorKind =
   | 'lake_bench_back'
   | 'lumbung_padi'
   | 'pos_pantau'
-  | 'bamboo_arch';
+  | 'bamboo_arch'
+  | 'coconut_palm'
+  | 'harbor_pillar';
 
 export interface WorldDecor {
   x: number;
@@ -447,6 +449,64 @@ function getStaticDecorSprite(kind: StaticDecorKind, variant = 0): { c: HTMLCanv
       P(hx, 18, 3, 2, '#d94836'); P(hx, 20, 2, 3, '#f28a4b');
     }
     res = { c: outline(c), ax: 23, ay: 44 };
+  } else if (kind === 'coconut_palm') {
+    // Tropical Nusantara Coastal Coconut Palm (Pohon Kelapa Pantai)
+    const { c, ctx } = makeCanvas(44, 62);
+    const P = (x: number, y: number, w: number, h: number, col: string) => { ctx.fillStyle = col; ctx.fillRect(x, y, w, h); };
+    const lean = variant % 2 === 0 ? 1 : -1;
+    // Sandy root mound
+    P(17, 56, 10, 4, '#8b7352'); P(18, 55, 8, 2, '#b0936b');
+    // Gracefully curving ringed coconut trunk
+    for (let s = 0; s < 36; s++) {
+      const u = s / 35;
+      const cx = Math.round(22 + lean * Math.sin(u * Math.PI * 0.85) * 4);
+      const cy = 56 - s;
+      const w = s < 8 ? 5 : 4;
+      P(cx - (w >> 1), cy, w, 1, s % 4 === 0 ? '#69533b' : '#8f7453');
+      P(cx - (w >> 1), cy, 2, 1, s % 4 === 0 ? '#856b4d' : '#b5966e');
+    }
+    const tx = Math.round(22 + lean * Math.sin(Math.PI * 0.85) * 4);
+    // Cluster of golden-green young coconuts (kelapa gading)
+    P(tx - 4, 19, 3, 4, '#b89435'); P(tx - 3, 19, 1, 2, '#f0d067');
+    P(tx + 1, 19, 4, 4, '#6e9c3b'); P(tx + 2, 19, 2, 2, '#a3cf5e');
+    P(tx - 1, 21, 3, 3, '#cfa33c');
+    // Arching feather palm fronds
+    const fronds: [number, number, number, number, string][] = [
+      [tx - 17, 15, 16, 4, '#366934'], [tx + 2, 15, 16, 4, '#366934'],
+      [tx - 19, 18, 8, 4, '#2c572b'],  [tx + 12, 18, 8, 4, '#2c572b'],
+      [tx - 14, 10, 14, 4, '#4d8740'], [tx + 1, 10, 14, 4, '#4d8740'],
+      [tx - 9, 6, 10, 4, '#69a64f'],   [tx, 6, 10, 4, '#69a64f'],
+      [tx - 4, 4, 9, 3, '#8cc466'],
+    ];
+    for (const [fx, fy, fw, fh, col] of fronds) {
+      P(fx, fy, fw, fh, col);
+      P(fx + 2, fy, Math.max(2, fw - 4), 1, '#9ad173');
+    }
+    res = { c: outline(c, [22, 30, 18]), ax: 22, ay: 59 };
+  } else if (kind === 'harbor_pillar') {
+    // Nusantara-Bali Candi Bentar Split-Gate Pillar welcoming travelers to Dermaga Bali!
+    // variant 0 = left pillar (flat inner face on right), variant 1 = right pillar (flat inner face on left)
+    const { c, ctx } = makeCanvas(24, 52);
+    const P = (x: number, y: number, w: number, h: number, col: string) => { ctx.fillStyle = col; ctx.fillRect(x, y, w, h); };
+    const rightSide = variant % 2 === 1;
+    const fx = (lx: number, w: number) => rightSide ? (24 - lx - w) : lx;
+    // Carved volcanic stone plinth
+    P(fx(3, 17), 44, 17, 6, '#5c5852'); P(fx(4, 15), 43, 15, 2, '#8c867d');
+    // Balinese black-and-white checkered Saput Poleng + golden sash around base!
+    for (let py = 36; py < 43; py += 2) {
+      for (let px = 5; px < 19; px += 2) {
+        P(fx(px, 2), py, 2, 2, ((px + py) >> 1) % 2 === 0 ? '#242220' : '#f2efe6');
+      }
+    }
+    P(fx(4, 16), 35, 16, 2, '#d9a53b'); // gold sash belt
+    // Stepped terracotta-and-sandstone Candi Bentar temple profile (sheer vertical inner face!)
+    P(fx(6, 14), 24, 14, 11, '#9e4c36'); P(fx(7, 4), 24, 4, 11, '#c7694c');
+    P(fx(4, 16), 22, 16, 3, '#736c62'); P(fx(5, 14), 22, 14, 1, '#aba396');
+    P(fx(9, 11), 13, 11, 9, '#9e4c36'); P(fx(10, 3), 13, 3, 9, '#c7694c');
+    P(fx(7, 13), 11, 13, 2, '#736c62'); P(fx(8, 11), 11, 11, 1, '#aba396');
+    P(fx(12, 8), 5, 8, 6, '#b5593f');  P(fx(13, 3), 5, 3, 6, '#de8262');
+    P(fx(14, 6), 2, 6, 3, '#e8be66');  // carved golden crown finial!
+    res = { c: outline(c), ax: 12, ay: 49 };
   } else {
     // Carved Kalimantan River-Stone Garden Lantern (stone_lantern)
     const { c, ctx } = makeCanvas(18, 28);
@@ -536,6 +596,20 @@ export const VILLAGE_DECORS: WorldDecor[] = [
   { x: 562, y: 938, kind: 'papaya' },
   { x: 668, y: 812, kind: 'hibiscus', variant: 1 },
   { x: 842, y: 810, kind: 'bougainvillea', variant: 1 },
+
+  // Southern Coastal Golden Beach & Dermaga Pelabuhan Bali (Candi Bentar Split-Gate, Coconut Palms & Pennants!)
+  { x: 378, y: 1046, kind: 'harbor_pillar', variant: 0 },
+  { x: 462, y: 1046, kind: 'harbor_pillar', variant: 1 },
+  { x: 356, y: 1062, kind: 'umbul', variant: 0 },
+  { x: 484, y: 1062, kind: 'umbul', variant: 1 },
+  { x: 372, y: 952, kind: 'street_lamp' },
+  { x: 136, y: 1034, kind: 'coconut_palm', variant: 0 },
+  { x: 268, y: 1048, kind: 'coconut_palm', variant: 1 },
+  { x: 584, y: 1042, kind: 'coconut_palm', variant: 0 },
+  { x: 748, y: 1036, kind: 'coconut_palm', variant: 1 },
+  { x: 912, y: 1046, kind: 'coconut_palm', variant: 0 },
+  { x: 318, y: 1044, kind: 'hibiscus', variant: 0 },
+  { x: 526, y: 1046, kind: 'bougainvillea', variant: 1 },
 
   // Deep Kalimantan Rainforest & Suaka Gambut Sanctuary Pos Pantau Watchtower, Lanterns, Snags & Rafflesia!
   { x: 2484, y: 184, kind: 'pos_pantau' }, // 3D Y-sorted Ranger Fire-Watch Tower on obstacle (2452,150,64,34)!
@@ -661,7 +735,7 @@ export function drawWorldDecor(
   }
 
   const spr = getStaticDecorSprite(d.kind, d.variant ?? 0);
-  const swayPx = (d.kind === 'papaya' || d.kind === 'hibiscus' || d.kind === 'bougainvillea') && motion
+  const swayPx = (d.kind === 'papaya' || d.kind === 'coconut_palm' || d.kind === 'hibiscus' || d.kind === 'bougainvillea') && motion
     ? Math.round(Math.sin(t * 1.8 + d.x * 0.06) * 1 + wind.dir * wind.gust * 1.2)
     : 0;
   c.drawImage(

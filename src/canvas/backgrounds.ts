@@ -1243,26 +1243,41 @@ function drawSanctuaryLandmarks(c: CanvasRenderingContext2D) {
     R(c, 2448, 686, 30, 6, '#7d5934'); R(c, 2448, 686, 30, 2, '#cfa76e');
   }
 
-  // 2. Small river lookout at the southern branch terminus, facing the stream
+  // 2. Cantilevered Kayu Ulin River Lookout Pier at the southern branch terminus (x=2232..2284, y=728..754), overhanging STREAM (x0=2270)
   {
-    const dx = 2238, dy = 742;
-    R(c, dx - 22, dy + 2, 44, 6, '#141a1488');
-    R(c, dx - 20, dy - 12, 40, 14, '#6e5230');
-    for (let px = dx - 19; px < dx + 20; px += 6) {
-      R(c, px, dy - 11, 5, 12, px % 12 === 0 ? '#a67f4b' : '#b58d57');
-      R(c, px, dy - 11, 2, 12, '#d1af7a');
+    const lx0 = 2232, lx1 = 2284, ly0 = 728, ly1 = 754;
+    // Graded trail apron + stone bank abutment at river lip
+    for (let ax = 0; ax < 18; ax += 3) {
+      R(c, lx0 - 16 + ax, ly0 + 4, 4, ly1 - ly0 - 8, ax % 6 === 0 ? '#a4885a' : '#8f7448');
     }
-    R(c, dx - 20, dy + 2, 6, 9, '#543b24');
-    R(c, dx + 14, dy + 2, 6, 9, '#543b24');
-    R(c, dx - 20, dy - 19, 40, 3, '#8a663c');
-    R(c, dx - 20, dy - 19, 40, 1, '#dcbc86');
-    for (let px = dx - 18; px <= dx + 16; px += 12) R(c, px, dy - 23, 3, 8, '#543b24');
-    R(c, dx - 9, dy - 6, 16, 3, '#c49b66');
-    R(c, dx - 8, dy - 4, 3, 5, '#573d26');
-    R(c, dx + 3, dy - 4, 3, 5, '#573d26');
-    R(c, dx + 22, dy - 24, 3, 22, '#7d5b38');
-    R(c, dx + 20, dy - 28, 7, 6, '#f2cf7e');
-    R(c, dx + 21, dy - 27, 3, 3, '#fff6c8');
+    R(c, 2262, ly0 - 1, 10, ly1 - ly0 + 4, '#665b49');
+    R(c, 2264, ly0 + 1, 7, ly1 - ly0, '#8f826b');
+    // Cast shadow onto the dark peat stream + submerged river pilings
+    R(c, 2266, ly1, lx1 - 2264, 9, '#0d1d1fcc');
+    for (const px of [2236, 2258, 2278]) {
+      const inRiver = px >= 2270;
+      R(c, px, ly1 - 1, 5, inRiver ? 15 : 10, '#2b1f14');
+      R(c, px, ly1 - 1, 2, inRiver ? 15 : 10, '#6b4f33');
+      if (inRiver) R(c, px - 2, ly1 + 12, 9, 2, '#5d9692');
+    }
+    // Under-deck stringer & 6px kayu ulin planks cantilevering out over the stream
+    R(c, lx0, ly0 + 2, lx1 - lx0, ly1 - ly0 - 2, '#3d2c1d');
+    for (let px = lx0; px < lx1; px += 6) {
+      R(c, px, ly0 + 2, 5, ly1 - ly0 - 4, ((px / 6) | 0) % 2 === 0 ? '#a67f4b' : '#b58d57');
+      R(c, px, ly0 + 2, 2, ly1 - ly0 - 4, '#d1af7a');
+      R(c, px + 2, ly0 + 5, 1, 1, '#3b2919');
+      R(c, px + 2, ly1 - 6, 1, 1, '#3b2919');
+    }
+    // North & south timber curbs, corner bollards, river-facing bench & warm brass lantern
+    R(c, lx0, ly0, lx1 - lx0, 3, '#6e4e30'); R(c, lx0, ly0, lx1 - lx0, 1, '#d4b27a');
+    R(c, lx0, ly1 - 3, lx1 - lx0, 3, '#6e4e30'); R(c, lx0, ly1 - 3, lx1 - lx0, 1, '#d4b27a');
+    for (const [px, py] of [[lx0, ly0 - 3], [lx1 - 5, ly0 - 3], [lx0, ly1 - 4], [lx1 - 5, ly1 - 4]] as [number, number][]) {
+      R(c, px, py, 5, 6, '#543b24'); R(c, px, py, 5, 2, '#d6b47e');
+    }
+    R(c, 2248, ly0 + 5, 16, 4, '#c49b66'); R(c, 2248, ly0 + 5, 16, 1, '#e3c38d');
+    R(c, lx1 - 4, ly0 - 20, 3, 18, '#7d5b38');
+    R(c, lx1 - 6, ly0 - 25, 7, 6, '#f2cf7e');
+    R(c, lx1 - 5, ly0 - 24, 3, 3, '#fff6c8');
   }
 
   // 3. Carved sanctuary boundary post with stone cairns where the trail stops
@@ -1392,7 +1407,7 @@ function drawSuakaGambutStream(c: CanvasRenderingContext2D) {
   R(c, SX1 - 10, 597, 5, 8, '#5b4128');
   R(c, SX0 + 6, 613, 12, 2, '#7fb0a8');
   // mossy boulders breaking the surface
-  for (const [bx, by] of [[2278, 516], [2322, 812], [2288, 300]] as [number, number][]) {
+  for (const [bx, by] of [[2278, 516], [2322, 812], [2314, 272]] as [number, number][]) {
     R(c, bx - 7, by - 4, 15, 8, '#1a2c2c');
     R(c, bx - 6, by - 5, 13, 7, '#4a5a52');
     R(c, bx - 4, by - 5, 8, 3, '#6f8073');
@@ -1411,38 +1426,67 @@ function drawSuakaGambutStream(c: CanvasRenderingContext2D) {
     R(c, SX0 + 25, dy + 2, 5, 2, '#d8f5f2');
   }
 
-  // 5. Scooping bay on the west bank: a stilted dip deck with a pail and coiled haul rope
-  // walkway linking the dip deck back onto the ranger trail
-  for (let wx = 2178; wx < 2216; wx += 7) {
-    R(c, wx, 288, 6, 20, wx % 14 === 4 ? '#9e7745' : '#ad8652');
-    R(c, wx, 288, 2, 20, '#cfa974');
-    R(c, wx + 5, 288, 1, 20, '#6b4a2b');
+  // 5. Repaired Kayu Ulin River Scooping Pier (SUAKA_DOCK: x=2218..2288, y=281..314)
+  //    Connected south directly to Spline #8's northern trailhead (2231, 344) via a timber approach ramp,
+  //    and cantilevering 18px east over live STREAM water (SX0=2270..2288) on submerged ironwood pilings!
+  {
+    // 5a. Graded sandy trail apron + horizontal-sleeper timber approach ramp (x=2219..2243, y=312..346)
+    for (let ay = 340; ay <= 350; ay += 3) {
+      R(c, 2219, ay, 24, 4, ay % 6 === 0 ? '#a4885a' : '#8f7448');
+    }
+    R(c, 2218, 312, 26, 31, '#3d2c1d');
+    for (let ry = 313; ry < 342; ry += 6) {
+      R(c, 2220, ry, 22, 5, ((ry / 6) | 0) % 2 === 0 ? '#9e7745' : '#ad8652');
+      R(c, 2220, ry, 22, 2, '#cfa974');
+      R(c, 2222, ry + 2, 1, 1, '#3b2919');
+      R(c, 2239, ry + 2, 1, 1, '#3b2919');
+    }
+    R(c, 2218, 312, 3, 30, '#6e4e30'); R(c, 2218, 312, 1, 30, '#d4b27a');
+    R(c, 2241, 312, 3, 30, '#6e4e30'); R(c, 2241, 312, 1, 30, '#d4b27a');
+
+    // 5b. Dressed river-stone bank abutment seating the pier into the peat bank lip (x=2260..2272)
+    R(c, 2260, 279, 12, 37, '#665b49');
+    R(c, 2262, 281, 8, 33, '#8f826b');
+
+    // 5c. Deep water shadow & submerged ironwood pilings standing in STREAM (x=2281) + bank posts
+    const DX0 = 2218, DX1 = 2288, DY0 = 281, DY1 = 314;
+    R(c, 2266, DY1, DX1 - 2264, 10, '#0d1d1fcc');
+    for (const px of [2222, 2252, 2281]) {
+      const inWater = px >= 2270;
+      const ph = inWater ? 18 : 11;
+      R(c, px, DY1 - 2, 6, ph, '#2b1f14');
+      R(c, px, DY1 - 2, 2, ph, '#6b4f33');
+      if (inWater) {
+        R(c, px - 2, DY1 + 13, 10, 2, '#69aba6');
+        R(c, px - 1, DY1 + 15, 8, 2, '#214245');
+      } else {
+        R(c, px - 1, DY1 + 8, 8, 2, '#3f2d1c');
+      }
+    }
+
+    // 5d. Full kayu ulin pier deck cantilevering cleanly out over the open water (x=2218..2288)
+    R(c, DX0, DY0 + 2, DX1 - DX0, DY1 - DY0 - 2, '#3d2c1d');
+    for (let px = DX0; px < DX1; px += 7) {
+      const sh = ((px / 7) | 0) % 3;
+      R(c, px, DY0 + 2, 6, DY1 - DY0 - 4, sh === 0 ? '#a67f4b' : sh === 1 ? '#b58d57' : '#9e7745');
+      R(c, px, DY0 + 2, 2, DY1 - DY0 - 4, '#cfa974');
+      R(c, px + 5, DY0 + 2, 1, DY1 - DY0 - 4, '#573d26');
+      R(c, px + 2, DY0 + 5, 2, 2, '#3b2919');
+      R(c, px + 2, DY1 - 7, 2, 2, '#3b2919');
+    }
+    // North curb (full span) + south curb (leaving 2220..2242 open for the approach ramp!)
+    R(c, DX0, DY0, DX1 - DX0, 3, '#6e4e30'); R(c, DX0, DY0, DX1 - DX0, 1, '#d4b27a');
+    R(c, 2243, DY1 - 3, DX1 - 2243, 3, '#6e4e30'); R(c, 2243, DY1 - 3, DX1 - 2243, 1, '#d4b27a');
+    // Pierhead cross-beam & 4 corner bollards with brass caps (leaving east water edge open for scooping!)
+    R(c, DX1 - 3, DY0 + 2, 3, DY1 - DY0 - 4, '#6e4e30'); R(c, DX1 - 3, DY0 + 2, 1, DY1 - DY0 - 4, '#d4b27a');
+    for (const [px, py] of [[DX0, DY0 - 3], [DX1 - 6, DY0 - 3], [2243, DY1 - 4], [DX1 - 6, DY1 - 4]] as [number, number][]) {
+      R(c, px, py, 6, 7, '#543b24'); R(c, px, py, 6, 2, '#d6b47e');
+    }
+    // Coiled haul rope & wooden water pail neatly tucked by the north-west bollard
+    R(c, 2226, DY0 + 4, 9, 5, '#d2be8e'); R(c, 2228, DY0 + 5, 5, 3, '#968258');
+    R(c, 2238, DY0 + 2, 9, 9, '#8a6a3f'); R(c, 2238, DY0 + 1, 9, 2, '#c9a86c');
+    R(c, 2239, DY0 + 5, 7, 1, '#5c4526');
   }
-  R(c, 2178, 287, 38, 3, '#6e4e30'); R(c, 2178, 287, 38, 1, '#d4b27a');
-  R(c, 2178, 306, 38, 3, '#6e4e30');
-  for (const px of [2180, 2206]) { R(c, px, 308, 5, 9, '#543b24'); R(c, px, 308, 5, 2, '#d6b47e'); }
-  R(c, 2214, 282, 46, 6, '#4a3a26');
-  for (let px = 2214; px < 2260; px += 7) {
-    R(c, px, 282, 6, 32, px % 14 === 4 ? '#a67f4b' : '#b58d57');
-    R(c, px, 282, 2, 32, '#cfa974');
-    R(c, px + 5, 282, 1, 32, '#573d26');
-  }
-  R(c, 2214, 280, 46, 3, '#6e4e30');
-  R(c, 2214, 280, 46, 1, '#d4b27a');
-  for (const [px, py] of [[2216, 310], [2252, 310]] as [number, number][]) {
-    R(c, px, py, 5, 12, '#543b24'); R(c, px, py, 5, 2, '#d6b47e');
-    R(c, px, py + 10, 7, 2, '#3f2d1c');
-  }
-  for (let st = 0; st < 4; st++) {
-    R(c, 2258 + st * 4, 292 + st * 3, 7, 4, st % 2 ? '#8f826b' : '#7c7059');
-    R(c, 2258 + st * 4, 292 + st * 3, 7, 1, '#b3a68c');
-  }
-  R(c, 2222, 266, 9, 6, '#d2be8e'); R(c, 2224, 267, 5, 4, '#968258');
-  R(c, 2232, 264, 2, 9, '#8f7a4e');
-  // wooden pail parked on the deck
-  R(c, 2236, 272, 10, 10, '#8a6a3f'); R(c, 2236, 271, 10, 2, '#c9a86c');
-  R(c, 2237, 275, 8, 1, '#5c4526'); R(c, 2238, 272, 1, 10, '#b9935c');
-  R(c, 2234, 269, 14, 2, '#6b5334');
 
   // 6. Kayu ulin patrol bridge: deck y=330..376, x=2258..2342, matching the Sekat Bakar crossing style
   const BX0 = 2258, BX1 = 2342, BY0 = 330, BY1 = 376;
@@ -1493,23 +1537,23 @@ function drawSuakaGambutStream(c: CanvasRenderingContext2D) {
 }
 
 function forestBackdrop(c: CanvasRenderingContext2D) {
-  const FW = VILLAGE_SIZE.width, FH = VILLAGE_SIZE.height;
+  const FW = VILLAGE_SIZE.width, FS = 1042;
   // 1. Feathered mossy meadow-to-rainforest transition (#647b49 -> #4e673a -> #3b512e)
   const outerEdge = [
-    [926, 0], [FW, 0], [FW, FH], [936, FH],
+    [926, 0], [FW, 0], [FW, FS], [956, FS],
     [918, 936], [944, 858], [924, 780], [948, 700],
     [922, 614], [942, 528], [918, 444], [950, 368],
     [962, 316], [934, 256], [914, 182], [932, 108], [912, 44],
   ];
   poly(c, outerEdge, '#4e673a');
-  for (let y = 56; y < FH - 24; y += 18) {
+  for (let y = 56; y < FS - 18; y += 18) {
     const jx = 918 + Math.floor(hash(y, 13) * 32);
     drawPixelBlob(c, jx, y, 14 + (y % 7), 7, '#587241');
   }
 
   // 2. Deeper shaded rainforest understory (#3b512e) + Ancient Eastern Dipterocarp Sanctuary (#314626)
   const midWood = [
-    [964, 0], [FW, 0], [FW, FH], [974, FH],
+    [964, 0], [FW, 0], [FW, FS - 8], [992, FS - 8],
     [958, 920], [982, 838], [966, 745], [986, 654],
     [956, 575], [976, 495], [954, 420], [984, 348],
     [990, 305], [966, 238], [950, 160], [970, 85],
@@ -1518,7 +1562,7 @@ function forestBackdrop(c: CanvasRenderingContext2D) {
 
   const deepSanctuary = [
     [1520, 64], [1984, 64], [2016, 210], [1998, 352], [2032, 498],
-    [2006, 640], [2040, 776], [2010, 906], [1538, FH - 30],
+    [2006, 640], [2040, 776], [2010, 906], [1538, FS - 26],
     [1504, 860], [1542, 740], [1496, 620], [1534, 500],
     [1498, 380], [1536, 260], [1506, 150],
   ];
@@ -1526,13 +1570,13 @@ function forestBackdrop(c: CanvasRenderingContext2D) {
 
   // 2b. Eastern Suaka Gambut sanctuary: a sun-dappled, fern-floored grove past the old forest rim
   const suakaGrove = [
-    [1996, 52], [FW, 52], [FW, FH], [2004, FH],
+    [1996, 52], [FW, 52], [FW, FS - 8], [2004, FS - 8],
     [2032, 902], [2008, 790], [2044, 672], [2012, 548],
     [2046, 424], [2014, 300], [2040, 176], [2012, 92],
   ];
   poly(c, suakaGrove, '#3a4f2c');
   const suakaHeart = [
-    [2132, 96], [FW, 84], [FW, FH - 44], [2148, FH - 36],
+    [2132, 96], [FW, 84], [FW, FS - 36], [2148, FS - 32],
     [2116, 862], [2152, 726], [2120, 590], [2154, 452],
     [2122, 316], [2150, 196],
   ];
@@ -1703,25 +1747,27 @@ function forestBackdrop(c: CanvasRenderingContext2D) {
     drawRainforestCrown(c, x + 10, cy, r, x > 880 || x % 52 === 14);
   }
 
-  // Lush Far-Eastern rainforest border wall (x > FW-56): three overlapping crown rows, a treeline not a bead string
-  R(c, FW - 56, 28, 56, FH - 28, '#182e1f');
+  // Lush Far-Eastern rainforest border wall (x > FW-56) down to the coastal mangrove headland (y <= 1054)
+  R(c, FW - 56, 28, 56, FS - 18, '#182e1f');
   for (let row = 0; row < 3; row++) {
     const baseX = FW - 46 + row * 15;
-    for (let y = 18 + row * 9; y < FH + 12; y += 19 + ((row * 5 + y) % 7)) {
+    for (let y = 18 + row * 9; y < FS + 8; y += 19 + ((row * 5 + y) % 7)) {
       const r = 14 + Math.floor(hash(y, 31 + row * 4) * 12);
       const cx = baseX + Math.round((hash(y, 37 + row * 4) - 0.5) * 14);
       const cy = y + Math.round(hash(y, 41 + row * 4) * 13);
       drawRainforestCrown(c, cx, cy, r, (y + row * 3) % 38 < 19);
     }
   }
-  // Lush Full-Southern & Western Rainforest/Hedgerow Framing across the entire 2680x1020 map!
-  R(c, 0, FH - 22, FW, 22, '#1e3322');
-  for (let x = 14; x < FW; x += 30) {
-    const r = (x < 936 ? 14 : 16) + Math.floor(hash(x, 53) * 8);
-    drawRainforestCrown(c, x + 8, FH - 5, r, x % 60 < 30);
+  // Southeastern Forest-to-Coast Mangrove Bluff (x >= 1036, leaving x < 1036 open onto the Golden Beach & Harbor!)
+  R(c, 1044, FS - 26, FW - 1044, 24, '#1e3322');
+  for (let x = 1038; x < FW; x += 28) {
+    if (x > 2258 && x < 2342) continue; // leave tidal river mouth open!
+    const r = 15 + Math.floor(hash(x, 53) * 8);
+    drawRainforestCrown(c, x + 8, FS - 10 + Math.round(Math.sin(x * 0.02) * 5), r, x % 56 < 28);
   }
-  R(c, 0, 38, 20, FH - 56, '#1e3322');
-  for (let y = 52; y < FH - 24; y += 30) {
+  // Western Village Hedgerow down to the coastal dune headland (y <= 1036)
+  R(c, 0, 38, 20, 994, '#1e3322');
+  for (let y = 52; y < 1032; y += 30) {
     const r = 14 + Math.floor(hash(y, 71) * 7);
     drawRainforestCrown(c, 6 + Math.floor(hash(y, 73) * 4), y + 6, r, y % 60 < 30);
   }
@@ -2178,6 +2224,173 @@ function drawVillageMicroDetails(c: CanvasRenderingContext2D) {
 
 }
 
+
+/** Golden Nusantara coastal beach (y=948..1116), tidal Suaka estuary, and deep turquoise-to-sapphire Java Sea (y=1112..1360). */
+function drawCoastalBeachAndOcean(c: CanvasRenderingContext2D) {
+  const W = VILLAGE_SIZE.width, H = VILLAGE_SIZE.height;
+
+  // 1. Feathered Coastal Dune Grass -> Warm Sun-Bleached Golden Sand -> Wet Tidal Swash
+  R(c, 0, 968, W, H - 968, '#d9c698');
+  for (let x = 0; x < W; x += 6) {
+    const duneY = 958 + Math.round(Math.sin(x * 0.011) * 9 + Math.cos(x * 0.029) * 5 + (hash(x, 301) - 0.5) * 6);
+    const midSandY = duneY + 22;
+    const brightSandY = duneY + 46;
+    R(c, x, duneY - 8, 7, 14, '#7c914e');
+    R(c, x, duneY, 7, 16, '#9eab5d');
+    R(c, x, duneY + 10, 7, 22, '#cbb889');
+    R(c, x, midSandY, 7, 36, '#dfd0a5');
+    R(c, x, brightSandY, 7, 118, '#eadbb3');
+    if (x % 18 === 0 && x < 1030) {
+      // Coastal spinifex / dune grass tufts
+      R(c, x + 2, duneY - 4, 3, 5, '#627d42');
+      R(c, x + 3, duneY - 6, 2, 3, '#89a354');
+    }
+  }
+
+  // Subtle sun-warmed sand ripples, coastal morning-glory (katang-katang) runners, seashells & driftwood
+  for (let i = 0; i < 160; i++) {
+    const sx = 24 + hash(i, 311) * (W - 48);
+    const sy = 1004 + hash(i, 317) * 96;
+    if (sx > 366 && sx < 474) continue; // keep harbor plaza & pier clear
+    const sh = hash(i, 331);
+    R(c, sx, sy, 6 + sh * 10, 2, sh > 0.55 ? '#f4e8c6' : '#cfbda0');
+  }
+  // Beach morning-glory vines with violet coastal blossoms on upper dunes (x < 1020)
+  for (const [vx, vy] of [[92, 992], [238, 984], [614, 988], [794, 982], [952, 996]] as [number, number][]) {
+    for (let k = 0; k < 6; k++) {
+      const lx = vx + k * 7, ly = vy + Math.round(Math.sin(k * 0.9 + vx) * 3);
+      R(c, lx, ly, 5, 3, '#4f7a3c'); R(c, lx + 1, ly, 3, 2, '#6ea150');
+      if (k % 2 === 1) { R(c, lx + 2, ly - 2, 3, 3, '#a864c4'); R(c, lx + 3, ly - 1, 1, 1, '#f7eafa'); }
+    }
+  }
+  // Scattered pink conch shells, white clams & tide-smoothed driftwood logs
+  for (const [cx, cy, pink] of [
+    [134, 1084, true], [264, 1092, false], [338, 1078, true], [518, 1094, false],
+    [642, 1086, true], [758, 1090, false], [896, 1082, true], [1180, 1088, false],
+  ] as [number, number, boolean][]) {
+    R(c, cx, cy, 4, 3, pink ? '#e8988b' : '#f5efe2');
+    R(c, cx + 1, cy, 2, 1, '#ffffff');
+  }
+  for (const [dx, dy] of [[186, 1074], [684, 1078], [1320, 1076], [1940, 1080]] as [number, number][]) {
+    R(c, dx, dy + 4, 28, 3, '#5c4e3866');
+    R(c, dx, dy, 26, 5, '#8c7a61'); R(c, dx + 1, dy, 24, 2, '#baa98e');
+  }
+
+  // 2. Tidal Suaka Gambut River Mouth Estuary (x=2270..2330, y=892..1116) flowing out to the sea!
+  for (let y = 890; y < 1118; y += 4) {
+    const flare = y > 1030 ? Math.round(((y - 1030) / 88) * 24) : 0;
+    const wob = Math.round(Math.sin(y * 0.045) * 4);
+    const x0 = 2270 + wob - flare;
+    const x1 = 2330 + wob + flare;
+    R(c, x0 - 6, y, x1 - x0 + 12, 5, y < 1020 ? '#5c4d35' : '#baa57a');
+    R(c, x0, y, x1 - x0, 5, y < 1000 ? '#1d3b3e' : y < 1065 ? '#285e66' : '#388994');
+    R(c, x0 + 8, y, Math.max(8, (x1 - x0) - 18), 3, y < 1020 ? '#295256' : '#4aa9b0');
+  }
+
+  // 3. Multi-Band Turquoise-to-Sapphire Nusantara Sea (y=1108..1360)
+  for (let x = 0; x < W; x += 6) {
+    const shore = 1110 + Math.round(Math.sin(x * 0.013) * 3 + Math.cos(x * 0.031) * 2);
+    // Wet glistening tidal sand swash band
+    R(c, x, shore - 14, 7, 10, '#d4c194');
+    R(c, x, shore - 6, 7, 8, '#b59f72');
+    // Band 1: Crystal turquoise surf shallows
+    R(c, x, shore, 7, 22, '#62c7c0');
+    R(c, x, shore, 7, 3, '#dcf7f4'); // crisp static foam lip
+    // Band 2: Sunlit reef aqua
+    R(c, x, shore + 20, 7, 32, '#41adae');
+    // Band 3: Mid-harbor tropical teal-cerulean
+    R(c, x, shore + 50, 7, 46, '#2b8d99');
+    // Band 4: Deep channel azure
+    R(c, x, shore + 94, 7, 56, '#1f6e84');
+    // Band 5: Deep Java Sea / Bali Strait sapphire
+    R(c, x, shore + 148, 7, H - (shore + 148), '#16526b');
+  }
+  R(c, 0, H - 44, W, 44, '#113f57');
+  // Subtle sunlit turquoise sandbar shoals & distant misty silhouette of Pulau Bali (Gunung Agung) on the horizon!
+  for (const [bx, by, rx, ry] of [
+    [210, 1146, 46, 8], [640, 1152, 54, 9], [1080, 1148, 60, 9], [1760, 1150, 56, 8], [2300, 1142, 64, 11],
+  ] as [number, number, number, number][]) {
+    drawPixelBlob(c, bx, by, rx, ry, '#56bfbc');
+  }
+  // Poetic distant misty silhouette of Gunung Agung (Pulau Bali) across the southern sea!
+  poly(c, [[610, H], [664, H - 14], [696, H - 28], [712, H - 34], [728, H - 27], [762, H - 12], [818, H]], '#1d5a73');
+  poly(c, [[668, H], [702, H - 22], [712, H - 28], [724, H - 21], [756, H]], '#256982');
+}
+
+/** Heavy Kayu Ulin Ocean Harbor Pier (Dermaga Pelabuhan Rantau -> Bali) seated flush onto Southern Harbor Road! */
+function drawOceanHarborDock(c: CanvasRenderingContext2D) {
+  // 1. Hand-Laid River-Cobblestone Harbor Forecourt & Dressed Andesite Seawall Abutment (x=372..468, y=1062..1094)
+  //    Seats directly over Southern Harbor Road (x=420, y=836..1080) with ZERO grass gap!
+  R(c, 372, 1064, 96, 28, '#6e6556');
+  R(c, 374, 1066, 92, 24, '#8d8372');
+  for (let cy = 1067; cy <= 1083; cy += 6) {
+    for (let cx = 378 + ((cy % 12 === 0) ? 0 : 5); cx < 460; cx += 11) {
+      R(c, cx, cy + 1, 8, 4, '#5e5648');
+      R(c, cx, cy, 8, 3, (cx + cy) % 2 ? '#c4b494' : '#b3a282');
+      R(c, cx + 1, cy, 5, 1, '#e3d6ba');
+    }
+  }
+  // Heavy dressed seawall coping stones & flanking harbor wall wings
+  R(c, 356, 1086, 128, 10, '#4f4a42');
+  R(c, 358, 1085, 124, 6, '#787166');
+  R(c, 358, 1085, 124, 2, '#aba396');
+  for (let sx = 362; sx < 478; sx += 14) R(c, sx, 1086, 1, 8, '#3d3932');
+
+  // 2. Deep Marine Shadow & Heavy Copper-Banded Ironwood Pilings in the Sea (OCEAN_DOCK: x=382..458, y=1082..1238)
+  const PX0 = 382, PX1 = 458, PY0 = 1082, PY1 = 1238;
+  R(c, PX0 + 4, 1110, PX1 - PX0 + 6, PY1 - 1102, '#0d2e3baa');
+  for (const py of [1116, 1152, 1188, 1228]) {
+    for (const px of [PX0 + 2, PX1 - 9]) {
+      R(c, px, py, 7, 20, '#2b1e13');
+      R(c, px, py, 2, 20, '#6e4f32');
+      R(c, px, py + 8, 7, 2, '#5c917d'); // weathered marine copper band
+      R(c, px - 2, py + 17, 11, 2, '#7ce0dc'); // turquoise water meniscus
+    }
+  }
+
+  // 3. Full-Span Kayu Ulin Ocean Pier Decking (x=382..458, y=1082..1238) + East Boat Landing Apron (y=1188..1226)
+  R(c, PX0 + 2, PY0, PX1 - PX0 - 4, PY1 - PY0 - 2, '#3d2b1c');
+  // East side step-down landing stage at y=1188..1224 where the Bali boat gangplank rests!
+  R(c, PX1 - 2, 1188, 10, 36, '#3d2b1c');
+  for (let py = PY0; py < PY1 - 2; py += 6) {
+    const sh = ((py / 6) | 0) % 3;
+    const plankW = (py >= 1190 && py <= 1222) ? (PX1 - PX0 + 4) : (PX1 - PX0 - 4);
+    R(c, PX0 + 2, py, plankW, 5, sh === 0 ? '#a8804c' : sh === 1 ? '#b8905a' : '#997240');
+    R(c, PX0 + 2, py, plankW, 2, '#d4af78');
+    R(c, PX0 + 6, py + 2, 2, 1, '#3b2818');
+    R(c, PX1 - 8, py + 2, 2, 1, '#3b2818');
+  }
+
+  // 4. Heavy Timber Side Curbs, Mooring Bollards, Coiled Hawser Ropes & Harbor Lanterns!
+  R(c, PX0, PY0, 4, PY1 - PY0 - 2, '#6b4b2d'); R(c, PX0, PY0, 2, PY1 - PY0 - 2, '#d6b37c');
+  // East curb leaves y=1190..1220 open for the Bali Outrigger Boat gangplank!
+  R(c, PX1 - 4, PY0, 4, 1190 - PY0, '#6b4b2d'); R(c, PX1 - 4, PY0, 2, 1190 - PY0, '#d6b37c');
+  R(c, PX1 - 4, 1220, 4, PY1 - 1222, '#6b4b2d'); R(c, PX1 - 4, 1220, 2, PY1 - 1222, '#d6b37c');
+  R(c, PX0, PY1 - 5, PX1 - PX0, 4, '#6b4b2d'); R(c, PX0, PY1 - 5, PX1 - PX0, 1, '#d6b37c');
+
+  // Ironwood mooring bollards with brass caps along both sides
+  for (const [bx, by] of [
+    [PX0 - 1, 1086], [PX1 - 5, 1086],
+    [PX0 - 1, 1138], [PX1 - 5, 1138],
+    [PX0 - 1, 1184], [PX1 - 5, 1184],
+    [PX0 - 1, 1230], [PX1 - 5, 1230],
+  ] as [number, number][]) {
+    R(c, bx, by - 4, 6, 9, '#4f3620');
+    R(c, bx, by - 4, 6, 2, '#e6c27a');
+    R(c, bx + 1, by - 5, 4, 1, '#fff3c4');
+  }
+  // Coiled Manila mooring rope & small spice/supply crate near pierhead (west side, clear of walk lane)
+  R(c, PX0 + 6, 1220, 10, 6, '#d6c292'); R(c, PX0 + 8, 1221, 6, 4, '#9c8658');
+  R(c, PX0 + 6, 1172, 12, 10, '#8f693e'); R(c, PX0 + 6, 1172, 12, 2, '#cfa770');
+  R(c, PX0 + 7, 1176, 10, 1, '#593e22');
+  // Twin warm brass harbor beacons at the pierhead corners
+  for (const lx of [PX0 + 1, PX1 - 4]) {
+    R(c, lx, PY1 - 24, 3, 18, '#6e5032');
+    R(c, lx - 2, PY1 - 29, 7, 6, '#f5d27a');
+    R(c, lx - 1, PY1 - 28, 5, 3, '#fff8cf');
+  }
+}
+
 function villageBackground(c: CanvasRenderingContext2D) {
   R(c, 0, 0, VILLAGE_SIZE.width, VILLAGE_SIZE.height, '#647b49');
   for (let y = 0; y < 1020; y += 10) for (let x = 0; x < 1020; x += 10) {
@@ -2192,6 +2405,7 @@ function villageBackground(c: CanvasRenderingContext2D) {
     if (i % 4 === 0) R(c, wx + 2, wy - 1, 2, 2, i % 8 === 0 ? '#f4df82' : '#f5efe2');
   }
   forestBackdrop(c);
+  drawCoastalBeachAndOcean(c);
   // Unified Concentric 5-Pass Kalimantan Road Network — ZERO internal cuts at 3-way T-junction, forecourts, or forest trail!
   const roadLayers: [number, string, string, number][] = [
     [-3, '#52683b', '#3f542d', -2.2], // Pass 0: mossy verge (village sunlit / forest canopy-shaded)
@@ -2398,6 +2612,7 @@ function villageBackground(c: CanvasRenderingContext2D) {
   }
 
   drawDanauRantau(c);
+  drawOceanHarborDock(c);
 
   // Kalimantan Village Buildings
   rumahWira(c); warungBudi(c); poskoSiaga(c);

@@ -584,3 +584,88 @@ test('eastern Suaka Gambut stream is reachable, blocks the channel, and fills th
   expect(result.units).toBe(2);
   expect(result.actionCleared).toBe(true);
 });
+
+test('southern ocean harbor dock, Bali boat 100% gating & repaired Suaka overhanging piers work cleanly', async ({ page }) => {
+  await page.goto('/');
+  await page.locator('.stage-canvas').waitFor();
+
+  const res = await page.evaluate(async () => {
+    const { GameEngine } = await import('/src/game/engine.ts');
+    const { canStand, VILLAGE_SIZE } = await import('/src/canvas/worldData.ts');
+    const { onPier, isOceanWater } = await import('/src/canvas/water.ts');
+
+    const engine = new GameEngine();
+    if (!engine.world.muted) engine.toggleMute();
+    engine.world.scene = 'village';
+    engine.world.discovered = true;
+    engine.world.cutscene = -1;
+    engine.world.dialogue = null;
+    engine.world.panel = null;
+
+    // 1. Verify 2680x1360 expansion, ocean collision, and overhanging wood piers
+    const checks = {
+      height: VILLAGE_SIZE.height,
+      oceanBlocked: !canStand('village', 250, 1180) && isOceanWater(250, 1180),
+      oceanDockWalkable: canStand('village', 420, 1204) && onPier(420, 1204),
+      suakaDockOverhangWalkable: canStand('village', 2274, 298) && onPier(2274, 298),
+      suakaLookoutOverhangWalkable: canStand('village', 2274, 740) && onPier(2274, 740),
+    };
+
+    // 2. Auto-walk from Danau Rantau south to the Bali boat pierhead (progress < 100)
+    engine.world.player.x = 445;
+    engine.world.player.y = 490;
+    engine.go('boat');
+    let frames = 0;
+    while ((engine.world.destination || engine.world.path.length) && frames < 2400) {
+      engine.update(1 / 60);
+      frames++;
+    }
+    // engine.go('boat') auto-interacts on arrival -> opens 100% warning dialogue when progress < 100!
+    const arrivedPromptPre = engine.world.prompt?.label ?? '';
+    if (!engine.world.dialogue) engine.interact();
+    const blockedBefore100 = !engine.world.aboardBoat && (engine.world.dialogue?.text.includes('100%') ?? false);
+    engine.advanceDialogue();
+
+    // 3. Extinguish all fires (100% progress) -> board the Bali boat -> nothing transitions -> disembark!
+    engine.world.fires.forEach(f => { f.intensity = 0; });
+    engine.update(1 / 60);
+    const arrivedPromptPost = engine.world.prompt?.label ?? '';
+    engine.interact();
+    const boardedAt100 = !!engine.world.aboardBoat
+      && engine.world.scene === 'village'
+      && engine.world.player.x === 516
+      && engine.world.player.y === 1204
+      && (engine.world.dialogue?.text.includes('Bali') ?? false);
+    engine.advanceDialogue();
+    for (let i = 0; i < 30; i++) engine.update(1 / 60);
+    const staysInVillage = engine.world.scene === 'village' && !!engine.world.aboardBoat;
+
+    // Disembark back onto the pierhead via interact()
+    engine.interact();
+    const disembarked = !engine.world.aboardBoat && engine.world.player.x === 434 && engine.world.player.y === 1204;
+
+    return {
+      ...checks,
+      frames,
+      arrivedPromptPre,
+      blockedBefore100,
+      arrivedPromptPost,
+      boardedAt100,
+      staysInVillage,
+      disembarked,
+    };
+  });
+
+  expect(res.height).toBe(1360);
+  expect(res.oceanBlocked).toBe(true);
+  expect(res.oceanDockWalkable).toBe(true);
+  expect(res.suakaDockOverhangWalkable).toBe(true);
+  expect(res.suakaLookoutOverhangWalkable).toBe(true);
+  expect(res.frames).toBeLessThan(2400);
+  expect(res.arrivedPromptPre).toContain('100%');
+  expect(res.blockedBefore100).toBe(true);
+  expect(res.arrivedPromptPost).toContain('Bali');
+  expect(res.boardedAt100).toBe(true);
+  expect(res.staysInVillage).toBe(true);
+  expect(res.disembarked).toBe(true);
+});
