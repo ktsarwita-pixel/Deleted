@@ -306,7 +306,7 @@ export class GameEngine {
     const rect = this.canvas.getBoundingClientRect();
     const point = { x: (clientX - rect.left - this.view.width / 2) / this.view.scale + this.view.x,
       y: (clientY - rect.top - this.view.height / 2) / this.view.scale + this.view.y };
-    const clicked = this.interactions().filter(i => Math.hypot(i.x-point.x,i.y-point.y)<(touch ? 72 : 43))
+    const clicked = this.interactions().filter(i => Math.hypot(i.x-point.x,i.y-point.y)<(i.id === 'boat' ? 88 : touch ? 72 : 43))
       .sort((a,b)=>Math.hypot(a.x-point.x,a.y-point.y)-Math.hypot(b.x-point.x,b.y-point.y))[0];
     // Signs live on walls or beside paths, away from the interaction's feet position.
     const signAnchors = this.world.scene === 'house'

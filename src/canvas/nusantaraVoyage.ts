@@ -426,17 +426,17 @@ export function renderNusantaraVoyageOverlay(
   const ship = bezierVoyage(easedU);
   const atlas = getArchipelagoAtlas();
 
-  // Gentle Boat-Focused True Camera Matrix (`c.scale(camZoom, camZoom)`):
-  // - Doesn't zoom out excessively (`min 1.55x` instead of tiny `1.0x` or extreme `4.6x`!)
-  // - Stays closely anchored on Wira's boat (`followBoat = 0.72..1.0`) while showing Kalimantan, Sumatera, Jawa, Bali, Lombok & Sulawesi around the boat!
-  const baseScale = Math.min((width - 20) / MAP_W, (height - 92) / MAP_H);
-  const midCurve = Math.sin(Math.min(1, Math.max(0, (age - 1.2) / 9.8)) * Math.PI); // 0 -> 1 -> 0
-  const zoomMult = 2.55 - midCurve * 0.95; // Gently breathes: 2.55x on boat -> 1.60x mid-Java-Sea -> 2.55x on boat at Bali!
-  const followBoat = 1.0 - midCurve * 0.24; // Always 76%–100% locked onto Wira's boat!
-
+  // Balanced 2-stage camera:
+  // 1) Shows ALL OF INDONESIA (Sabang -> Merauke, `1.02x`) clearly first so Sumatera, Kalimantan, Jawa, Bali, Sulawesi, Maluku & Papua are 100% visible!
+  // 2) Gently glides closer (`1.02x -> 1.72x` max — never over-zoomed!) tracking Wira's boat into Pulau Bali!
+  const baseScale = Math.min((width - 16) / MAP_W, (height - 92) / MAP_H);
+  const tFocus = Math.max(0, Math.min(1, (age - 4.8) / 4.6));
+  const easeFocus = tFocus * tFocus * (3 - 2 * tFocus);
+  const zoomMult = 1.02 + easeFocus * 0.72; // 1.02x full Indonesia -> gentle 1.74x boat follow!
+  const followBoat = 0.15 + easeFocus * 0.85;
   const camZoom = baseScale * zoomMult;
-  const rawCamX = MAP_W * 0.46 + (ship.x - MAP_W * 0.46) * followBoat;
-  const rawCamY = MAP_H * 0.54 + (ship.y - MAP_H * 0.54) * followBoat;
+  const rawCamX = MAP_W * 0.50 + (ship.x - MAP_W * 0.50) * followBoat;
+  const rawCamY = MAP_H * 0.50 + (ship.y - MAP_H * 0.50) * followBoat;
 
   // Clamp camera inside map bounds so ocean fills 100% of viewport
   const halfVW = (width * 0.5) / camZoom, halfVH = (height * 0.5) / camZoom;

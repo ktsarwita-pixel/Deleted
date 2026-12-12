@@ -33,7 +33,7 @@ export const VILLAGE_INTERACTIONS: Interaction[] = [
   { id: 'lake', kind: 'lake', x: 442, y: 598, stand: { x: 442, y: 610 }, radius: 96, label: 'Timba air danau' },
   { id: 'canal', kind: 'lake', x: 1382, y: 500, stand: { x: 1382, y: 500 }, radius: 84, label: 'Timba air kanal sekat bakar' },
   { id: 'stream', kind: 'lake', x: 2276, y: 298, stand: { x: 2272, y: 298 }, radius: 88, label: 'Timba air sungai gambut' },
-  { id: 'boat', kind: 'boat', x: 468, y: 1204, stand: { x: 432, y: 1204 }, radius: 94, label: 'Perahu ke Pulau Bali' },
+  { id: 'boat', kind: 'boat', x: 512, y: 1204, stand: { x: 444, y: 1204 }, radius: 118, label: 'Perahu ke Pulau Bali' },
   { id: 'chief', kind: 'chief', x: 825, y: 269, stand: { x: 825, y: 312 }, radius: 68, label: 'Bicara dengan Pak RT' },
 ];
 
