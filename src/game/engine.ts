@@ -144,11 +144,11 @@ export class GameEngine {
     const size = isHouse ? HOUSE_SIZE : VILLAGE_SIZE;
     const fit = Math.min(width / 840, height / 570);
     const inVoyage = !isHouse && this.world.voyageAge != null;
-    const voyageZoom = inVoyage ? Math.max(0.68, 1 - Math.min(1, (this.world.voyageAge ?? 0) / 2.1) * 0.32) : 1;
+    const voyageZoom = inVoyage ? Math.max(0.24, 1 - Math.min(1, (this.world.voyageAge ?? 0) / 1.6) * 0.76) : 1;
     const inCut = !isHouse && this.world.cutscene >= 0;
     const baseScale = isHouse ? Math.max(width >= 600 ? .65 : .72, fit) : width < 600 ? .9 : 1.08;
     const targetScale = inVoyage ? baseScale * voyageZoom : inCut ? baseScale * (CUTSCENE[this.world.cutscene].zoom ?? 1) : baseScale;
-    const scaleLerp = snap || this.world.reducedMotion ? 1 : 1 - Math.exp(-dt * (inVoyage ? 2.6 : 4.2));
+    const scaleLerp = snap ? 1 : (this.world.reducedMotion && !inVoyage) ? 1 : 1 - Math.exp(-dt * (inVoyage ? 3.4 : 4.2));
     this.view.scale = snap ? targetScale : this.view.scale + (targetScale - this.view.scale) * scaleLerp;
     const halfW = width / this.view.scale / 2, halfH = height / this.view.scale / 2;
     const beat = inCut ? CUTSCENE[this.world.cutscene] : null;

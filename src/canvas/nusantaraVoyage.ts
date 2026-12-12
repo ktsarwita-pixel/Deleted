@@ -343,38 +343,44 @@ export function renderNusantaraVoyageOverlay(
   age: number,
   reducedMotion: boolean,
 ) {
-  const fadeIn = Math.max(0, Math.min(1, (age - 1.35) / 1.1));
+  // 0.0..1.6s: Village harbor zooms way out (`1.08 -> 0.24`) while archipelago map cross-fades in (`0.9s -> 1.9s`)
+  const fadeIn = Math.max(0, Math.min(1, (age - 0.9) / 1.0));
   const fadeOut = age > VOYAGE_DURATION - 0.65 ? Math.max(0, (VOYAGE_DURATION - age) / 0.65) : 1;
   const alpha = fadeIn * fadeOut;
   if (alpha <= 0.01) return;
 
-  const sailU = Math.max(0, Math.min(1, (age - 2.2) / 8.5));
+  const sailU = Math.max(0, Math.min(1, (age - 1.8) / 9.6));
   const easedU = sailU < 0.5 ? 4 * sailU * sailU * sailU : 1 - Math.pow(-2 * sailU + 2, 3) / 2;
   const ship = bezierVoyage(easedU);
 
-  // Boat-focused dynamic camera choreography:
-  // - Starts closely zoomed (`2.35x`) on Wira's boat leaving Kalimantan
-  // - Mid-voyage (`sailU ~ 0.38..0.62`) pulls back smoothly (`1.04x` containScale) so ALL of Indonesia (Sabang -> Merauke) is gloriously visible!
-  // - Final leg (`sailU > 0.62`) zooms tightly (`2.75x`) right onto Wira's boat sailing through Selat Bali to Pulau Bali!
   const atlas = getArchipelagoAtlas();
-  const containScale = Math.min(width / MAP_W, (height - 72) / MAP_H) * 0.99;
+  // Exact scale where 100% of Indonesia (MAP_W=840 x MAP_H=420, Sabang to Merauke) fits inside the screen with margin!
+  const fullIndonesiaScale = Math.min((width - 24) / MAP_W, (height - 96) / MAP_H);
 
-  // Bell-curve wide reveal centered around mid-voyage (u = 0.45)
-  const wideWindow = Math.exp(-Math.pow((sailU - 0.44) / 0.24, 2)); // 1.0 at mid-voyage, ~0 at start & end!
-  const endClose = sailU > 0.55 ? Math.pow((sailU - 0.55) / 0.45, 1.5) : 0;
-  const zoomMult = (1 - wideWindow) * (2.25 + endClose * 0.65) + wideWindow * 1.03;
-  const zoom = containScale * zoomMult;
+  // Clear, unmistakable 3-phase camera zoom choreography:
+  // Phase A (age 0.9 -> 2.8s): Zooms OUT from Kalimantan boat (`2.4x`) -> Full Indonesia Country (`1.0x` fullIndonesiaScale)!
+  // Phase B (age 2.8 -> 7.8s — 5 FULL SECONDS!): Holds WIDE (`1.0x` fullIndonesiaScale) showing ALL of Indonesia from Sabang to Merauke while boat sails!
+  // Phase C (age 7.8 -> 12.6s): Smoothly zooms IN (`1.0x -> 1.95x`) onto Wira's boat arriving at Pulau Bali!
+  let zoomMult = 1.0;
+  let boatFollow = 0.0; // 0 = centered on all of Indonesia, 1 = centered on Wira's boat
+  if (age < 2.8) {
+    const k = Math.max(0, Math.min(1, (age - 0.9) / 1.9));
+    const easeOut = 1 - Math.pow(1 - k, 3); // smooth zoom-out!
+    zoomMult = 2.4 - 1.4 * easeOut;         // 2.4x -> 1.0x (FULL INDONESIA!)
+    boatFollow = 1 - easeOut;               // boat -> Indonesia center!
+  } else if (age < 7.8) {
+    zoomMult = 1.0;                         // 100% of Indonesia visible on screen!
+    boatFollow = 0.0;
+  } else {
+    const k = Math.max(0, Math.min(1, (age - 7.8) / 3.2));
+    const easeInOut = k < 0.5 ? 2 * k * k : 1 - Math.pow(-2 * k + 2, 2) / 2;
+    zoomMult = 1.0 + 0.95 * easeInOut;      // 1.0x -> 1.95x boat arrival view!
+    boatFollow = easeInOut;
+  }
 
-  // Camera tracks Wira's boat tightly when zoomed in, and blends smoothly toward Indonesia center during the full-country vista!
-  const boatFollow = 1 - wideWindow * 0.86;
-  const rawFocusX = MAP_W * 0.5 + (ship.x - MAP_W * 0.5) * boatFollow;
-  const rawFocusY = MAP_H * 0.52 + (ship.y - MAP_H * 0.52) * boatFollow;
-
-  // Clamp focus so ocean canvas edges never show empty bars when zoomed in
-  const visHalfW = (width * 0.5) / zoom;
-  const visHalfH = (height * 0.5) / zoom;
-  const focusX = visHalfW >= MAP_W * 0.5 ? MAP_W * 0.5 : Math.max(visHalfW, Math.min(MAP_W - visHalfW, rawFocusX));
-  const focusY = visHalfH >= MAP_H * 0.5 ? MAP_H * 0.52 : Math.max(visHalfH, Math.min(MAP_H - visHalfH, rawFocusY));
+  const zoom = fullIndonesiaScale * zoomMult;
+  const focusX = MAP_W * 0.5 + (ship.x - MAP_W * 0.5) * boatFollow;
+  const focusY = MAP_H * 0.5 + (ship.y - MAP_H * 0.5) * boatFollow;
 
   const toScreenX = (mx: number) => width * 0.5 + (mx - focusX) * zoom;
   const toScreenY = (my: number) => height * 0.5 + (my - focusY) * zoom;
@@ -387,7 +393,6 @@ export function renderNusantaraVoyageOverlay(
 
   c.drawImage(atlas, Math.round(toScreenX(0)), Math.round(toScreenY(0)), Math.round(MAP_W * zoom), Math.round(MAP_H * zoom));
 
-  // Sparkling Java Sea sun-glints & playful jumping dolphins near boat wake!
   if (!reducedMotion) {
     c.fillStyle = 'rgba(198, 248, 255, 0.52)';
     for (let i = 0; i < 48; i++) {
@@ -402,82 +407,67 @@ export function renderNusantaraVoyageOverlay(
   const label = (txt: string, mx: number, my: number, highlight = false, sea = false) => {
     const sx = Math.round(toScreenX(mx)), sy = Math.round(toScreenY(my));
     if (sx < -80 || sx > width + 80 || sy < 24 || sy > height - 24) return;
-    const sz = Math.max(9, Math.min(18, Math.round(zoom * (highlight ? 5.6 : sea ? 4.0 : 4.6))));
+    const sz = Math.max(10, Math.min(18, Math.round(zoom * (highlight ? 8.5 : sea ? 6.2 : 7.2))));
     c.font = `${highlight ? '800' : '700'} ${sz}px monospace`;
     c.textAlign = 'center';
-    c.fillStyle = 'rgba(6, 18, 28, 0.84)';
+    c.fillStyle = 'rgba(6, 18, 28, 0.86)';
     c.fillText(txt, sx + 1, sy + 1);
-    c.fillStyle = highlight ? '#ffe384' : sea ? 'rgba(164, 230, 250, 0.78)' : 'rgba(240, 248, 236, 0.9)';
+    c.fillStyle = highlight ? '#ffe384' : sea ? 'rgba(164, 230, 250, 0.82)' : 'rgba(240, 248, 236, 0.94)';
     c.fillText(txt, sx, sy);
   };
-  label('SABANG', 36, 64, false, true);
+  label('SABANG', 38, 62, false, true);
   label('SUMATERA', 120, 176);
-  label('KALIMANTAN', 316, 158, true);
-  label('LAUT JAWA', 282, 250, false, true);
-  label('JAWA', 262, 283);
-  label('SULAWESI', 446, 180);
-  label('MALUKU', 548, 176);
+  label('KALIMANTAN', 316, 156, true);
+  label('LAUT JAWA', 282, 248, false, true);
+  label('JAWA', 262, 284);
+  label('SULAWESI', 446, 178);
+  label('MALUKU', 548, 174);
   label('PAPUA', 706, 222);
-  label('MERAUKE', 768, 290, false, true);
-  label('NUSA TENGGARA', 446, 314);
+  label('MERAUKE', 762, 292, false, true);
+  label('NUSA TENGGARA', 446, 316);
 
-  // Dotted sea-chart trail + glowing turquoise stern wake
   const steps = 44;
   for (let i = 0; i <= steps; i++) {
     const u = i / steps;
     const pt = bezierVoyage(u);
     const sx = Math.round(toScreenX(pt.x)), sy = Math.round(toScreenY(pt.y));
     const passed = u <= easedU;
-    if (passed && u > easedU - 0.2) {
-      c.fillStyle = 'rgba(164, 248, 255, 0.44)';
-      const wDot = Math.max(3, Math.round(zoom * 2.8));
+    if (passed && u > easedU - 0.22) {
+      c.fillStyle = 'rgba(164, 248, 255, 0.48)';
+      const wDot = Math.max(4, Math.round(zoom * 3.8));
       c.fillRect(sx - (wDot >> 1), sy - (wDot >> 1), wDot, wDot);
     }
-    c.fillStyle = passed ? '#ffd966' : 'rgba(255, 232, 166, 0.30)';
-    const dot = Math.max(2, Math.round(zoom * (passed ? 1.8 : 1.1)));
+    c.fillStyle = passed ? '#ffd966' : 'rgba(255, 232, 166, 0.36)';
+    const dot = Math.max(2, Math.round(zoom * (passed ? 2.5 : 1.5)));
     c.fillRect(sx - (dot >> 1), sy - (dot >> 1), dot, dot);
   }
 
-  // Kalimantan Origin & Bali Destination Beacons
   const kx = Math.round(toScreenX(KALIMANTAN_PT.x)), ky = Math.round(toScreenY(KALIMANTAN_PT.y));
-  c.fillStyle = '#7bf2a8'; c.beginPath(); c.arc(kx, ky, Math.max(3.5, zoom * 2.1), 0, Math.PI * 2); c.fill();
-  c.strokeStyle = 'rgba(123, 242, 168, 0.6)'; c.lineWidth = 1.5;
-  c.beginPath(); c.arc(kx, ky, Math.max(6, zoom * (3.4 + (reducedMotion ? 0 : (age * 2.4) % 3))), 0, Math.PI * 2); c.stroke();
-  label('DESA RANTAU', KALIMANTAN_PT.x, KALIMANTAN_PT.y - 9, false, true);
+  c.fillStyle = '#7bf2a8'; c.beginPath(); c.arc(kx, ky, Math.max(4, zoom * 3.0), 0, Math.PI * 2); c.fill();
+  c.strokeStyle = 'rgba(123, 242, 168, 0.65)'; c.lineWidth = 1.5;
+  c.beginPath(); c.arc(kx, ky, Math.max(7, zoom * (4.8 + (reducedMotion ? 0 : (age * 2.4) % 3.5))), 0, Math.PI * 2); c.stroke();
+  label('DESA RANTAU', KALIMANTAN_PT.x, KALIMANTAN_PT.y - 11, false, true);
 
   const bx = Math.round(toScreenX(BALI_PT.x)), by = Math.round(toScreenY(BALI_PT.y));
   const baliPulse = reducedMotion ? 1 : 0.72 + 0.28 * Math.sin(age * 5.4);
-  c.fillStyle = `rgba(255, 198, 76, ${0.35 * baliPulse})`;
-  c.beginPath(); c.arc(bx, by, Math.max(9, zoom * 5.4), 0, Math.PI * 2); c.fill();
-  c.fillStyle = '#ffd257'; c.beginPath(); c.arc(bx, by, Math.max(4, zoom * 2.3), 0, Math.PI * 2); c.fill();
-  label('PULAU BALI', BALI_PT.x, BALI_PT.y + 15, true);
+  c.fillStyle = `rgba(255, 198, 76, ${0.38 * baliPulse})`;
+  c.beginPath(); c.arc(bx, by, Math.max(10, zoom * 7.5), 0, Math.PI * 2); c.fill();
+  c.fillStyle = '#ffd257'; c.beginPath(); c.arc(bx, by, Math.max(4.5, zoom * 3.2), 0, Math.PI * 2); c.fill();
+  label('PULAU BALI', BALI_PT.x, BALI_PT.y + 18, true);
 
-  if (easedU > 0.93 && !reducedMotion) {
-    const kArr = (easedU - 0.93) / 0.07;
+  if (easedU > 0.92 && !reducedMotion) {
+    const kArr = (easedU - 0.92) / 0.08;
     c.fillStyle = '#ffe885';
     for (let a = 0; a < 8; a++) {
-      const ang = (a / 8) * Math.PI * 2 + age * 1.4, rad = (7 + kArr * 12) * zoom;
+      const ang = (a / 8) * Math.PI * 2 + age * 1.4, rad = (8 + kArr * 14) * zoom;
       c.fillRect(Math.round(bx + Math.cos(ang) * rad) - 1, Math.round(by + Math.sin(ang) * rad) - 1, 3, 3);
     }
   }
 
-  // Escorting V-flock of sea terns right above Wira's boat
-  if (!reducedMotion) {
-    const birdBaseX = ship.x + 12 + Math.sin(age * 1.8) * 5;
-    const birdBaseY = ship.y - 14 + Math.cos(age * 2.1) * 3;
-    c.fillStyle = '#f5fbff';
-    for (let b = 0; b < 3; b++) {
-      const flap = ((Math.floor(age * 9 + b) % 2) === 0) ? -2 : 1;
-      const bsx = Math.round(toScreenX(birdBaseX - b * 4.5));
-      const bsy = Math.round(toScreenY(birdBaseY + (b === 1 ? -2.5 : 1.5)));
-      c.fillRect(bsx - 2, bsy + flap, 2, 2); c.fillRect(bsx, bsy, 2, 2); c.fillRect(bsx + 2, bsy + flap, 2, 2);
-    }
-  }
-
-  // Prominent zoomed player boat with Wira waving on deck!
+  // Prominent, clearly readable Perahu Layar even at 1.0x full-Indonesia scale!
   const boatSX = toScreenX(ship.x), boatSY = toScreenY(ship.y);
-  const bob = reducedMotion ? 0 : Math.sin(age * 5.4) * Math.max(1.5, zoom * 0.9);
-  drawSailingPerahu(c, boatSX, boatSY, Math.max(1.85, zoom * 1.12), ship.dx, bob, age);
+  const bob = reducedMotion ? 0 : Math.sin(age * 5.4) * Math.max(1.5, zoom * 1.1);
+  drawSailingPerahu(c, boatSX, boatSY, Math.max(2.0, zoom * 1.65), ship.dx, bob, age);
 
   if (width >= 480) drawCompassRose(c, 54, height - 68, 18);
 
@@ -489,7 +479,7 @@ export function renderNusantaraVoyageOverlay(
 
   c.textAlign = 'center'; c.fillStyle = '#ffe082'; c.font = '700 12px monospace';
   c.fillText(
-    easedU >= 0.98 ? 'BERLABUH DI PULAU BALI · NUSANTARA INDONESIA' : 'NUSANTARA INDONESIA · PELAYARAN KALIMANTAN KE BALI',
+    easedU >= 0.98 ? 'BERLABUH DI PULAU BALI · NUSANTARA INDONESIA' : 'NUSANTARA INDONESIA · KALIMANTAN MENUJU PULAU BALI',
     Math.round(width * 0.5), Math.round(barH * 0.62),
   );
 
@@ -499,11 +489,9 @@ export function renderNusantaraVoyageOverlay(
 
   const miles = Math.round(easedU * 490);
   c.fillStyle = 'rgba(238, 246, 240, 0.92)'; c.font = '600 11px monospace';
-  const subCaption = wideWindow > 0.55
-    ? `Kepulauan Indonesia dari Sabang sampai Merauke · ${miles} / 490 mil laut`
-    : easedU < 0.45
-      ? `Berlayar dari Dermaga Kalimantan Selatan · ${miles} / 490 mil laut`
-      : `Memasuki Selat Bali menuju Gunung Agung & Candi Bentar · ${miles} / 490 mil laut`;
+  const subCaption = age < 7.8
+    ? `Kepulauan Indonesia (Sabang — Merauke) · ${miles} / 490 mil laut`
+    : `Memasuki Selat Bali menuju Gunung Agung & Pulau Bali · ${miles} / 490 mil laut`;
   c.fillText(subCaption, Math.round(width * 0.5), height - Math.max(8, Math.round(barH * 0.24)));
 
   c.restore();
