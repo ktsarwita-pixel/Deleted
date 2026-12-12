@@ -118,24 +118,31 @@ function drawPuraMeru(c: CanvasRenderingContext2D, x: number, y: number) {
 }
 
 function drawBrokenRoadPothole(c: CanvasRenderingContext2D, x: number, y: number, w: number, h: number, puddle: boolean) {
-  // Jagged asphalt fracture lines
-  R(c, x - 14, y + 2, 16, 2, '#242220');
-  R(c, x + w - 2, y + h - 4, 18, 2, '#242220');
-  R(c, x + 6, y - 8, 2, 10, '#242220');
-  R(c, x + w * 0.5, y + h - 1, 2, 11, '#242220');
-  // Outer crumbled asphalt rim
-  R(c, x - 3, y - 2, w + 6, h + 4, '#363330');
-  // Exposed brown-ochre sub-grade dirt & gravel crater
-  R(c, x, y, w, h, '#594433');
-  R(c, x + 3, y + 3, w - 6, h - 5, '#423124');
+  // Broken asphalt uses stepped, irregular silhouettes rather than rectangular boxes.
+  const cx = x + w / 2, cy = y + h / 2;
+  const shape = (inset: number, color: string) => {
+    for (let yy = inset; yy < h - inset; yy += 2) {
+      const dy = Math.abs((yy - h / 2) / (h / 2));
+      const edge = Math.floor((1 - Math.sqrt(Math.max(0, 1 - dy * dy))) * w * .32 / 2) * 2;
+      const wobble = ((yy * 7 + Math.floor(x)) % 7 < 3 ? 2 : 0);
+      const left = x + edge + inset + wobble;
+      const right = x + w - edge - inset - ((yy % 6 === 0) ? 3 : 0);
+      if (right > left) R(c, left, y + yy, right - left, 2, color);
+    }
+  };
+  shape(0, '#292e2d'); shape(3, '#7c7060'); shape(5, '#4d3b30'); shape(7, puddle ? '#456d74' : '#342b28');
   if (puddle) {
-    R(c, x + 5, y + 4, w - 10, h - 7, '#4d7a82');
-    R(c, x + 8, y + 5, Math.max(4, w - 20), 2, '#8ec2cc');
+    R(c, cx - w * .22, cy - 3, w * .38, 2, '#86b4b6');
+    R(c, cx + w * .08, cy + 2, w * .12, 1, '#9dc7c4');
   }
-  // Loose broken asphalt chunks around crater
-  R(c, x - 7, y + h, 4, 3, '#45423e');
-  R(c, x + w + 4, y + 2, 5, 3, '#45423e');
-  R(c, x + 6, y + h + 3, 3, 2, '#78614c');
+  // Branching fissures and scattered aggregate around the crater.
+  for (const [sx, sy, dx, dy] of [[x+3,y+4,-1,-1],[x+w-4,y+5,1,-1],[x+8,y+h-3,-1,1],[x+w-9,y+h-2,1,1]] as [number,number,number,number][]) {
+    for (let i = 0; i < 4; i++) { R(c, sx + dx * i * 3, sy + dy * i * 2, 4, 1, '#2d302e'); }
+  }
+  for (let i = 0; i < 7; i++) {
+    const gx = x - 7 + Math.floor(hash(i, x) * (w + 14)), gy = y - 4 + Math.floor(hash(i, y) * (h + 8));
+    R(c, gx, gy, 2 + i % 3, 1, i % 2 ? '#888073' : '#3b3c39');
+  }
 }
 
 // Small reusable hand-drawn details, all aligned to the world pixel grid.
@@ -217,16 +224,33 @@ export function getBaliBackground(width: number, height: number): HTMLCanvasElem
   const c = cv.getContext('2d')!;
   c.imageSmoothingEnabled = false;
 
-  // 1. Bali Sea Northern Horizon & Coral Lagoon (y = 0..192)
-  R(c, 0, 0, width, 74, '#13547a');
-  R(c, 0, 74, width, 56, '#1f7c9e');
-  R(c, 0, 130, width, 44, '#36aebf');
-  R(c, 0, 174, width, 20, '#8ce8eb');
-  R(c, 0, 190, width, 5, '#ebfeff'); // surf foam line
+  // Bali Sea: many narrow color steps, animated-looking pixel ripples and shallow-water shoals.
+  const seaPalette = ['#24617a','#286a80','#2d7488','#32828f','#3b9099','#459fa3','#56ada9','#6ab9af','#83c7bc','#a2d9cb'];
+  for (let y = 0; y < 194; y += 4) {
+    const idx = Math.min(seaPalette.length - 1, Math.floor(y / 20));
+    R(c, 0, y, width, 4, seaPalette[idx]);
+  }
+  for (let i = 0; i < 1500; i++) {
+    const x = Math.floor(hash(i, 201) * width), y = Math.floor(hash(i, 202) * 190);
+    const shallow = y > 125;
+    const tone = i % 4 === 0 ? (shallow ? '#b4ddd0' : '#6298a0') : i % 4 === 1 ? (shallow ? '#66b1ae' : '#2c7181') : (shallow ? '#84c8bd' : '#3d8290');
+    R(c, x, y, 2 + (i % 6) * 2, 1, tone);
+    if (i % 9 === 0) R(c, x + 4, y + 2, 8 + i % 7, 1, tone);
+  }
+  for (let x = 0; x < width; x += 32) {
+    const y = 185 + Math.floor(hash(x, 5) * 5);
+    R(c, x, y, 22 + Math.floor(hash(x, 6) * 10), 2, '#d1eee1');
+    R(c, x + 5, y + 3, 13, 1, '#edf4d9');
+  }
 
   // Golden North Bali Beach Sand (y = 195..248)
-  R(c, 0, 195, width, 54, '#ebd094');
-  R(c, 0, 240, width, 12, '#cfb276');
+  R(c, 0, 194, width, 54, '#d8c195');
+  for (let x = 0; x < width; x += 20) {
+    const wave = Math.floor(hash(x, 235) * 5);
+    R(c, x, 194 + wave, 20, 3, '#eef0d5');
+    R(c, x + 3, 199 + wave, 10, 1, '#f4e5bc');
+    R(c, x, 240 + wave, 20, 8, '#c2ae80');
+  }
 
   // Kayu Ulin & Carved Stone Pelabuhan Buleleng Harbor Pier (x = 216..284, y = 96..252)
   for (let py = 104; py <= 236; py += 22) {
@@ -253,6 +277,15 @@ export function getBaliBackground(width: number, height: number): HTMLCanvasElem
     R(c, gx, gy, 6, 3, i % 2 === 0 ? '#4f8f46' : '#70b562');
   }
 
+  // Irregular meadow patches and inset clusters, avoiding a flat single-color lawn.
+  for (let i = 0; i < 230; i++) {
+    const x = Math.floor(hash(i, 211) * width), y = 253 + Math.floor(hash(i, 212) * (height - 260));
+    const col = i % 3 === 0 ? '#78985c' : i % 3 === 1 ? '#5d804d' : '#6e9256';
+    const w = 12 + Math.floor(hash(i, 213) * 28);
+    R(c, x + 3, y, w - 6, 2, col); R(c, x, y + 2, w, 3, col); R(c, x + 4, y + 5, w - 8, 2, col);
+    if (i % 4 === 0) { R(c, x + 7, y - 2, 2, 3, '#476e41'); R(c, x + 9, y - 1, 3, 1, '#93a96d'); }
+  }
+
   // Harbor Avenue Paving leading from Pier through Candi Bentar to Main Street (x = 212..288, y = 248..430)
   R(c, 208, 248, 84, 186, '#9c9284');
   for (let py = 252; py < 430; py += 14) {
@@ -269,6 +302,14 @@ export function getBaliBackground(width: number, height: number): HTMLCanvasElem
   R(c, 74, 542, 1320, 4, '#d9cbb8');
   // Weathered grey-charcoal city asphalt
   R(c, 74, 426, 1320, 116, '#4f4d4a');
+  for (let i = 0; i < 520; i++) {
+    const x = 76 + Math.floor(hash(i, 221) * 1314), y = 428 + Math.floor(hash(i, 222) * 112);
+    R(c, x, y, 2 + (i % 4) * 2, 1, i % 3 === 0 ? '#66625b' : i % 3 === 1 ? '#454641' : '#595752');
+  }
+  // Old, uneven asphalt patches tell the story of years of wear.
+  for (const [x, y, w] of [[160,449,70],[366,494,32],[588,437,45],[798,510,32],[1072,449,72],[1190,505,65]] as [number,number,number][]) {
+    R(c, x + 3, y, w - 6, 2, '#575650'); R(c, x, y + 2, w, 8, '#575650'); R(c, x + 4, y + 10, w - 9, 2, '#575650');
+  }
   // Faded broken center lane dashes
   for (let rx = 96; rx < 1360; rx += 46) {
     if (rx > 410 && rx < 470) continue; // wiped out by huge pothole!
@@ -457,6 +498,15 @@ export function getBaliBackground(width: number, height: number): HTMLCanvasElem
       }
     }
   }
+  // Carved temple roof fringe and shrine pillars.
+  for (const [half, y] of [[35, 313], [26, 295], [17, 279]] as [number,number][]) {
+    for (let x = 1140 - half + 3; x < 1140 + half - 2; x += 4) {
+      R(c, x, y, 2, 2, '#a98b54'); R(c, x, y + 2, 1, 2, '#514332');
+    }
+  }
+  R(c, 1115, 326, 4, 33, '#70513a'); R(c, 1161, 326, 4, 33, '#70513a');
+  R(c, 1117, 328, 2, 29, '#d8b46f'); R(c, 1163, 328, 2, 29, '#d8b46f');
+  for (let y = 342; y < 359; y += 5) for (let x = 1119; x < 1160; x += 7) R(c, x, y, 3, 1, '#c19a57');
   // Carved beams and colorful coffee-warung windows and counter.
   R(c, 434, 315, 148, 5, '#624332'); R(c, 440, 320, 5, 79, '#a47951');
   R(c, 572, 320, 5, 79, '#a47951');
