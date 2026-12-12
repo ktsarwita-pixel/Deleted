@@ -117,7 +117,8 @@ test('Lombok ferry unlocks after Uwais and travels both ways with saved destinat
   assert.equal(game.interactions().some(i=>i.id==='bali_ferry'),true);
   game.world.player.x=1100; game.world.player.y=200;
   game.interact('bali_ferry'); assert.equal(game.world.modernVoyageAge,0); assert.equal(game.blocked,true);
-  game.update(8); assert.equal(game.world.scene,'lombok');
+  game.update(8); assert.equal(game.world.scene,'bali');
+  game.update(6); assert.equal(game.world.scene,'lombok');
   assert.equal(new GameEngine().world.scene,'lombok');
   game.interact('lombok_boat'); assert.equal(game.world.modernVoyageReturning,true);
   game.skipCutscene(); assert.equal(game.world.scene,'bali');

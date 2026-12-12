@@ -2,6 +2,7 @@ import { soundEngine } from '../audio/soundEngine';
 import { createActiveEmote, stepActiveEmote, type EmoteId } from '../canvas/emotes';
 import { BALI_INTERACTIONS, BALI_SIZE, LOMBOK_INTERACTIONS, LOMBOK_SIZE, canStand, CUTSCENE, HOUSE_INTERACTIONS, HOUSE_SIZE, INITIAL_COLLECTIBLES, INITIAL_FIRE_HOTSPOTS, VILLAGE_INTERACTIONS, VILLAGE_SIZE } from '../canvas/worldData';
 import { renderGameWorld, warmupWorldAssets } from '../canvas/pixelRenderer';
+import { MODERN_VOYAGE_DURATION } from '../canvas/lombokHarbor';
 import { VOYAGE_DURATION, voyageDepartureOffset } from '../canvas/nusantaraVoyage';
 import { BALI_CUTSCENE_DURATION } from '../canvas/baliKota';
 import { warmupSprites } from '../canvas/sprites';
@@ -192,7 +193,7 @@ export class GameEngine {
     w.transition = Math.max(0, w.transition - dt);
     if (w.modernVoyageAge != null) {
       w.modernVoyageAge += dt;
-      if (w.modernVoyageAge >= 8) this.finishModernVoyage();
+      if (w.modernVoyageAge >= MODERN_VOYAGE_DURATION) this.finishModernVoyage();
       return;
     }
     if (w.voyageAge != null) {

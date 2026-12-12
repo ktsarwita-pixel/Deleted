@@ -280,7 +280,7 @@ export function warmupNusantaraAtlas(): void {
 }
 
 // CLEAN, RAZOR-SHARP 1600x800 CARTOGRAPHIC ATLAS (Zero noisy grain, zero Bayer blur, pure clean banded pixel/vector contours!)
-function getArchipelagoAtlas(): HTMLCanvasElement {
+export function getArchipelagoAtlas(): HTMLCanvasElement {
   if (cachedMap) return cachedMap;
   const c = document.createElement('canvas');
   c.width = MAP_W; c.height = MAP_H;

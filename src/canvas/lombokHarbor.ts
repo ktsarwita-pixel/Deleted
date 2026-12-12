@@ -1,5 +1,6 @@
 import { R, poly, text } from './backgrounds';
 import { getFrame } from './sprites';
+import { getArchipelagoAtlas } from './nusantaraVoyage';
 import type { GameWorld, Viewport } from '../game/model';
 
 /** Modern passenger ferry and its own concrete boarding pier. */
@@ -68,11 +69,75 @@ export function renderLombok(c:CanvasRenderingContext2D,w:GameWorld,v:Viewport) 
   R(c,p.x-15,p.y-3,30,5,'#253f3580');c.drawImage(frame,p.x-36,p.y-96,72,96);
   c.setTransform(1,0,0,1,0,0);
 }
+export const MODERN_VOYAGE_DURATION = 14;
+const smooth = (v:number) => { const u=Math.max(0,Math.min(1,v)); return u*u*(3-2*u); };
+function voyagePlayer(c:CanvasRenderingContext2D,x:number,y:number,frame:number,walking:boolean) {
+  const sprite=getFrame({who:'wira',dir:'right',pose:walking?'walk':'stand',frame:frame&7,blink:false,holding:false,newShoes:false,flutter:0,breath:0,mouth:false,glance:0,sway:0});
+  c.drawImage(sprite,Math.round(x)-36,Math.round(y)-96,72,96);
+}
+function harborBackdrop(c:CanvasRenderingContext2D, t:number, departing:boolean, reduced:boolean) {
+  R(c,0,0,700,390,'#9cc7bf'); R(c,0,150,700,240,'#438b98');
+  // Distant islands and sea give the ship movement depth.
+  poly(c,[[0,150],[0,125],[95,108],[170,130],[240,150]],'#719c87');
+  poly(c,[[390,150],[470,128],[540,101],[640,132],[700,142],[700,150]],'#688e7a');
+  for(let i=0;i<28;i++){const xx=((i*97+(reduced?0:t*22*(i%2?1:-1)))%760+760)%760-30; R(c,xx,158+(i*37)%210,15+i%20,2,i%2?'#9bd3c9':'#d1e9d5');}
+  if(departing) {
+    R(c,0,205,178,118,'#7d8171');R(c,0,207,170,104,'#c6c0a6');
+    for(let yy=213;yy<310;yy+=14)R(c,0,yy,170,1,'#949d8c');
+    R(c,0,308,180,6,'#565f55');R(c,150,188,5,26,'#535d53');R(c,146,184,14,5,'#cbb47a');
+  } else {
+    R(c,520,205,180,118,'#7d8171');R(c,530,207,170,104,'#c6c0a6');
+    for(let yy=213;yy<310;yy+=14)R(c,530,yy,170,1,'#949d8c');
+    R(c,520,308,180,6,'#565f55');R(c,535,188,5,26,'#535d53');R(c,531,184,14,5,'#cbb47a');
+  }
+}
 export function renderModernVoyage(c:CanvasRenderingContext2D,w:number,h:number,age:number,returning:boolean,reduced:boolean){
-  c.setTransform(1,0,0,1,0,0);R(c,0,0,w,h,'#83b6bc');R(c,0,h*.42,w,h*.58,'#397e8d');
-  for(let i=0;i<45;i++){const x=((i*137+(reduced?0:age*35*(i%2?1:-1)))% (w+100)+w+100)%(w+100)-50;R(c,x,h*.46+(i*43)%(h*.5),18+i%30,2,i%2?'#80bfc0':'#b1d7cc');}
-  c.save();c.translate(w*.5-80,h*.62); if(returning){c.translate(170,0);c.scale(-1,1);} drawModernFerry(c,0,0,age,!reduced);c.restore();
-  R(c,0,0,w,36,'#172e32');R(c,0,h-36,w,36,'#172e32');
-  text(c,returning?'LOMBOK  →  BALI':'BALI  →  LOMBOK',w/2,19,'#f9e7b8',13);
-  text(c,'PENYEBERANGAN NUSANTARA',w/2,h-18,'#f9e7b8',10);
+  c.setTransform(1,0,0,1,0,0); c.imageSmoothingEnabled=false;
+  R(c,0,0,w,h,'#133c48');
+  const origin=returning?'LOMBOK':'BALI', destination=returning?'BALI':'LOMBOK';
+  if(age < 4 || age >= 11) {
+    // Port-to-ship boarding, visible departure, docking, and disembarkation.
+    const departing=age<4, local=departing?age:age-11;
+    const scale=Math.min(w/700,(h-76)/390); c.save();c.translate((w-700*scale)/2,(h-390*scale)/2);c.scale(scale,scale);
+    harborBackdrop(c,age,departing,reduced);
+    let bx:number;
+    if(departing) bx=190 + (reduced?0:smooth((local-2.1)/1.9)*390);
+    else bx=-170+smooth(local/1.2)*520;
+    if(!departing) { c.save(); c.translate(bx+170,0); c.scale(-1,1); drawModernFerry(c,0,229,age,!reduced); c.restore(); }
+    else drawModernFerry(c,bx,229,age,!reduced);
+    // Gangway connects ship and dock. Wira walks aboard before sailing,
+    // then steps ashore after the ferry has arrived.
+    if(departing && local<2.1) {
+      R(c,152,230,77,5,'#6e705b');R(c,152,229,77,2,'#dfd7ae');
+      const u=smooth(local/1.8);voyagePlayer(c,115+u*100,253,Math.floor(local*7),!reduced);
+    }
+    if(!departing && local>1.15) {
+      R(c,495,230,45,4,'#938c72');R(c,495,229,45,2,'#dfd7ae');
+      const u=smooth((local-1.2)/1.5);voyagePlayer(c,465+u*90,253,Math.floor(local*7),!reduced);
+    }
+    c.restore();
+  } else {
+    // The existing high-resolution atlas remains unchanged. A fixed-world-size
+    // ferry crosses open water north of Bali and Lombok, not over the islands.
+    const atlas=getArchipelagoAtlas(), u=smooth((age-4)/7);
+    const P=(lon:number,lat:number):[number,number]=>[32+(lon-94.2)/47.6*1536,34+(6.8-lat)/18.2*732];
+    const [ax,ay]=P(115.14,-7.96), [bx,by]=P(116.18,-8.12);
+    const start=returning?[bx,by]:[ax,ay], end=returning?[ax,ay]:[bx,by];
+    const sx=start[0]+(end[0]-start[0])*u, sy=start[1]+(end[1]-start[1])*u;
+    const zoom=Math.min(w/155,(h-72)/100), cx=(ax+bx)/2, cy=(ay+by)/2;
+    c.save();c.translate(w/2,h/2);c.scale(zoom,zoom);c.translate(-cx,-cy); c.drawImage(atlas,0,0);
+    for(let i=0;i<=20;i++){const q=i/20,xx=start[0]+(end[0]-start[0])*q,yy=start[1]+(end[1]-start[1])*q;R(c,xx,yy,1,1,q<=u?'#ffe083':'#b2d6d0');}
+    R(c,ax-2,ay-2,4,4,'#ffd56a');R(c,bx-2,by-2,4,4,'#ffd56a');
+    // World-size modern ferry icon and little animated wake.
+    c.save();c.translate(sx,sy);if(returning)c.scale(-1,1);
+    if(!reduced){R(c,-14-Math.floor(age*3)%3,2,8,1,'#def6e4');R(c,-11,4,5,1,'#b4e4df');}
+    R(c,-9,-2,18,4,'#243c4a');R(c,-8,-4,16,3,'#f4eee0');R(c,-4,-7,9,4,'#e4eee2');R(c,-2,-6,5,2,'#315a68');R(c,-7,0,14,1,'#cc493b');
+    c.restore(); c.restore();
+    text(c,'BALI',Math.round(w/2+(ax-cx)*zoom),Math.round(h/2+(ay-cy)*zoom)-16,'#fff1c4',11);
+    text(c,'LOMBOK',Math.round(w/2+(bx-cx)*zoom),Math.round(h/2+(by-cy)*zoom)-16,'#fff1c4',11);
+  }
+  c.setTransform(1,0,0,1,0,0);R(c,0,0,w,36,'#172e32');R(c,0,h-36,w,36,'#172e32');
+  text(c,`${origin}  →  ${destination}`,w/2,19,'#f9e7b8',13);
+  const caption=age<2.1?'WIRA NAIK KE KAPAL':age<4?'KAPAL MENINGGALKAN DERMAGA':age<11?'MENYEBERANGI SELAT LOMBOK':age<12.3?'TIBA DI PELABUHAN':'WIRA TURUN KE DERMAGA';
+  text(c,caption,w/2,h-18,'#f9e7b8',10);
 }
