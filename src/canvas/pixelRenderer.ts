@@ -1,3 +1,4 @@
+import { drawRoadWorker, drawRoadRoller, drawRoadCar, drawRepairedRoad } from './baliRoadWork';
 import { BALI_DECORS } from './worldData';
 import { FILL_DURATION, type GameWorld, type Viewport } from '../game/model';
 import type { CollectibleItem, Direction, FireHotspot, PlayerState, SceneType } from '../types/gameTypes';
@@ -2081,6 +2082,7 @@ export function renderGameWorld(c: CanvasRenderingContext2D, world: GameWorld, v
   const doorRig = m ? m.doors : createDoorRig(world.scene);
   if (village && m) drawVillageGround(c, world, m, view, t);
   else if (isBali) {
+    if (world.baliRoadRepaired) drawRepairedRoad(c, 1440);
     drawBaliAmbient(c, t, motion, !!world.baliSignReplaced);
     drawBaliPierBoat(c, t, wind, motion);
     drawBaliShopSignAndBooth(c, !!world.baliSignReplaced, t, wind, motion);
@@ -2156,8 +2158,12 @@ export function renderGameWorld(c: CanvasRenderingContext2D, world: GameWorld, v
     // A donating citizen has a real encounter state controlled by the engine.
     const donor = world.baliDonations?.donor;
     if (donor && world.baliCutsceneAge == null) pushSort(donor.y, 19);
-    if (world.baliCrewHired) {
-      for (const [i, yy] of [457, 487, 507].entries()) pushSort(yy, 20, i);
+    if (world.baliCrewHired && !world.baliRoadRepaired) {
+      for (const [i, yy] of [457, 487, 507, 460].entries()) pushSort(yy, 20, i);
+      pushSort(470, 21);
+    }
+    if (world.baliRoadRepaired) {
+      for (let i=0;i<4;i++) pushSort(i%2 ? 521 : 465, 22, i);
     }
     // Residents stay clear of the arrival and donation cutscene.
     if (world.baliCutsceneAge == null) { pushSort(706, 16, 0); pushSort(706, 16, 1); }
@@ -2285,16 +2291,13 @@ export function renderGameWorld(c: CanvasRenderingContext2D, world: GameWorld, v
         drawShadow(c, donor.x, donor.y); drawCharacter(c, donor.x, donor.y, spec, npcMotion);
         break;
       }
-      case 20: {
-        const wx = [350, 750, 1030][slot.idx], wy = slot.y;
-        const spec = npcSpec('manggala', wx, wy, world, motion ? t + slot.idx : 0);
-        spec.pose = motion && Math.sin(t * 1.5 + slot.idx) > 0 ? 'point' : 'stand';
-        spec.dir = 'down'; spec.mouth = false; spec.glance = 0;
-        drawShadow(c, wx, wy); drawCharacter(c, wx, wy, spec, npcMotion);
-        // Repair equipment remains present; the holes are not marked finished.
-        R(c, wx + 16, wy - 13, 2, 15, '#805838');
-        R(c, wx + 14, wy - 2, 7, 4, '#77776a');
-        break;
+      case 20: drawRoadWorker(c, [350,750,1030,890][slot.idx], slot.y, slot.idx, t, motion); break;
+      case 21: drawRoadRoller(c, 590 + (motion ? Math.sin(t*.65)*15 : 0), slot.y, t, motion); break;
+      case 22: {
+        const reverse = slot.idx % 2 === 1;
+        const distance = motion ? t * (reverse ? 43 : 51) : 0;
+        const pos = ((distance + slot.idx * 410) % 1640 + 1640) % 1640 - 90;
+        drawRoadCar(c, reverse ? 1440-pos : pos, slot.y, slot.idx, reverse); break;
       }
       case 15: drawBaliDecor(c, slot.idx, t, motion); break;
       case 17: {

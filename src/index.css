@@ -698,3 +698,8 @@ kbd { font-family: 'IBM Plex Mono',monospace; border: 1px solid #4b563b; backgro
 .local-admin-panel p { font-size:12px; margin:0; }
 .local-admin-panel label { display:grid; gap:4px; font-size:12px; }
 .local-admin-panel input { width:100%; padding:8px; border:1px solid #a79c80; background:white; color:#23362b; }
+
+.repair-timeskip { position:absolute; inset:0; z-index:40; background:#080b0a; display:flex; align-items:center; justify-content:center; color:#fff6dc; pointer-events:all; animation:repair-screen 4.2s linear forwards; }
+.repair-timeskip span { font-family:'Press Start 2P',monospace; font-size:clamp(12px,2vw,19px); text-align:center; line-height:1.8; padding:20px; animation:repair-title 4.2s linear forwards; }
+@keyframes repair-screen { 0% {opacity:0} 20%,75% {opacity:1} 100% {opacity:0} }
+@keyframes repair-title { 0%,20% {opacity:0} 32%,65% {opacity:1} 75%,100% {opacity:0} }

@@ -55,7 +55,10 @@ export interface GameWorld {
   baliCutsceneAge?: number | null;
   baliSignReplaced?: boolean;
   baliCrewHired?: boolean;
+  baliRoadRepaired?: boolean;
   baliDonations?: BaliDonationState;
+  baliCrewSeenSeconds?: number;
+  baliRepairTransitionAge?: number | null;
 }
 export interface GameSnapshot {
   scene: SceneType;
@@ -78,6 +81,7 @@ export interface GameSnapshot {
   baliCutsceneActive?: boolean;
   baliSignReplaced?: boolean;
   baliCrewHired?: boolean;
+  baliRoadRepaired?: boolean;
 }
 export interface Viewport { x: number; y: number; scale: number; width: number; height: number }
 

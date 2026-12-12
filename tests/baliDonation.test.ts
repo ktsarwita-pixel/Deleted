@@ -55,3 +55,20 @@ test('engine pays, checks affordability, spends once, and restores hired state',
   (globalThis as unknown as {window:{location:{search:string}}}).window.location.search='';
   assert.equal(game.adminAddMoney(100),false);
 });
+
+test('repair waits for five visible seconds, transitions once, and persists', () => {
+  const store = new Map<string,string>();
+  Object.assign(globalThis, { localStorage: { setItem:(k:string,v:string)=>store.set(k,v), getItem:(k:string)=>store.get(k)??null, removeItem:(k:string)=>store.delete(k) }, window: { matchMedia:()=>({matches:false}), location:{search:'?admin'} } });
+  const game = new GameEngine(); game.adminVisitBali();
+  game.world.baliCrewHired = true;
+  game.view = { x: 100, y: 700, width: 100, height: 100, scale: 1 };
+  game.update(6); assert.equal(game.world.baliRepairTransitionAge, null);
+  game.view = { x: 750, y: 470, width: 400, height: 300, scale: 1 };
+  game.update(4.9); assert.equal(game.world.baliRepairTransitionAge, null);
+  game.update(.11); assert.equal(game.world.baliRepairTransitionAge, 0);
+  game.update(2.4); assert.equal(game.world.baliRoadRepaired, false);
+  game.update(.2); assert.equal(game.world.baliRoadRepaired, true);
+  game.update(1.7); assert.equal(game.world.baliRepairTransitionAge, null);
+  const restored = new GameEngine(); assert.equal(restored.world.baliRoadRepaired, true);
+  restored.update(8); assert.equal(restored.world.baliRepairTransitionAge, null);
+});

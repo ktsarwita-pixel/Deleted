@@ -56,7 +56,7 @@ function currentMission(s: GameSnapshot): { number: string; title: string; descr
     return {
       number: 'BALI',
       title: 'Donasi Perbaikan Jalan.',
-      description: s.baliCrewHired ? 'Tim perbaikan sudah dipekerjakan dan bersiap menambal lubang jalan.' : `Kumpulkan ${formatRupiah(BALI_REPAIR_COST)} untuk mempekerjakan tim. Dekati posko agar warga dapat berdonasi.`,
+      description: s.baliRoadRepaired ? 'Jalan sudah bersih dan lalu lintas kembali ramai!' : s.baliCrewHired ? 'Tim sedang memperbaiki jalan. Lihat mereka bekerja!'  : `Kumpulkan ${formatRupiah(BALI_REPAIR_COST)} untuk mempekerjakan tim. Dekati posko agar warga dapat berdonasi.`,
       button: 'Cek Posko Donasi',
       destination: 'bali_shop',
       icon: 'pin',
@@ -242,7 +242,8 @@ export default function App() {
           <div className="mobile-wallet"><span><RupiahCoinIcon size={19}/>Uang Wira</span><strong>{formatRupiah(state.player.rupiah)}</strong>{state.player.bucketType!=='none'&&<span className="mobile-water"><Icon name="drop" size={15}/>{state.player.waterUnits}/{state.player.maxWaterUnits}</span>}</div>
           <div className={`canvas-stage ${(state.cutscene>=0||state.voyageActive||state.baliCutsceneActive)?'is-cinematic':''}`}>
             <GameCanvas engine={engine}/>
-            {state.scene==='bali'&&!state.baliCutsceneActive&&<div className="bali-fund-status" role="status"><strong>{state.baliCrewHired?'TIM PERBAIKAN DIPEKERJAKAN':'DANA PERBAIKAN JALAN'}</strong><span>{state.baliCrewHired?'Tim bersiap bekerja':`${formatRupiah(Math.min(state.player.rupiah,BALI_REPAIR_COST))} / ${formatRupiah(BALI_REPAIR_COST)}`}</span></div>}
+            {engine.world.baliRepairTransitionAge != null && <div className="repair-timeskip" role="status"><span>3 jam kemudian.....</span></div>}
+            {state.scene==='bali'&&!state.baliCutsceneActive&&<div className="bali-fund-status" role="status"><strong>{state.baliRoadRepaired?'JALAN SELESAI DIPERBAIKI':state.baliCrewHired?'TIM SEDANG BEKERJA':'DANA PERBAIKAN JALAN'}</strong><span>{state.baliRoadRepaired?'Terima kasih, warga Bali!':state.baliCrewHired?'Lihat tim bekerja':`${formatRupiah(Math.min(state.player.rupiah,BALI_REPAIR_COST))} / ${formatRupiah(BALI_REPAIR_COST)}`}</span></div>}
             <div className="stage-location"><span className="tiny-square"/>{state.voyageActive?(state.voyageReturning?'NUSANTARA · BALI KE KALIMANTAN':'NUSANTARA · KALIMANTAN KE BALI'):state.baliCutsceneActive?'KOTA SINGARAJA · JALAN RUSAK & POSKO DONASI':state.scene==='bali'?'KOTA SINGARAJA · PULAU BALI':state.cutscene>=0?'KABUT DI UJUNG DESA':state.scene==='house'?'RUMAH PANGGUNG WIRA':'DESA RANTAU'}</div>
              {!state.discovered&&<div className="canvas-hint"><span className="hint-dot"/>Sentuh atau klik objek untuk berinteraksi</div>}
             {(state.cutscene>=0||state.voyageActive||state.baliCutsceneActive)&&<button className="skip-scene" onClick={engine.skipCutscene}>{state.voyageActive?'Lewati pelayaran':'Lewati cerita'}<Icon name="chevron" size={13}/></button>}
@@ -277,7 +278,7 @@ export default function App() {
 
     {state.panel&&createPortal(<Modal title={panelTitle} eyebrow={state.panel==='shop'?'PERLENGKAPAN WARGA':state.panel==='victory'?'MISI SELESAI 100%':'KARHUTLA / PETUALANGAN WIRA'} onClose={closePanel} wide={state.panel==='shop'||state.panel==='map'}>
       {state.panel==='bali_donation'&&<div className="bali-fund-panel">
-        <p className="modal-description">{state.baliCrewHired?'Tim perbaikan sudah dipekerjakan. Jalan masih menunggu perbaikan.':'Tunggu di dekat posko. Setiap kesempatan memiliki 50% kemungkinan warga datang dan memberikan Rp 50.000,00 ke uang Wira. Gunakan uang Wira untuk menyewa tim.'}</p>
+        <p className="modal-description">{state.baliRoadRepaired?'Jalan telah diperbaiki dan kendaraan kembali melintas.':state.baliCrewHired?'Tim sedang bekerja memperbaiki jalan.':'Tunggu di dekat posko. Setiap kesempatan memiliki 50% kemungkinan warga datang dan memberikan Rp 50.000,00 ke uang Wira. Gunakan uang Wira untuk menyewa tim.'}</p>
         <div className="bali-fund-numbers"><span>Uang tersedia<strong>{formatRupiah(state.player.rupiah)}</strong></span><span>Biaya tim<strong>{formatRupiah(BALI_REPAIR_COST)}</strong></span></div>
         <progress aria-label="Dana tersedia untuk perbaikan jalan" max={BALI_REPAIR_COST} value={Math.min(state.player.rupiah,BALI_REPAIR_COST)}/>
         <p>{state.baliCrewHired?'Tim sudah dipekerjakan.':state.player.rupiah>=BALI_REPAIR_COST?'Dana cukup untuk mempekerjakan tim.':`Masih membutuhkan ${formatRupiah(BALI_REPAIR_COST-state.player.rupiah)}.`}</p>

@@ -21,7 +21,7 @@ const freshWorld = (): GameWorld => ({
   scene: 'house', player: initialPlayer(), fires: INITIAL_FIRE_HOTSPOTS.map(f => ({ ...f })),
   collectibles: INITIAL_COLLECTIBLES.map(c => ({ ...c })), discovered: false, cutscene: -1,
   dialogue: null, panel: null, prompt: null, path: [], destination: null, effects: [], action: null,
-  time: 0, transition: 0, muted: false, reducedMotion: false, notice: null, emote: null, aboardBoat: false, voyageAge: null, baliCutsceneAge: null, baliSignReplaced: false, baliCrewHired: false, baliDonations: newBaliDonationState(),
+  time: 0, transition: 0, muted: false, reducedMotion: false, notice: null, emote: null, aboardBoat: false, voyageAge: null, baliCutsceneAge: null, baliSignReplaced: false, baliCrewHired: false, baliRoadRepaired: false, baliCrewSeenSeconds: 0, baliRepairTransitionAge: null, baliDonations: newBaliDonationState(),
 });
 
 export class GameEngine {
@@ -52,14 +52,14 @@ export class GameEngine {
   subscribe = (listener: () => void) => { this.listeners.add(listener); return () => { this.listeners.delete(listener); }; };
   getSnapshot = () => this.snapshot;
   get progress() { let n = 0; const fs = this.world.fires; for (let i = 0; i < fs.length; i++) if (fs[i].intensity === 0) n++; return n * 10; }
-  get blocked() { return !!this.world.panel || !!this.world.dialogue || !!this.world.action || this.world.voyageAge != null || this.world.baliCutsceneAge != null; }
+  get blocked() { return !!this.world.panel || !!this.world.dialogue || !!this.world.action || this.world.voyageAge != null || this.world.baliCutsceneAge != null || this.world.baliRepairTransitionAge != null; }
 
   private makeSnapshot(): GameSnapshot {
     const w = this.world;
     return { scene: w.scene, player: { ...w.player }, progress: this.progress, discovered: w.discovered, cutscene: w.cutscene,
       dialogue: w.dialogue, panel: w.panel, prompt: w.prompt ? { id: w.prompt.id, label: w.prompt.label } : null,
       walking: w.path.length > 0, muted: w.muted, reducedMotion: w.reducedMotion, notice: w.notice, saved: this.saved,
-      activeEmote: w.emote?.id ?? null, aboardBoat: !!w.aboardBoat, voyageActive: w.voyageAge != null, voyageReturning: !!w.voyageReturning, baliCutsceneActive: w.baliCutsceneAge != null, baliSignReplaced: !!w.baliSignReplaced, baliCrewHired: !!w.baliCrewHired };
+      activeEmote: w.emote?.id ?? null, aboardBoat: !!w.aboardBoat, voyageActive: w.voyageAge != null, voyageReturning: !!w.voyageReturning, baliCutsceneActive: w.baliCutsceneAge != null, baliSignReplaced: !!w.baliSignReplaced, baliCrewHired: !!w.baliCrewHired, baliRoadRepaired: !!w.baliRoadRepaired };
   }
   private publish(save = false) {
     if (save) this.save();
@@ -73,7 +73,7 @@ export class GameEngine {
         version: 3, scene: this.world.scene, player: this.world.player, discovered: this.world.discovered,
         cutscene: this.world.cutscene, extinguished: this.world.fires.filter(f => f.intensity === 0).map(f => f.id),
         collected: this.world.collectibles.filter(c => c.collected).map(c => c.id), muted: this.world.muted,
-        reducedMotion: this.world.reducedMotion, baliSignReplaced: !!this.world.baliSignReplaced, baliCrewHired: !!this.world.baliCrewHired,
+        reducedMotion: this.world.reducedMotion, baliSignReplaced: !!this.world.baliSignReplaced, baliCrewHired: !!this.world.baliCrewHired, baliRoadRepaired: !!this.world.baliRoadRepaired,
       }));
       this.saved = true;
     } catch { this.saved = false; }
@@ -94,6 +94,7 @@ export class GameEngine {
       this.world.discovered = !!data.discovered;
       this.world.baliSignReplaced = !!data.baliSignReplaced;
       this.world.baliCrewHired = !!data.baliCrewHired;
+      this.world.baliRoadRepaired = !!data.baliRoadRepaired;
       this.world.cutscene = Number.isInteger(data.cutscene) && data.cutscene >= 0 && data.cutscene < CUTSCENE.length ? data.cutscene : -1;
       this.world.dialogue = this.world.cutscene >= 0 ? CUTSCENE[this.world.cutscene].dialogue : null;
       this.world.fires.forEach(f => { if (Array.isArray(data.extinguished) && data.extinguished.includes(f.id)) f.intensity = 0; });
@@ -189,6 +190,20 @@ export class GameEngine {
     if (w.baliCutsceneAge != null) {
       this.stepBaliCutscene(dt);
       return;
+    }
+    if (w.baliRepairTransitionAge != null) {
+      w.baliRepairTransitionAge += dt;
+      if (w.baliRepairTransitionAge >= 2.5 && !w.baliRoadRepaired) { w.baliRoadRepaired = true; this.publish(true); }
+      if (w.baliRepairTransitionAge >= 4.2) { w.baliRepairTransitionAge = null; this.publish(true); }
+      p.isMoving = false;
+      return;
+    }
+    if (w.scene === 'bali' && w.baliCrewHired && !w.baliRoadRepaired && !w.dialogue) {
+      // Use the actual camera viewport: time only accrues while a worker or the roller is on screen.
+      const halfW = this.view.width / this.view.scale / 2, halfH = this.view.height / this.view.scale / 2;
+      const visible = [[350,457],[750,487],[1030,507],[590,470]].some(([x,y]) => x >= this.view.x-halfW && x <= this.view.x+halfW && y >= this.view.y-halfH && y-55 <= this.view.y+halfH);
+      w.baliCrewSeenSeconds = visible ? (w.baliCrewSeenSeconds ?? 0) + dt : 0;
+      if (w.baliCrewSeenSeconds >= 5) { w.baliRepairTransitionAge = 0; w.path = []; w.destination = null; p.isMoving = false; this.publish(); return; }
     }
     // Encounters run only in active Bali gameplay and never depend on animation settings.
     if (!w.dialogue) {
@@ -565,7 +580,7 @@ export class GameEngine {
         speaker: 'Wira',
         role: 'Jalan Raya Kota Singaraja',
         portrait: 'wira',
-        text: w.baliCrewHired ? 'Tim perbaikan sudah dipekerjakan dan bersiap menambal jalan. Terima kasih kepada semua warga!' : 'Jalan berlubang ini membutuhkan Rp 1.500.000,00. Kunjungi posko donasi dan kumpulkan bantuan warga untuk mempekerjakan tim.',
+        text: w.baliRoadRepaired ? 'Jalan sudah diperbaiki. Terima kasih kepada semua warga!' : w.baliCrewHired ? 'Tim perbaikan sedang menambal jalan. Terima kasih kepada semua warga!' : 'Jalan berlubang ini membutuhkan Rp 1.500.000,00. Kunjungi posko donasi dan kumpulkan bantuan warga untuk mempekerjakan tim.',
       };
     } else if (target.kind === 'bali_boat') {
       w.voyageReturning = true; w.voyageAge = 0; w.aboardBoat = false;
@@ -660,7 +675,7 @@ export class GameEngine {
     w.player.x = 880; w.player.y = 418; w.player.isMoving = false; w.player.dir = 'up';
     this.updateCamera(1, true); this.refreshPrompt(); this.publish(true);
   };
-  setPanel = (panel: Panel) => { this.clearKeys(); this.world.player.isMoving=false; this.world.panel=panel; this.publish(); };
+  setPanel = (panel: Panel) => { if (panel && this.world.baliRepairTransitionAge != null) return; this.clearKeys(); this.world.player.isMoving=false; this.world.panel=panel; this.publish(); };
   toggleMute = () => {this.world.muted=!this.world.muted;soundEngine.muted=this.world.muted;this.publish(true);};
   toggleMotion = () => {this.world.reducedMotion=!this.world.reducedMotion;this.publish(true);};
   reset = () => {
