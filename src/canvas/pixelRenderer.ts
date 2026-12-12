@@ -22,7 +22,7 @@ export interface RenderOptions { preview?: boolean }
 const VILLAGE_TREES: [number, number, number][] = [
   // village & southern lakeside meadow shade trees
   [57, 219, 1.2], [358, 196, 1.05], [78, 427, 1.3], [106, 690, 1], [721, 512, 1.05], [842, 642, 1.15], [352, 470, 0.9],
-  [118, 876, 1.18], [332, 912, 1.05], [748, 898, 1.22], [866, 788, 1.12], [878, 944, 1.28],
+  [118, 876, 1.18], [338, 868, 1.05], [748, 898, 1.22], [866, 788, 1.12], [878, 944, 1.28],
   // western peat forest stand
   [1132, 142, 1.12], [1268, 154, 1.28], [986, 266, 1.05], [1142, 244, 0.96], [1312, 232, 1.1],
   [1118, 412, 1.08], [1298, 368, 1.18], [1154, 512, 1.15], [992, 566, 1.04], [1306, 588, 1.22],
@@ -32,13 +32,13 @@ const VILLAGE_TREES: [number, number, number][] = [
   [1586, 148, 1.26], [1718, 152, 1.34], [1874, 178, 1.28], [1564, 318, 1.12], [1868, 328, 1.32],
   [1546, 518, 1.22], [1748, 488, 1.28], [1882, 496, 1.35], [1638, 648, 1.16], [1884, 686, 1.3],
   [1594, 846, 1.26], [1738, 858, 1.32], [1872, 892, 1.36],
-  // Suaka Gambut sanctuary: a walkable clearing threaded by the long trail (x 1960-2680)
-  [1940, 224, 1.24], [2080, 128, 1.3], [2116, 214, 1.16], [2244, 138, 1.3],
-  [2352, 152, 1.26], [2612, 112, 1.34], [2578, 208, 1.22], [2640, 300, 1.3],
-  [1998, 452, 1.2], [2088, 566, 1.24], [2192, 632, 1.18], [2412, 556, 1.2],
-  [2432, 542, 1.26], [2470, 486, 1.22], [2642, 528, 1.34],
-  [2012, 700, 1.28], [2104, 884, 1.3], [2200, 900, 1.2], [2352, 848, 1.28],
-  [2464, 892, 1.34], [2576, 828, 1.26], [2650, 912, 1.3], [2392, 676, 1.14],
+  // Suaka Gambut sanctuary: walkable clearings framing Balai Jaga, Stasiun Riset & river bridges
+  [1922, 214, 1.24], [2088, 116, 1.28], [2154, 208, 1.16], [2238, 136, 1.28],
+  [2356, 150, 1.26], [2612, 112, 1.34], [2586, 208, 1.22], [2644, 304, 1.3],
+  [1992, 464, 1.2], [2062, 584, 1.24], [2216, 616, 1.16], [2384, 514, 1.2],
+  [2474, 464, 1.22], [2646, 528, 1.34],
+  [2008, 706, 1.28], [2104, 884, 1.3], [2200, 900, 1.2], [2362, 852, 1.28],
+  [2468, 892, 1.34], [2582, 832, 1.26], [2650, 912, 1.3], [2382, 628, 1.14],
 ];
 const LAKE = { x0: 210, x1: 640, y0: 556, y1: 728 };
 const clamp01 = (v: number) => Math.max(0, Math.min(1, v));
@@ -72,9 +72,11 @@ const VILLAGE_SIGNS: SignDef[] = [
   { id: 'boat', x: 506, y: 1058, depth: 1058, style: { label: 'DERMAGA', sub: 'KE BALI', kind: 'post', posts: 2, dirArrow: 'down', w: 74, h: 29, paint: '#235366', ink: '#fff6dc', scale: 1.38 } },
   { id: 'forest', x: 884, y: 410, depth: 410, style: { label: 'HUTAN', sub: 'AWAS API', kind: 'post', posts: 1, icon: 'flame', dirArrow: 'right', warn: true, w: 78, h: 29, paint: '#523822', ink: '#fff2c7', scale: 1.42 } },
   { id: 'canal', x: 1252, y: 452, depth: 452, style: { label: 'KANAL', sub: 'ISI AIR', kind: 'post', posts: 1, icon: 'drop', dirArrow: 'right', w: 78, h: 29, paint: '#274f57', ink: '#effcf5', scale: 1.36 } },
-  { id: 'suaka', x: 2033, y: 256, depth: 308, style: { label: 'SUAKA GAMBUT', kind: 'board', icon: 'shield', w: 96, h: 19, paint: '#2f593c', ink: '#f5f9de', scale: 1.32 } },
+  { id: 'suaka', x: 2036, y: 196, depth: 294, style: { label: 'BALAI SUAKA', kind: 'board', icon: 'shield', w: 88, h: 19, paint: '#2d593c', ink: '#f5f9de', scale: 1.38 } },
+  { id: 'riset', x: 2480, y: 552, depth: 648, style: { label: 'STASIUN RISET', kind: 'board', icon: 'shield', w: 96, h: 19, paint: '#2c5445', ink: '#f4f9e2', scale: 1.36 } },
+  { id: 'loket', x: 312, y: 932, depth: 1008, style: { label: 'SYAHBANDAR', kind: 'board', icon: 'shop', w: 86, h: 19, paint: '#264d63', ink: '#fff5d8', scale: 1.34 } },
   { id: 'stream', x: 2234, y: 268, depth: 268, style: { label: 'SUNGAI', sub: 'ISI AIR', kind: 'post', posts: 1, icon: 'drop', dirArrow: 'right', w: 68, h: 29, paint: '#27515a', ink: '#eefcf5', scale: 1.34 } },
-  { id: 'menara', x: 2088, y: 486, depth: 492, style: { label: 'JALUR RIMBA', kind: 'post', posts: 1, icon: 'flame', dirArrow: 'down', warn: true, w: 84, h: 26, paint: '#4c3520', ink: '#ffedbe', scale: 1.3 } },
+  { id: 'menara', x: 2082, y: 484, depth: 490, style: { label: 'JALUR GAMBUT', kind: 'post', posts: 1, icon: 'drop', dirArrow: 'down', w: 88, h: 26, paint: '#355438', ink: '#f2f8d8', scale: 1.3 } },
 ];
 const HOUSE_SIGNS: SignDef[] = [
   { id: 'exit', x: 351, y: 511, depth: 534, style: { label: 'KELUAR', kind: 'board', icon: 'exit', w: 56, h: 19, paint: '#634729', ink: '#fff2c9', scale: 1.32 } },
@@ -200,7 +202,7 @@ function getTufts() {
       (x > 308 && x < 434 && y > 218 && y < 258) ||
       (x > 350 && x < 398 && y > 336 && y < 446) ||
       (x > 708 && x < 790 && y > 528 && y < 678) ||
-      (x > 130 && x < 246 && y > 850 && y < 928) ||
+      (x > 130 && x < 246 && y > 850 && y < 928) || (x > 246 && x < 434 && y > 904 && y < 1066) ||
       (x > 462 && x < 756 && y > 844 && y < 918);
     if (onRoad || nearLake || nearYard || isOnUnifiedPath(x, y, 8) || !canStand('village', x, y) || (x > 450 && x < 690 && y < 280)) continue;
     tufts.push({ x: snap(x), y: snap(y), color: colors[i % 4], bloomAt: (i % 10) * 10 });
@@ -222,9 +224,9 @@ function getForestProps() {
     if (INITIAL_FIRE_HOTSPOTS.some(f => Math.hypot(f.x - x, f.y - y) < 38)) continue;
     if (x > 1324 && x < 1438 && y > 140 && y < 824) continue; // keep full Sekat Bakar watershed & bridge clear
     if (x > 2236 && x < 2368 && y > 96 && y < 1120) continue; // keep full Suaka river & estuary clear
-    if (x > 1984 && x < 2082 && y > 246 && y < 344) continue; // Pos Jaga Suaka Gambut clearing
-    if (Math.hypot(x - 2484, y - 186) < 56) continue; // 3D Pos Pantau fire tower clearing
-    if (Math.hypot(x - 2482, y - 658) < 56) continue; // ranger supply camp clearing
+    if (x > 1958 && x < 2116 && y > 170 && y < 362) continue; // Balai Jaga Suaka Gambut & forecourt clearing
+    if (Math.hypot(x - 2484, y - 186) < 62) continue; // 3D Pos Pantau fire tower clearing
+    if (x > 2402 && x < 2566 && y > 520 && y < 720) continue; // Stasiun Riset Gambut & forecourt clearing
     if (x > 2208 && x < 2296 && y > 268 && y < 354) continue; // repaired Suaka scooping dock & ramp
     if (x > 2228 && x < 2362 && y > 714 && y < 770) continue; // southern Suaka conservation footbridge
     if (Math.hypot(x - 2572, y - 398) < 42) continue; // sanctuary boundary post

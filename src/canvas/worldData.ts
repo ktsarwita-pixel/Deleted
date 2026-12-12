@@ -66,15 +66,16 @@ const VILLAGE_OBSTACLES = [
   { x: 268, y: 486, w: 60, h: 15 }, // northern lakeside kayu ulin bench
   { x: 252, y: 798, w: 60, h: 16 }, // southern lakeside kayu ulin bench
   { x: 704, y: 618, w: 76, h: 36 }, // saung tepi danau lakeside pavilion
-  // --- Suaka Gambut sanctuary (eastern map expansion) ---
-  { x: 2044, y: 786, w: 138, h: 28 }, // fallen dipterocarp nurse giant south of the sanctuary loop
-  { x: 2440, y: 620, w: 86, h: 58 }, // ranger supply crates & rain barrel
-  { x: 2532, y: 306, w: 58, h: 30 }, // granite outcrop at the eastern rim
-  { x: 2158, y: 512, w: 34, h: 26 }, // carved patrol marker stones (solid)
-  { x: 2594, y: 726, w: 52, h: 28 }, // mossy boulder on the far bank of the trail
-  { x: 2452, y: 150, w: 64, h: 34 }, // ranger fire tower footprint
-  { x: 1996, y: 262, w: 74, h: 46 }, // Pos Jaga Suaka Gambut guardhouse at left sanctuary entrance
-  { x: 154, y: 876, w: 56, h: 30 },  // southern homestead lumbung padi granary
+  // --- Suaka Gambut sanctuary & Southern Harbor Buildings ---
+  { x: 2044, y: 794, w: 138, h: 28 }, // fallen dipterocarp nurse giant south of the sanctuary loop
+  { x: 1974, y: 204, w: 124, h: 90 }, // Balai Jaga Suaka Gambut (left sanctuary entrance station)
+  { x: 2416, y: 560, w: 126, h: 88 }, // Stasiun Riset & Konservasi Gambut (east sanctuary research lodge)
+  { x: 2538, y: 298, w: 58, h: 30 },  // granite outcrop at the eastern rim (clear of road)
+  { x: 2178, y: 512, w: 34, h: 26 },  // carved patrol marker stones beside west-bank boardwalk
+  { x: 2598, y: 726, w: 52, h: 28 },  // mossy boulder on the far bank of the trail
+  { x: 2452, y: 150, w: 64, h: 34 },  // ranger fire tower footprint
+  { x: 256, y: 938, w: 112, h: 68 },  // Paviliun Dermaga Nusantara (harbor ticket house)
+  { x: 154, y: 876, w: 56, h: 30 },   // southern homestead lumbung padi granary
 ];
 
 export interface PathRibbon {
@@ -123,69 +124,69 @@ export const UNIFIED_PATH_RIBBONS: PathRibbon[] = [
       [1236, 386], [1284, 444], [1320, 492], [1346, 500],
     ],
   },
-  // 4) Continuous Central Dipterocarp -> Suaka Gambut Stream Bridge Main Trail (zero gap!)
+  // 4) Continuous Central Dipterocarp -> Suaka Gambut Stream Bridge Main Road (wide, smooth, zero gap!)
   {
-    halfWidth: 13,
+    halfWidth: 15,
     forest: true,
     points: [
       [1418, 500], [1462, 490], [1506, 446], [1548, 410], [1614, 386],
-      [1668, 336], [1724, 302], [1788, 312], [1842, 348], [1912, 352],
-      [2030, 350], [2128, 352], [2206, 352], [2260, 352],
+      [1668, 336], [1724, 304], [1788, 316], [1846, 346], [1918, 350],
+      [2036, 350], [2132, 352], [2208, 352], [2266, 352],
     ],
   },
-  // 5) Continuous East Suaka Gambut Conservation Loop (East Patrol Bridge -> Arboretum Glade -> Ranger Camp -> South Footbridge!)
+  // 5) Continuous East Suaka Gambut Conservation Loop (East Patrol Bridge -> Arboretum -> Stasiun Riset Plaza -> South Bridge!)
+  {
+    halfWidth: 14.5,
+    forest: true,
+    points: [
+      [2334, 352], [2388, 354], [2454, 366], [2526, 388], [2572, 434],
+      [2588, 508], [2588, 592], [2568, 668], [2512, 704], [2436, 728], [2376, 740], [2336, 742],
+    ],
+  },
+  // 6) Continuous Southeast Peat Hollow Loop (rejoins Suaka Main Road smoothly at 1846,346 — zero dead-end!)
   {
     halfWidth: 12.5,
     forest: true,
     points: [
-      [2340, 352], [2384, 354], [2446, 366], [2518, 382], [2558, 418],
-      [2566, 488], [2556, 568], [2536, 654], [2478, 712], [2404, 738], [2340, 742],
-    ],
-  },
-  // 6) Continuous Southeast Peat Hollow Loop (rejoins Suaka Main Trail smoothly at 1842,348 — zero dead-end!)
-  {
-    halfWidth: 11.5,
-    forest: true,
-    points: [
       [1454, 496], [1480, 552], [1502, 622], [1532, 684], [1596, 698],
-      [1672, 668], [1736, 608], [1804, 536], [1828, 438], [1842, 348],
+      [1672, 668], [1736, 608], [1804, 536], [1830, 438], [1846, 346],
     ],
   },
-  // 7) Suaka Gambut Stream Scooping-Bay Spur (connects trail directly onto the timber dock ramp at 2231,314!)
+  // 7) Suaka Gambut Stream Scooping-Bay Spur (connects road directly onto the timber dock ramp at 2231,314!)
   {
-    halfWidth: 11,
+    halfWidth: 12,
     forest: true,
-    points: [[2212, 352], [2226, 334], [2231, 314]],
+    points: [[2208, 352], [2224, 334], [2231, 314]],
   },
-  // 8) Suaka Gambut West-Bank Loop Branch (links Main Trail -> Peat Boardwalk -> Southern Conservation Footbridge!)
-  {
-    halfWidth: 11.5,
-    forest: true,
-    points: [
-      [2030, 350], [2068, 432], [2118, 512], [2138, 592],
-      [2158, 672], [2204, 726], [2260, 742],
-    ],
-  },
-  // 9) Suaka Gambut Northern Ranger Fire-Tower Spur
-  {
-    halfWidth: 11,
-    forest: true,
-    points: [
-      [2384, 354], [2406, 312], [2432, 268], [2460, 228], [2484, 198],
-    ],
-  },
-  // 10) Southern Harbor Road (branches off South Lakeside Loop below the main lake -> Candi Bentar Gate -> Ocean Harbor Dock!)
+  // 8) Suaka Gambut West-Bank Loop Road (links Balai Jaga Junction -> Raised Peat Boardwalks -> Southern Conservation Bridge!)
   {
     halfWidth: 14,
+    forest: true,
+    points: [
+      [2036, 350], [2068, 426], [2114, 508], [2138, 590],
+      [2162, 668], [2208, 724], [2264, 742],
+    ],
+  },
+  // 9) Suaka Gambut Northern Ranger Fire-Tower Road (smooth approach into Pos Pantau plaza!)
+  {
+    halfWidth: 12.5,
+    forest: true,
+    points: [
+      [2388, 354], [2412, 310], [2440, 264], [2468, 224], [2484, 196],
+    ],
+  },
+  // 10) Southern Harbor Road (branches off South Lakeside Loop -> Paviliun Dermaga -> Ocean Harbor Pier!)
+  {
+    halfWidth: 15.5,
     points: [
       [420, 836], [420, 896], [420, 962], [420, 1026], [420, 1080],
     ],
   },
-  // 11) Scenic Golden Beach Promenade flanking the Harbor Gate
+  // 11) Scenic Golden Beach Promenade & Paviliun Dermaga Courtyard Link
   {
-    halfWidth: 11,
+    halfWidth: 12.5,
     points: [
-      [226, 1044], [318, 1054], [420, 1058], [526, 1054], [624, 1042],
+      [226, 1044], [312, 1046], [420, 1054], [526, 1052], [624, 1042],
     ],
   },
 ];

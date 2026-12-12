@@ -612,25 +612,27 @@ export const VILLAGE_DECORS: WorldDecor[] = [
   { x: 526, y: 1046, kind: 'bougainvillea', variant: 1 },
 
   // Deep Kalimantan Rainforest & Reworked Suaka Gambut Conservation Sanctuary!
-  { x: 1954, y: 328, kind: 'umbul', variant: 2 },
+  { x: 1956, y: 316, kind: 'umbul', variant: 1 },
+  { x: 2116, y: 316, kind: 'umbul', variant: 1 },
   { x: 2244, y: 274, kind: 'umbul', variant: 2 },
-  { x: 2538, y: 626, kind: 'umbul', variant: 0 },
-  { x: 2544, y: 668, kind: 'street_lamp', flip: true },
+  { x: 2402, y: 666, kind: 'umbul', variant: 1 },
+  { x: 2556, y: 662, kind: 'street_lamp', flip: true },
   { x: 2484, y: 184, kind: 'pos_pantau' }, // 3D Y-sorted Ranger Fire-Watch Tower on obstacle (2452,150,64,34)!
   { x: 1442, y: 472, kind: 'street_lamp', flip: true },
-  { x: 2008, y: 326, kind: 'street_lamp' },
-  { x: 2248, y: 326, kind: 'street_lamp' },
-  { x: 2216, y: 726, kind: 'stone_lantern' },
-  { x: 2548, y: 396, kind: 'totem' },
+  { x: 1966, y: 324, kind: 'street_lamp' },
+  { x: 2248, y: 322, kind: 'street_lamp' },
+  { x: 2236, y: 716, kind: 'stone_lantern' },
+  { x: 2364, y: 716, kind: 'stone_lantern' },
+  { x: 2612, y: 418, kind: 'totem' },
   { x: 1188, y: 312, kind: 'hollow_snag' },
   { x: 1516, y: 586, kind: 'hollow_snag' },
   { x: 1712, y: 416, kind: 'hollow_snag' },
-  { x: 2404, y: 468, kind: 'hollow_snag' },
+  { x: 2386, y: 468, kind: 'hollow_snag' },
   { x: 1618, y: 568, kind: 'rafflesia' },
   { x: 1882, y: 422, kind: 'rafflesia' },
   { x: 1468, y: 782, kind: 'rafflesia' },
-  { x: 2064, y: 246, kind: 'rafflesia' },
-  { x: 2518, y: 786, kind: 'rafflesia' },
+  { x: 2142, y: 282, kind: 'rafflesia' },
+  { x: 2518, y: 794, kind: 'rafflesia' },
 ];
 
 export function drawWorldDecor(

@@ -1114,15 +1114,13 @@ function drawSekatBakarCanal(c: CanvasRenderingContext2D) {
 
 /** Solid sanctuary clutter: everything VILLAGE_OBSTACLES blocks is also drawn here. */
 function drawSanctuaryGroundProps(c: CanvasRenderingContext2D) {
-  // 1. Fallen dipterocarp nurse giant south of the sanctuary loop (obstacle 2044,786 138x28)
+  // 1. Fallen dipterocarp nurse giant south of the sanctuary loop (obstacle 2044,794 138x28)
   {
-    const x0 = 2042, y0 = 786, len = 140;
+    const x0 = 2042, y0 = 794, len = 140;
     R(c, x0, y0 + 4, len, 24, '#1d150f88');
-    // root plate on the west end
     poly(c, [[x0 + 2, y0 + 26], [x0 - 6, y0 + 8], [x0 + 4, y0 - 4], [x0 + 16, y0 + 4], [x0 + 20, y0 + 26]], '#3b2a1b');
     poly(c, [[x0 + 6, y0 + 24], [x0 + 2, y0 + 10], [x0 + 12, y0 + 3], [x0 + 18, y0 + 12], [x0 + 18, y0 + 24]], '#5a4229');
     R(c, x0 + 4, y0 + 8, 10, 2, '#7d5c3a');
-    // trunk
     R(c, x0 + 12, y0 + 3, len - 12, 26, '#241a12');
     R(c, x0 + 14, y0 + 4, len - 16, 22, '#4d3a26');
     R(c, x0 + 14, y0 + 4, len - 16, 7, '#75593a');
@@ -1133,7 +1131,6 @@ function drawSanctuaryGroundProps(c: CanvasRenderingContext2D) {
       R(c, gx, y0 + 9 + (i % 3), 7, 1, '#5d472c');
       if (i % 2 === 0) R(c, gx + 3, y0 + 5, 5, 2, '#8a6c45');
     }
-    // moss cushion, shelf fungi and a snapped branch
     R(c, x0 + 30, y0 + 4, 44, 4, '#537a3b');
     R(c, x0 + 34, y0 + 4, 26, 2, '#699149');
     R(c, x0 + 96, y0 + 6, 30, 3, '#4f7238');
@@ -1141,15 +1138,14 @@ function drawSanctuaryGroundProps(c: CanvasRenderingContext2D) {
     R(c, x0 + 63, y0 + 7, 7, 1, '#f3d377');
     poly(c, [[x0 + 118, y0 + 4], [x0 + 128, y0 - 9], [x0 + 136, y0 - 6], [x0 + 130, y0 + 4]], '#3f2c1c');
     R(c, x0 + 126, y0 - 7, 12, 3, '#6b4f31');
-    // bright cut end
     R(c, x0 + len - 12, y0 + 5, 10, 18, '#8a6a45');
     R(c, x0 + len - 10, y0 + 7, 6, 14, '#a98a5e');
     R(c, x0 + len - 8, y0 + 12, 3, 4, '#c9ab7d');
   }
 
-  // 2. Granite outcrop at the eastern rim (obstacle 2532,306 58x30)
+  // 2. Granite outcrop at the eastern rim (obstacle 2538,298 58x30 — cleanly north of East Loop road)
   {
-    const bx = 2532, by = 336;
+    const bx = 2538, by = 328;
     R(c, bx - 2, by - 4, 64, 10, '#1d221a88');
     poly(c, [[bx, by], [bx + 6, by - 18], [bx + 24, by - 26], [bx + 44, by - 20], [bx + 56, by - 8], [bx + 58, by]], '#4a544a');
     poly(c, [[bx + 6, by - 2], [bx + 12, by - 16], [bx + 26, by - 22], [bx + 42, by - 17], [bx + 50, by - 6], [bx + 50, by - 2]], '#6b7568');
@@ -1160,9 +1156,9 @@ function drawSanctuaryGroundProps(c: CanvasRenderingContext2D) {
     R(c, bx - 2, by, 62, 3, '#3a443a');
   }
 
-  // 3. Carved patrol marker stones beside the trail (obstacle 2158,512 34x26)
+  // 3. Carved patrol marker stones beside the west-bank trail (obstacle 2178,512 34x26)
   {
-    const mx = 2158, my = 538;
+    const mx = 2178, my = 538;
     R(c, mx - 2, my - 2, 40, 6, '#1d221a88');
     for (const [ax, ah, aw] of [[mx, 22, 10], [mx + 12, 15, 8], [mx + 22, 26, 11]] as [number, number, number][]) {
       R(c, ax, my - ah, aw, ah, '#3f4a3d');
@@ -1175,9 +1171,9 @@ function drawSanctuaryGroundProps(c: CanvasRenderingContext2D) {
     R(c, mx + 5, my - 13, 3, 1, '#e8dfc0');
   }
 
-  // 4. Mossy boulder on the far bank of the trail (obstacle 2594,726 52x28)
+  // 4. Mossy boulder on the far bank of the trail (obstacle 2598,726 52x28)
   {
-    const bx = 2594, by = 754;
+    const bx = 2598, by = 754;
     R(c, bx - 3, by - 4, 58, 8, '#1d221a88');
     poly(c, [[bx, by], [bx + 5, by - 14], [bx + 18, by - 22], [bx + 36, by - 20], [bx + 48, by - 10], [bx + 50, by]], '#48534a');
     poly(c, [[bx + 5, by - 2], [bx + 10, by - 13], [bx + 20, by - 18], [bx + 34, by - 16], [bx + 44, by - 7], [bx + 44, by - 2]], '#687567');
@@ -1188,98 +1184,30 @@ function drawSanctuaryGroundProps(c: CanvasRenderingContext2D) {
     R(c, bx + 32, by - 6, 8, 2, '#4f6c3b');
     R(c, bx, by, 52, 3, '#364036');
   }
-
-  // 5. Ranger supply crates and rain barrel (obstacle 2440,620 86x58)
-  {
-    const px = 2444, py = 676;
-    // crate A
-    R(c, px, py - 46, 36, 34, '#3b2a1b');
-    R(c, px + 1, py - 45, 34, 32, '#8a6a42');
-    R(c, px + 1, py - 45, 34, 3, '#b28f5e');
-    for (let i = 0; i < 5; i++) R(c, px + 3 + i * 7, py - 42, 1, 29, '#6b4f31');
-    R(c, px + 3, py - 42, 30, 2, '#6b4f31');
-    R(c, px + 3, py - 17, 30, 2, '#6b4f31');
-    R(c, px + 3, py - 43, 1, 28, '#5a4128');
-    R(c, px + 32, py - 43, 1, 28, '#5a4128');
-    // stencil
-    R(c, px + 13, py - 34, 12, 9, '#e8d7a8');
-    R(c, px + 15, py - 32, 3, 5, '#4a3921');
-    R(c, px + 21, py - 32, 2, 5, '#4a3921');
-    // crate B, stacked askew
-    R(c, px + 34, py - 34, 32, 26, '#332418');
-    R(c, px + 35, py - 33, 30, 24, '#97764c');
-    R(c, px + 35, py - 33, 30, 3, '#c0a070');
-    for (let i = 0; i < 4; i++) R(c, px + 37 + i * 8, py - 30, 1, 21, '#6f5233');
-    R(c, px + 37, py - 22, 26, 2, '#6f5233');
-    R(c, px + 40, py - 28, 9, 3, '#d9c9a0');
-    // rope and rain barrel
-    R(c, px + 30, py - 10, 12, 2, '#c9ad7c');
-    R(c, px + 58, py - 30, 22, 30, '#2f2317');
-    R(c, px + 59, py - 29, 20, 28, '#5c4a33');
-    R(c, px + 59, py - 29, 20, 3, '#7d6647');
-    R(c, px + 59, py - 18, 20, 2, '#3d5150');
-    R(c, px + 59, py - 8, 20, 2, '#3d5150');
-    R(c, px + 61, py - 24, 2, 24, '#6d5a40');
-    R(c, px + 75, py - 24, 2, 24, '#6d5a40');
-    R(c, px + 62, py - 28, 14, 2, '#8fb6ae');
-  }
 }
 
-/** Ranger fire tower, river lookout deck and the carved sanctuary boundary post. */
+/** Southern Conservation Bridge, Fire-Tower Cairns & TMA Gambut Piezometers (ZERO flat blobs cutting roads!). */
 function drawSanctuaryLandmarks(c: CanvasRenderingContext2D) {
-  // 1. Northern Ranger Fire-Watch Clearing (2484, 186) + Upgraded Balai Konservasi & Ranger Camp Deck (2482, 658)
-  {
-    const bx = 2484, by = 186;
-    drawPixelBlob(c, bx, by, 50, 23, '#445932');
-    drawPixelBlob(c, bx, by, 41, 18, '#6e5839');
-    drawPixelBlob(c, bx, by + 2, 31, 13, '#967a52');
-    for (const [cx, cy] of [[bx - 42, by + 4], [bx + 40, by + 4]] as [number, number][]) {
-      R(c, cx - 4, cy, 9, 5, '#596157'); R(c, cx - 3, cy - 3, 7, 4, '#7d877a');
-      R(c, cx - 2, cy - 5, 5, 3, '#a8b3a3'); R(c, cx - 1, cy - 6, 3, 2, '#d95826');
-    }
-    // Clean compacted earth courtyard & log bench beside Ranger Supply Shelter (2440, 620)
-    drawPixelBlob(c, 2486, 664, 62, 28, '#445932');
-    drawPixelBlob(c, 2486, 664, 50, 21, '#786140');
-    R(c, 2454, 686, 34, 6, '#7d5934'); R(c, 2454, 686, 34, 2, '#cfa76e');
-
-    // Pos Jaga Suaka Gambut (Kalimantan Stilted Timber Sanctuary Guardhouse at Left Entrance: x=1996..270, y=254..314)
-    const gx = 1998, gy = 264;
-    drawPixelBlob(c, gx + 35, gy + 52, 46, 16, '#445932');
-    drawPixelBlob(c, gx + 35, gy + 52, 36, 12, '#8f744d');
-    R(c, gx - 4, gy + 38, 78, 10, '#141c1477'); // building ground shadow
-    // Ironwood stilt posts + front veranda steps connecting down to the main trail (y=350)
-    for (const sx of [gx + 4, gx + 24, gx + 44, gx + 62]) {
-      R(c, sx, gy + 32, 4, 12, '#4a321d'); R(c, sx, gy + 32, 2, 12, '#8c6239');
-    }
-    for (let st = 0; st < 3; st++) {
-      R(c, gx + 27 - st, gy + 36 + st * 4, 16 + st * 2, 4, st % 2 ? '#9e7646' : '#b58d57');
-      R(c, gx + 27 - st, gy + 36 + st * 4, 16 + st * 2, 1, '#dfc088');
-    }
-    // Raised kayu ulin cabin walls, shuttered ranger window, open doorway & veranda rail
-    R(c, gx + 2, gy + 30, 66, 5, '#6b4a2b'); R(c, gx + 2, gy + 30, 66, 2, '#cfa468');
-    R(c, gx + 4, gy + 8, 62, 22, '#8f673d');
-    R(c, gx + 4, gy + 8, 3, 22, '#ba8e5a'); R(c, gx + 63, gy + 8, 3, 22, '#5e4024');
-    for (let wy = gy + 12; wy < gy + 28; wy += 4) R(c, gx + 6, wy, 58, 1, '#6e4d2c');
-    // Doorway (center) + warm lit ranger window (left) + Suaka notice board (right)
-    R(c, gx + 29, gy + 12, 12, 18, '#332114'); R(c, gx + 30, gy + 13, 10, 17, '#4d331f');
-    R(c, gx + 38, gy + 21, 2, 2, '#f0c862');
-    R(c, gx + 11, gy + 13, 12, 10, '#47301c'); R(c, gx + 12, gy + 14, 10, 8, '#f5d57e'); R(c, gx + 16, gy + 14, 2, 8, '#5c3e24');
-    R(c, gx + 47, gy + 13, 13, 10, '#f2e8cf'); R(c, gx + 47, gy + 13, 13, 2, '#2f6e4d');
-    R(c, gx + 49, gy + 17, 9, 1, '#5c4a32'); R(c, gx + 49, gy + 20, 7, 1, '#c94532');
-    // Veranda balustrade flanking the steps
-    R(c, gx + 4, gy + 25, 22, 2, '#cfa468'); R(c, gx + 44, gy + 25, 22, 2, '#cfa468');
-    // Steep Kalimantan pitched sirap shingle roof with green conservation fascia & ridge finials!
-    poly(c, [[gx - 6, gy + 10], [gx + 10, gy - 8], [gx + 60, gy - 8], [gx + 76, gy + 10]], '#5e3c26');
-    poly(c, [[gx - 3, gy + 8], [gx + 12, gy - 7], [gx + 58, gy - 7], [gx + 73, gy + 8]], '#7d5033');
-    poly(c, [[gx + 6, gy + 2], [gx + 16, gy - 7], [gx + 54, gy - 7], [gx + 64, gy + 2]], '#996442');
-    R(c, gx + 12, gy - 9, 46, 3, '#b87d54'); R(c, gx + 10, gy - 11, 3, 4, '#e6be78'); R(c, gx + 57, gy - 11, 3, 4, '#e6be78');
-    R(c, gx - 5, gy + 9, 80, 3, '#2f6b48'); R(c, gx - 5, gy + 9, 80, 1, '#6bbf86');
+  // 1. Stone boundary cairns flanking the Pos Pantau Fire-Tower clearing (2484, 184)
+  for (const [cx, cy] of [[2440, 190], [2528, 190]] as [number, number][]) {
+    R(c, cx - 4, cy, 9, 5, '#596157'); R(c, cx - 3, cy - 3, 7, 4, '#7d877a');
+    R(c, cx - 2, cy - 5, 5, 3, '#a8b3a3'); R(c, cx - 1, cy - 6, 3, 2, '#d95826');
   }
 
-  // 2. Southern Kayu Ulin Conservation Footbridge & Mid-Stream Lookout Bay (x=2256..2344, y=724..760)
-  //    Completes the Suaka Gambut Figure-8 Loop across both river banks!
+  // 2. Southern Kayu Ulin Conservation Footbridge & Cobblestone Approach Aprons (x=2256..2344, y=724..760)
+  //    Seats directly over Spline #8 & Spline #5 with hand-laid stone transitions & zero road seam!
   {
     const BX0 = 2256, BX1 = 2344, BY0 = 724, BY1 = 760;
+    // Cobblestone road-to-bridge approach aprons on west & east banks
+    for (const ax of [BX0 - 28, BX1 + 8]) {
+      for (let cy = BY0 + 5; cy <= BY1 - 9; cy += 7) {
+        for (let cx = ax; cx < ax + 18; cx += 9) {
+          R(c, cx, cy + 1, 7, 4, '#5c4b34');
+          R(c, cx, cy, 7, 3, (cx + cy) % 2 ? '#b89f76' : '#a68d65');
+          R(c, cx + 1, cy, 4, 1, '#dfd0b0');
+        }
+      }
+    }
     R(c, BX0 - 12, BY0 - 1, 12, BY1 - BY0 + 4, '#665b49');
     R(c, BX0 - 10, BY0 + 1, 8, BY1 - BY0, '#8f826b');
     R(c, BX1, BY0 - 1, 12, BY1 - BY0 + 4, '#665b49');
@@ -1296,10 +1224,8 @@ function drawSanctuaryLandmarks(c: CanvasRenderingContext2D) {
       R(c, px, BY0 + 2, 6, BY1 - BY0 - 4, sh === 0 ? '#ad8652' : sh === 1 ? '#9e7745' : '#b8915c');
       R(c, px, BY0 + 2, 2, BY1 - BY0 - 4, '#cfa974');
       R(c, px + 5, BY0 + 2, 1, BY1 - BY0 - 4, '#573d26');
-    }
-    for (let ax = 0; ax < 18; ax += 3) {
-      R(c, BX0 - 24 + ax, BY0 + 4, 4, BY1 - BY0 - 8, ax % 6 === 0 ? '#a4885a' : '#8f7448');
-      R(c, BX1 + 6 + ax, BY0 + 4, 4, BY1 - BY0 - 8, ax % 6 === 0 ? '#a4885a' : '#8f7448');
+      R(c, px + 2, BY0 + 5, 2, 2, '#3b2919');
+      R(c, px + 2, BY1 - 7, 2, 2, '#3b2919');
     }
     R(c, BX0 - 6, BY0, BX1 - BX0 + 12, 3, '#6e4e30'); R(c, BX0 - 6, BY0, BX1 - BX0 + 12, 1, '#d4b27a');
     R(c, BX0 - 6, BY1 - 3, BX1 - BX0 + 12, 3, '#6e4e30'); R(c, BX0 - 6, BY1 - 3, BX1 - BX0 + 12, 1, '#d4b27a');
@@ -1312,24 +1238,209 @@ function drawSanctuaryLandmarks(c: CanvasRenderingContext2D) {
     R(c, 2298, BY0 - 24, 3, 3, '#fff6c8');
   }
 
-  // 3. Eastern Peat-Dome Arboretum Glade & Authentic TMA Gambut Groundwater Piezometer Stations!
-  {
-    const gx = 2556, gy = 404;
-    drawPixelBlob(c, gx, gy, 36, 17, '#496136');
-    drawPixelBlob(c, gx, gy, 27, 12, '#7d6644');
-    drawPixelBlob(c, gx, gy, 18, 8, '#a4885a');
-    // Carved Kalimantan Conservation Monument Post + TMA Gambut Water-Table Gauge!
-    for (const [px, py] of [[2582, 398], [2212, 282]] as [number, number][]) {
-      R(c, px - 4, py + 2, 14, 3, '#141a1488');
-      // PVC/Steel groundwater monitoring pipe + color-coded Safe/Warn/Danger peat moisture staff!
-      R(c, px, py - 24, 4, 26, '#cfd9d5'); R(c, px, py - 24, 2, 26, '#ffffff');
-      R(c, px - 1, py - 26, 6, 3, '#2f7a58'); // green cap
-      R(c, px + 6, py - 22, 3, 7, '#34a853'); // Hijau = Basah / Aman!
-      R(c, px + 6, py - 15, 3, 6, '#f2b938'); // Kuning = Waspada
-      R(c, px + 6, py - 9, 3, 6, '#d94532');  // Merah = Rawan Api
-      R(c, px + 6, py - 3, 2, 6, '#5c4228');
-    }
+  // 3. Authentic TMA Gambut Groundwater Piezometer Stations beside Eastern Rim & River Pier!
+  for (const [px, py] of [[2614, 386], [2212, 282]] as [number, number][]) {
+    R(c, px - 4, py + 2, 14, 3, '#141a1488');
+    R(c, px, py - 24, 4, 26, '#cfd9d5'); R(c, px, py - 24, 2, 26, '#ffffff');
+    R(c, px - 1, py - 26, 6, 3, '#2f7a58');
+    R(c, px + 6, py - 22, 3, 7, '#34a853');
+    R(c, px + 6, py - 15, 3, 6, '#f2b938');
+    R(c, px + 6, py - 9, 3, 6, '#d94532');
+    R(c, px + 6, py - 3, 2, 6, '#5c4228');
   }
+}
+
+/* ---------- Balai Jaga Suaka Gambut (Left Sanctuary Entrance Ranger & Conservation Hall) ---------- */
+function balaiJagaSuaka(c: CanvasRenderingContext2D) {
+  const x0 = 1976, x1 = 2096, yRoof = 158, yEave = 196;
+  // Ground shadow & raised Kalimantan river-stone + ironwood stilt plinth (obstacle 1974..2098, 204..294)
+  R(c, x0 - 10, 290, x1 - x0 + 20, 12, '#0f191158');
+  R(c, x0 - 4, 282, x1 - x0 + 8, 12, '#6f6959');
+  for (let sx = x0 - 2; sx < x1 + 2; sx += 15) {
+    R(c, sx, 283, 13, 8, ((sx / 15) | 0) % 2 ? '#918976' : '#a49b87');
+    R(c, sx + 1, 283, 11, 2, '#c8bfa8');
+  }
+  // Sturdy ulin stilt piers along plinth front + central timber veranda steps onto cobblestone forecourt (y=294..350)
+  for (const px of [x0 + 6, x0 + 34, x1 - 38, x1 - 10]) {
+    R(c, px, 276, 5, 16, '#4a321d'); R(c, px, 276, 2, 16, '#8f653c');
+  }
+  R(c, 2016, 286, 40, 12, '#5c5547');
+  R(c, 2018, 285, 36, 4, '#b8925b'); R(c, 2018, 285, 36, 1, '#e3c48e');
+  R(c, 2017, 290, 38, 4, '#a67f4b'); R(c, 2017, 290, 38, 1, '#d6b27a');
+  R(c, 2016, 295, 40, 4, '#9a917d'); R(c, 2018, 295, 36, 1, '#c9c0ac');
+
+  // Steep Kalimantan sirap shingle hipped roof + carved Dayak green-and-gold gable framing 'BALAI SUAKA' sign (2036, 196)
+  shingles(c, x0 - 12, yRoof + 6, x1 + 12, yEave, '#4f3524', '#362116', '#82573b');
+  ridge(c, x0 + 12, x1 - 12, yRoof - 1, '#42291c');
+  // Carved Kalimantan hornbill/fern ridge finials
+  R(c, x0 + 10, yRoof - 6, 4, 6, '#e6be78'); R(c, x1 - 14, yRoof - 6, 4, 6, '#e6be78');
+  poly(c, [[2000, yEave + 2], [2036, yRoof + 6], [2072, yEave + 2]], '#264a35');
+  poly(c, [[2004, yEave + 2], [2036, yRoof + 10], [2068, yEave + 2]], '#35694b');
+  R(c, 2002, yEave, 68, 3, '#dfc07c');
+
+  // Emerald & gold Kehutanan / Conservation frieze across the eaves
+  R(c, x0 - 8, yEave + 1, x1 - x0 + 16, 5, '#2b6344');
+  R(c, x0 - 8, yEave + 6, x1 - x0 + 16, 3, '#f2ebd9');
+  R(c, x0 - 8, yEave + 9, x1 - x0 + 16, 3, '#bd9348');
+
+  // Warm, sunlit ulin timber ranger pavilion interior (x=1980..2092, y=208..282)
+  R(c, x0 + 4, 208, x1 - x0 - 8, 74, '#3b2b1d');
+  plankWall(c, x0 + 6, 210, x1 - x0 - 12, 50, '#6e5035', '#4a3421', '#916c49');
+  R(c, x0 + 6, 256, x1 - x0 - 12, 3, '#bd945a');
+  R(c, x0 + 6, 259, x1 - x0 - 12, 23, '#4c3622');
+  // Warm ceiling lantern glow
+  R(c, 2018, 210, 36, 3, '#fff6cc'); R(c, 2010, 213, 52, 6, '#ffeaa026');
+
+  // Left Bay: Borneo Peatland Hydrology & Sanctuary Trail Map
+  R(c, 1986, 216, 38, 28, '#332315'); R(c, 1988, 218, 34, 24, '#ebe0c5');
+  R(c, 1990, 222, 16, 16, '#5c9452'); R(c, 2007, 220, 4, 19, '#39858c'); // Suaka river on map!
+  R(c, 2012, 223, 8, 14, '#73ab5e'); R(c, 1995, 229, 22, 2, '#c99b59'); // sanctuary figure-8 loop!
+  // Ranger wide-brim campaign hats & binoculars on pegs
+  for (const hx of [1989, 2004]) {
+    R(c, hx, 247, 10, 4, '#6e5835'); R(c, hx + 2, 245, 6, 3, '#94784a');
+    R(c, hx + 2, 253, 6, 6, '#2d474a');
+  }
+
+  // Center Duty Desk with Green Conservation Runner, Logbook & VHF Field Radio
+  R(c, 2016, 258, 40, 22, '#5c3f24'); R(c, 2014, 256, 44, 4, '#ab814e'); R(c, 2014, 256, 44, 1, '#dfc088');
+  R(c, 2024, 260, 24, 14, '#2c6947'); R(c, 2024, 272, 24, 2, '#f0c862');
+  R(c, 2020, 251, 10, 5, '#f5eedc'); R(c, 2042, 248, 7, 8, '#364240'); R(c, 2045, 242, 1, 6, '#aeb8b4');
+
+  // Right Bay: TMA Gambut Telemetry Display & Dipterocarp Herbarium Board
+  R(c, 2054, 216, 32, 26, '#2b3833'); R(c, 2056, 218, 28, 22, '#1f332d');
+  R(c, 2059, 222, 22, 4, '#5be09b'); R(c, 2059, 229, 16, 3, '#8cf0be'); R(c, 2059, 235, 19, 2, '#f2cf6b');
+
+  // Front carved kayu ulin corner columns & open veranda balustrade flanking central steps
+  for (const cx of [x0 + 2, x1 - 7]) {
+    R(c, cx, 208, 5, 74, '#543921'); R(c, cx, 208, 2, 74, '#9c7144');
+  }
+  for (const [bx, bw] of [[x0 + 7, 32], [x1 - 39, 32]] as [number, number][]) {
+    R(c, bx, 266, bw, 3, '#b88f58'); R(c, bx, 266, bw, 1, '#e3c38c');
+    for (let sx = bx + 3; sx < bx + bw - 2; sx += 6) R(c, sx, 269, 2, 12, '#7d5834');
+  }
+  // Potted Kalimantan ferns flanking the front steps
+  plant(c, x0 - 8, 288); plant(c, x1 + 4, 288);
+  weatherBuilding(c, x0 - 6, yRoof + 8, x1 - x0 + 12, 34, 31);
+}
+
+/* ---------- Stasiun Riset & Konservasi Gambut (East Sanctuary Research Lodge) ---------- */
+function stasiunRisetGambut(c: CanvasRenderingContext2D) {
+  const x0 = 2418, x1 = 2540, yRoof = 516, yEave = 554;
+  // Ground shadow & raised dressed river-stone plinth (obstacle 2416..2542, 560..648)
+  R(c, x0 - 10, 644, x1 - x0 + 22, 12, '#0f191158');
+  R(c, x0 - 4, 636, x1 - x0 + 8, 12, '#6f6959');
+  for (let sx = x0 - 2; sx < x1 + 2; sx += 15) {
+    R(c, sx, 637, 13, 8, ((sx / 15) | 0) % 2 ? '#948c79' : '#a89f8b');
+    R(c, sx + 1, 637, 11, 2, '#cbc2ac');
+  }
+  // Central ulin veranda steps leading directly onto the cobblestone forecourt (y=648..708)
+  R(c, 2460, 640, 40, 12, '#5c5547');
+  R(c, 2462, 639, 36, 4, '#b8925b'); R(c, 2462, 639, 36, 1, '#e3c48e');
+  R(c, 2461, 644, 38, 4, '#a67f4b'); R(c, 2461, 644, 38, 1, '#d6b27a');
+  R(c, 2460, 649, 40, 4, '#9a917d'); R(c, 2462, 649, 36, 1, '#c9c0ac');
+
+  // Off-grid weather anemometer mast & roof solar panel on the research lodge
+  R(c, x1 - 18, yRoof - 22, 2, 26, '#8d9995'); R(c, x1 - 23, yRoof - 18, 12, 2, '#bfd0ca');
+  R(c, x1 - 24, yRoof - 20, 3, 3, '#e8f2ef'); R(c, x1 - 11, yRoof - 20, 3, 3, '#e8f2ef');
+
+  // Hipped sirap shingle roof + teal-emerald ecology pediment framing 'STASIUN RISET' sign (2480, 552)
+  shingles(c, x0 - 12, yRoof + 6, x1 + 12, yEave, '#543826', '#382317', '#875b3d');
+  ridge(c, x0 + 12, x1 - 12, yRoof - 1, '#452b1d');
+  // Clean off-grid solar collector panel on east roof slope
+  poly(c, [[x1 - 44, yRoof + 12], [x1 - 14, yRoof + 12], [x1 - 8, yRoof + 26], [x1 - 38, yRoof + 26]], '#243d52');
+  poly(c, [[x1 - 42, yRoof + 14], [x1 - 16, yRoof + 14], [x1 - 11, yRoof + 24], [x1 - 37, yRoof + 24]], '#39688a');
+  R(c, x1 - 28, yRoof + 14, 1, 10, '#8cc4e0');
+  poly(c, [[2444, yEave + 2], [2480, yRoof + 6], [2516, yEave + 2]], '#234a3f');
+  poly(c, [[2448, yEave + 2], [2480, yRoof + 10], [2512, yEave + 2]], '#31695a');
+  R(c, 2446, yEave, 68, 3, '#dfc07c');
+
+  // Ecology Frieze Banner
+  R(c, x0 - 8, yEave + 1, x1 - x0 + 16, 5, '#285e52');
+  R(c, x0 - 8, yEave + 6, x1 - x0 + 16, 3, '#f2eee0');
+  R(c, x0 - 8, yEave + 9, x1 - x0 + 16, 3, '#4f6b3c');
+
+  // Brightly-lit timber ecology lab & seedling pavilion interior (x=2422..2536, y=566..636)
+  R(c, x0 + 4, 566, x1 - x0 - 8, 70, '#3b2b1d');
+  plankWall(c, x0 + 6, 568, x1 - x0 - 12, 46, '#705236', '#4a3421', '#946e4b');
+  R(c, x0 + 6, 612, x1 - x0 - 12, 3, '#bd945a');
+  R(c, x0 + 6, 615, x1 - x0 - 12, 21, '#4c3622');
+  R(c, 2460, 568, 40, 3, '#fff7d4'); R(c, 2450, 571, 60, 6, '#ffeaa026');
+
+  // Left Bay: Illuminated Peat-Core Sample Cylinders & Soil Moisture Analyzer
+  R(c, 2428, 576, 34, 24, '#362516'); R(c, 2430, 578, 30, 20, '#e8dec6');
+  for (const [cx, col] of [[2433, '#5c9e8f'], [2441, '#4c8779'], [2449, '#73b89b']] as [number, string][]) {
+    R(c, cx, 581, 5, 15, col); R(c, cx + 1, 588, 3, 7, '#4a3320'); R(c, cx, 580, 5, 2, '#d8e6e2');
+  }
+  // Center Workbench: Brass Microscope, Field Notebook & Native Ramin Sapling Tray
+  R(c, 2460, 612, 40, 22, '#5c3f24'); R(c, 2458, 610, 44, 4, '#ab814e'); R(c, 2458, 610, 44, 1, '#dfc088');
+  R(c, 2466, 602, 5, 8, '#d9be74'); R(c, 2465, 608, 7, 2, '#6b532c'); // brass microscope
+  R(c, 2478, 605, 16, 5, '#6b4a2b'); // seedling tray
+  for (const sx of [2480, 2485, 2490]) { R(c, sx, 600, 3, 5, '#4da34d'); R(c, sx + 1, 598, 2, 3, '#87db6e'); }
+
+  // Right Bay: Botanical Rafflesia & Dipterocarp Poster + Rainwater Collector Barrel outside East Eave
+  R(c, 2502, 575, 28, 26, '#362516'); R(c, 2504, 577, 24, 22, '#f2ead4');
+  R(c, 2512, 582, 8, 8, '#c94332'); R(c, 2514, 584, 4, 4, '#f5cf76'); R(c, 2507, 593, 18, 3, '#4f8547');
+
+  // Front columns, balustrade & rainwater barrel tucked neatly beside east wall
+  for (const cx of [x0 + 2, x1 - 7]) {
+    R(c, cx, 566, 5, 70, '#543921'); R(c, cx, 566, 2, 70, '#9c7144');
+  }
+  for (const [bx, bw] of [[x0 + 7, 34], [x1 - 41, 34]] as [number, number][]) {
+    R(c, bx, 622, bw, 3, '#b88f58'); R(c, bx, 622, bw, 1, '#e3c38c');
+    for (let sx = bx + 3; sx < bx + bw - 2; sx += 6) R(c, sx, 625, 2, 11, '#7d5834');
+  }
+  R(c, x1 + 2, 616, 16, 24, '#365863'); R(c, x1 + 2, 616, 16, 3, '#82bac9'); R(c, x1 + 4, 620, 4, 16, '#5f99a8');
+  plant(c, x0 - 8, 642);
+  weatherBuilding(c, x0 - 6, yRoof + 8, x1 - x0 + 12, 34, 43);
+}
+
+/* ---------- Paviliun Syahbandar Dermaga (Southern Harbor Ticket & Maritime Pavilion) ---------- */
+function paviliunDermagaNusantara(c: CanvasRenderingContext2D) {
+  const x0 = 258, x1 = 366, yRoof = 898, yEave = 934;
+  // Ground shadow & dressed coastal andesite plinth (obstacle 256..368, 938..1006)
+  R(c, x0 - 8, 1002, x1 - x0 + 18, 10, '#141e1c48');
+  R(c, x0 - 4, 994, x1 - x0 + 8, 10, '#6e685b');
+  for (let sx = x0 - 2; sx < x1 + 2; sx += 14) {
+    R(c, sx, 995, 12, 7, ((sx / 14) | 0) % 2 ? '#968e7e' : '#aba290');
+    R(c, sx + 1, 995, 10, 2, '#cfc6b4');
+  }
+  // Front stone steps onto the Harbor Courtyard (y=1004..1048)
+  R(c, 294, 998, 36, 10, '#5e584c');
+  R(c, 296, 997, 32, 4, '#bd965e'); R(c, 296, 997, 32, 1, '#e6c892');
+  R(c, 295, 1002, 34, 4, '#a39a88'); R(c, 297, 1002, 30, 1, '#d1c8b6');
+
+  // Warm Nusantara terracotta-sirap hipped roof + sea-blue gable framing 'SYAHBANDAR' sign (312, 932)
+  shingles(c, x0 - 10, yRoof + 5, x1 + 10, yEave, '#78422b', '#4f291a', '#ad6545');
+  ridge(c, x0 + 10, x1 - 10, yRoof - 1, '#59301e');
+  R(c, x0 + 8, yRoof - 5, 3, 5, '#ebd694'); R(c, x1 - 11, yRoof - 5, 3, 5, '#ebd694');
+  poly(c, [[280, yEave + 2], [312, yRoof + 6], [344, yEave + 2]], '#1f495e');
+  poly(c, [[284, yEave + 2], [312, yRoof + 10], [340, yEave + 2]], '#2d6885');
+  R(c, 282, yEave, 60, 3, '#e8c77e');
+
+  // Maritime Turquoise & Gold Frieze
+  R(c, x0 - 6, yEave + 1, x1 - x0 + 12, 4, '#245e78');
+  R(c, x0 - 6, yEave + 5, x1 - x0 + 12, 3, '#f5efe0');
+  R(c, x0 - 6, yEave + 8, x1 - x0 + 12, 2, '#d4a650');
+
+  // Sunlit coastal pavilion interior: Maritime Kalimantan-to-Bali Sea Chart, Ticket Counter & Lifebuoy!
+  R(c, x0 + 4, 944, x1 - x0 - 8, 50, '#3b2b1d');
+  plankWall(c, x0 + 6, 946, x1 - x0 - 12, 34, '#78593c', '#523a24', '#9e7853');
+  R(c, x0 + 6, 978, x1 - x0 - 12, 16, '#4f3823');
+  // Sea Route Chart (left)
+  R(c, 268, 950, 30, 20, '#2c4a59'); R(c, 270, 952, 26, 16, '#62b6c4');
+  R(c, 272, 953, 10, 6, '#5c9952'); R(c, 286, 961, 8, 5, '#68a658'); // Kalimantan -> Bali islands!
+  R(c, 279, 958, 8, 2, '#fff3b8'); // dotted voyage route
+  // Ticket Desk (center) + Orange/White Harbor Lifebuoy (right)
+  R(c, 294, 972, 36, 20, '#614326'); R(c, 292, 970, 40, 4, '#b88d56'); R(c, 292, 970, 40, 1, '#e6c58e');
+  R(c, 304, 965, 8, 5, '#f7f0dc'); R(c, 316, 964, 5, 6, '#e8c36b'); // ticket ledger & brass bell
+  R(c, 338, 952, 14, 14, '#d95330'); R(c, 341, 955, 8, 8, '#78593c');
+  R(c, 343, 952, 4, 2, '#f7f3e8'); R(c, 343, 964, 4, 2, '#f7f3e8');
+  R(c, 338, 957, 2, 4, '#f7f3e8'); R(c, 350, 957, 2, 4, '#f7f3e8');
+
+  for (const cx of [x0 + 2, x1 - 7]) {
+    R(c, cx, 944, 5, 50, '#543921'); R(c, cx, 944, 2, 50, '#9c7144');
+  }
+  weatherBuilding(c, x0 - 4, yRoof + 6, x1 - x0 + 8, 26, 57);
 }
 
 /** Eastern Suaka Gambut stream: tea-dark peat water, reedy banks and a kayu ulin patrol bridge. */
@@ -2405,10 +2516,14 @@ function villageBackground(c: CanvasRenderingContext2D) {
     [9,  '#c4aa73', '#9e8256',  5.4], // Pass 3: warm roadbed
     [16, '#d1b882', '#b59869',  8.4], // Pass 4: sunlit central crown (fuses every junction seamlessly!)
   ];
-  const forecourts: [number, number, number, number][] = [
-    [168, 255, 88, 62],  // Rumah Wira apron -> merges straight into Main Road center (y=317)
-    [512, 245, 108, 72], // Warung Budi apron -> merges straight into Main Road center (y=317)
-    [780, 247, 88, 70],  // Posko Siaga apron -> merges straight into Main Road center (y=317)
+  const forecourts: [number, number, number, number, boolean?][] = [
+    [168, 255, 88, 62],         // Rumah Wira apron -> merges straight into Main Road center (y=317)
+    [512, 245, 108, 72],        // Warung Budi apron -> merges straight into Main Road center (y=317)
+    [780, 247, 88, 70],         // Posko Siaga apron -> merges straight into Main Road center (y=317)
+    [292, 996, 134, 56],        // Paviliun Syahbandar Dermaga courtyard -> merges straight into Harbor Road (x=420)
+    [1992, 290, 88, 64, true],  // Balai Jaga Suaka Gambut forecourt -> merges straight into Suaka Main Road (y=350)
+    [2436, 644, 88, 68, true],  // Stasiun Riset Gambut forecourt -> merges straight into East Suaka Loop (y=708)
+    [2452, 174, 64, 30, true],  // Pos Pantau Fire-Tower terrace -> merges straight into Northern Spur (2484,196)
   ];
   const sampledRibbons = UNIFIED_PATH_RIBBONS.map((r) => ({
     ...r,
@@ -2416,14 +2531,15 @@ function villageBackground(c: CanvasRenderingContext2D) {
   }));
 
   for (const [ins, col, forestCol, subIns] of roadLayers) {
-    // 1. Forecourt entrance aprons
-    for (const [ax, ay, aw, ah] of forecourts) {
+    // 1. Forecourt entrance aprons (both village & sanctuary stations seamlessly 5-pass layered!)
+    for (const [ax, ay, aw, ah, isForest] of forecourts) {
       const yStart = ay + Math.max(0, ins);
       const wSpan = aw - ins * 2;
       if (wSpan <= 6) continue;
+      const fcCol = isForest ? forestCol : col;
       for (let ry = yStart; ry < ay + ah; ry += 3) {
-        const wob = Math.round(Math.sin(ry * 0.22 + ax) * 1.8);
-        R(c, ax + ins + wob, ry, wSpan - wob * 2, 4, col);
+        const wob = Math.round(Math.sin(ry * 0.22 + ax) * 1.6);
+        R(c, ax + ins + wob, ry, wSpan - wob * 2, 4, fcCol);
       }
     }
 
@@ -2479,16 +2595,27 @@ function villageBackground(c: CanvasRenderingContext2D) {
     }
   }
 
-  // Timber Corduroy Peat Boardwalks (Titian Kayu Ulin) aligned cleanly onto the unified forest & sanctuary splines!
-  for (const [bx0, by0, count] of [[1138, 342, 8], [1552, 405, 8], [2064, 351, 8], [2428, 363, 8]] as [number, number, number][]) {
-    R(c, bx0 - 2, by0 - 6, count * 7 + 2, 14, '#2b2116aa');
-    R(c, bx0, by0 - 5, count * 7 - 2, 2, '#5c4128');
-    R(c, bx0, by0 + 5, count * 7 - 2, 2, '#5c4128');
+  // Timber Corduroy Peat Boardwalks (Titian Kayu Ulin) aligned cleanly onto horizontal & north-south sanctuary roads!
+  for (const [bx0, by0, count] of [[1138, 342, 8], [1552, 405, 8], [1896, 350, 9], [2124, 352, 10], [2418, 362, 9]] as [number, number, number][]) {
+    R(c, bx0 - 2, by0 - 7, count * 7 + 2, 16, '#2b2116aa');
+    R(c, bx0, by0 - 6, count * 7 - 2, 2, '#5c4128');
+    R(c, bx0, by0 + 6, count * 7 - 2, 2, '#5c4128');
     for (let k = 0; k < count; k++) {
       const px = bx0 + k * 7;
-      R(c, px, by0 - 7, 5, 14, k % 2 ? '#a67f4b' : '#b58d57');
-      R(c, px, by0 - 7, 2, 14, '#d1af7a');
-      R(c, px + 2, by0 - 5, 1, 1, '#3b2919'); R(c, px + 2, by0 + 4, 1, 1, '#3b2919');
+      R(c, px, by0 - 8, 5, 16, k % 2 ? '#a67f4b' : '#b58d57');
+      R(c, px, by0 - 8, 2, 16, '#d1af7a');
+      R(c, px + 2, by0 - 6, 1, 1, '#3b2919'); R(c, px + 2, by0 + 5, 1, 1, '#3b2919');
+    }
+  }
+  // North-south Kayu Ulin Peat Boardwalk sleepers along West-Bank (2126, 520..576) & East-Bank (2588, 504..568) Suaka Loop!
+  for (const [cx, y0, count, dxStep] of [[2124, 520, 8, 3], [2588, 506, 9, 0]] as [number, number, number, number][]) {
+    for (let k = 0; k < count; k++) {
+      const py = y0 + k * 7;
+      const px = cx + Math.round((k * dxStep) / 2);
+      R(c, px - 10, py - 1, 20, 6, '#2b2116aa');
+      R(c, px - 9, py, 18, 5, k % 2 ? '#a67f4b' : '#b58d57');
+      R(c, px - 9, py, 18, 2, '#d1af7a');
+      R(c, px - 7, py + 2, 2, 1, '#3b2919'); R(c, px + 5, py + 2, 2, 1, '#3b2919');
     }
   }
   for (const [mx, my] of [[1132, 329], [1546, 392], [1950, 338]] as [number, number][]) {
@@ -2504,11 +2631,14 @@ function villageBackground(c: CanvasRenderingContext2D) {
   drawSanctuaryGroundProps(c);
   drawSanctuaryLandmarks(c);
 
-  // Hand-laid rounded river cobblestones on each building entrance apron (above roadbed, zero grass seams)
+  // Hand-laid rounded river cobblestones on each building entrance apron (Village, Suaka & Harbor — zero grass seams!)
   for (const [ax, ay, aw] of [
     [168, 255, 88],
     [512, 245, 108],
     [780, 247, 88],
+    [292, 1002, 118],
+    [1992, 296, 88],
+    [2436, 650, 88],
   ] as [number, number, number][]) {
     for (let cy = ay + 4; cy < ay + 25; cy += 7) {
       for (let cx = ax + 8 + ((cy % 14 === 0) ? 0 : 5); cx < ax + aw - 12; cx += 11) {
@@ -2605,8 +2735,9 @@ function villageBackground(c: CanvasRenderingContext2D) {
   drawDanauRantau(c);
   drawOceanHarborDock(c);
 
-  // Kalimantan Village Buildings
+  // Kalimantan Village, Suaka Gambut Sanctuary & Southern Harbor Buildings
   rumahWira(c); warungBudi(c); poskoSiaga(c);
+  balaiJagaSuaka(c); stasiunRisetGambut(c); paviliunDermagaNusantara(c);
   plant(c, 304, 252); plant(c, 658, 250);
   R(c, 112, 236, 4, 20, '#6f8a45'); R(c, 100, 226, 26, 12, '#4f7a3c'); R(c, 104, 220, 18, 10, '#6b9a48');
   R(c, 308, 240, 4, 16, '#6f8a45'); R(c, 298, 230, 22, 11, '#4f7a3c'); R(c, 302, 224, 15, 9, '#6b9a48');
