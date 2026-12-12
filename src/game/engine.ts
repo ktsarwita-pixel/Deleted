@@ -1,7 +1,7 @@
 import { soundEngine } from '../audio/soundEngine';
 import { createActiveEmote, stepActiveEmote, type EmoteId } from '../canvas/emotes';
 import { canStand, CUTSCENE, HOUSE_INTERACTIONS, HOUSE_SIZE, INITIAL_COLLECTIBLES, INITIAL_FIRE_HOTSPOTS, VILLAGE_INTERACTIONS, VILLAGE_SIZE } from '../canvas/worldData';
-import { renderGameWorld } from '../canvas/pixelRenderer';
+import { renderGameWorld, warmupWorldAssets } from '../canvas/pixelRenderer';
 import { warmupSprites } from '../canvas/sprites';
 import { warmupTrees } from '../canvas/trees';
 import { warmupDecorations } from '../canvas/decorations';
@@ -48,7 +48,7 @@ export class GameEngine {
 
   subscribe = (listener: () => void) => { this.listeners.add(listener); return () => { this.listeners.delete(listener); }; };
   getSnapshot = () => this.snapshot;
-  get progress() { return this.world.fires.filter(f => f.intensity === 0).length * 10; }
+  get progress() { let n = 0; const fs = this.world.fires; for (let i = 0; i < fs.length; i++) if (fs[i].intensity === 0) n++; return n * 10; }
   get blocked() { return !!this.world.panel || !!this.world.dialogue || !!this.world.action; }
 
   private makeSnapshot(): GameSnapshot {
@@ -101,7 +101,7 @@ export class GameEngine {
 
   mount(canvas: HTMLCanvasElement) {
     this.canvas = canvas;
-    const ctx = canvas.getContext('2d', { alpha: false })!;
+    const ctx = canvas.getContext('2d', { alpha: false, desynchronized: true }) ?? canvas.getContext('2d', { alpha: false })!;
     const resize = () => {
       const rect = canvas.getBoundingClientRect();
       canvas.width = Math.max(1, Math.round(rect.width)); canvas.height = Math.max(1, Math.round(rect.height));
@@ -126,7 +126,7 @@ export class GameEngine {
       }
       this.raf = requestAnimationFrame(tick);
     };
-    setTimeout(() => { warmupSprites(); warmupTrees(); warmupDecorations(); getBackground('house'); setTimeout(() => getBackground('village'), 48); }, 16);
+    setTimeout(() => { warmupSprites(); warmupTrees(); warmupDecorations(); warmupWorldAssets(); getBackground('house'); findPath('house', { x: 435, y: 365 }, { x: 355, y: 500 }); setTimeout(() => { getBackground('village'); findPath('village', { x: 210, y: 310 }, { x: 420, y: 320 }); }, 40); }, 16);
     this.lastFrame = 0; this.raf = requestAnimationFrame(tick);
     return () => {
       cancelAnimationFrame(this.raf); observer.disconnect(); this.clearKeys(); this.canvas = null;

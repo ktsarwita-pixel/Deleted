@@ -469,18 +469,21 @@ function spawnAmbient(w: GameWorld, m: Mem, dt: number, view: Viewport) {
   if (w.scene === 'village') {
     const left = view.x - view.width / view.scale / 2, top = view.y - view.height / view.scale / 2;
     const vw = view.width / view.scale;
-    const active = w.fires.filter(f => f.intensity > 0);
-    for (const f of active) {
+    let activeCount = 0;
+    for (let fi = 0; fi < w.fires.length; fi++) { if (w.fires[fi].intensity > 0) activeCount++; }
+    for (let fi = 0; fi < w.fires.length; fi++) {
+      const f = w.fires[fi];
+      if (f.intensity <= 0) continue;
       if (f.x < left - 180 || f.x > left + vw + 180) continue;
       if (rnd() < dt * 7) fx.add({ kind: 'px', x: f.x + (rnd() - 0.5) * 30, y: f.y - 20, vx: 10 + rnd() * 26 + wind.dir * 40, vy: -52 - rnd() * 40, ay: -18, drag: 0.35, life: 1.3 + rnd(), size: 2, color: ['#f7c16a', '#ee8a45', '#ffe2a0'][Math.floor(rnd() * 3)] });
       if (rnd() < dt * 4.5) fx.add({ kind: 'ember', x: f.x + (rnd() - 0.5) * 24, y: f.y - 24 - rnd() * 14, vx: wind.dir * (68 + wind.gust * 46) + (rnd() - 0.5) * 20, vy: -34 - rnd() * 28, ay: 14, drag: 0.25, life: 0.95 + rnd() * 0.55, color: '#ffd978', alpha: 0.92 });
       if (rnd() < dt * 15) fx.add({ kind: 'flame', x: f.x + (rnd() - 0.5) * 26, y: f.y - 22 - rnd() * 18, vx: wind.dir * 22, vy: -60, life: 0.36, size: 6, color: '#f39a43' });
       if (rnd() < dt * 2.6) fx.add({ kind: 'puff', x: f.x + (rnd() - 0.5) * 16, y: f.y - 46, vx: 16 + rnd() * 14 + wind.dir * 46, vy: -30 - rnd() * 14, size: 10, grow: 18, life: 3, color: '#7f7a6d', alpha: 0.45 });
     }
-    if (active.length && rnd() < dt * active.length * 1.5) fx.add({ kind: 'leaf', x: left + rnd() * vw, y: top - 6, vx: wind.dir * 26, vy: 20 + rnd() * 16, life: 6, color: rnd() < 0.5 ? '#b5afa0' : '#8d887c', alpha: 0.75 });
+    if (activeCount && rnd() < dt * activeCount * 1.5) fx.add({ kind: 'leaf', x: left + rnd() * vw, y: top - 6, vx: wind.dir * 26, vy: 20 + rnd() * 16, life: 6, color: rnd() < 0.5 ? '#b5afa0' : '#8d887c', alpha: 0.75 });
     if (rnd() < dt * 0.7) {
       const t = VILLAGE_TREES[Math.floor(rnd() * VILLAGE_TREES.length)];
-      if (!active.some(f => Math.hypot(f.x - t[0], f.y - t[1]) < 190)) {
+      if (!w.fires.some(f => f.intensity > 0 && Math.abs(f.x - t[0]) < 190 && Math.hypot(f.x - t[0], f.y - t[1]) < 190)) {
         const cc = canopyCenter(t[2], t[0], t[1]);
         fx.add({ kind: 'leaf', x: t[0] + (rnd() - 0.5) * cc.w * 0.6, y: cc.y, vx: wind.dir * 30, vy: 22 + rnd() * 12, life: 4.6, color: rnd() < 0.6 ? '#86ad58' : '#e0c062' });
       }
@@ -1664,6 +1667,11 @@ function getVignette(w: number, h: number) {
   vignette = { w, h, c }; return c;
 }
 const BAYER = [[0, 8, 2, 10], [12, 4, 14, 6], [3, 11, 1, 9], [15, 7, 13, 5]];
+const DRAGONFLIES: readonly [number, number, number, string][] = [
+  [278, 608, 22, '#6cf0e8'], [574, 616, 20, '#88f5b8'], [348, 706, 18, '#6cf0e8'],
+  [1374, 438, 14, '#7cf2ea'], [1388, 568, 15, '#96f7ba'],
+  [2296, 452, 15, '#6cf0e8'], [2288, 742, 14, '#88f5b8'],
+];
 
 // ------------------------------------------------------------------ main
 
@@ -2299,12 +2307,8 @@ export function renderGameWorld(c: CanvasRenderingContext2D, world: GameWorld, v
     const aLeft = x - width / scale / 2 - 80, aRight = x + width / scale / 2 + 80;
     const aTop = y - height / scale / 2 - 80, aBot = y + height / scale / 2 + 80;
 
-    // 1. Skimming Turquoise & Emerald Dragonflies (Capung) over Danau Rantau & Forest Sekat Bakar Canal!
-    const dragonflies: [number, number, number, string][] = [
-      [278, 608, 22, '#6cf0e8'], [574, 616, 20, '#88f5b8'], [348, 706, 18, '#6cf0e8'],
-      [1374, 438, 14, '#7cf2ea'], [1388, 568, 15, '#96f7ba'],
-      [2296, 452, 15, '#6cf0e8'], [2288, 742, 14, '#88f5b8'],
-    ];
+    // 1. Skimming Turquoise & Emerald Dragonflies (static zero-alloc table)!
+    const dragonflies = DRAGONFLIES;
     dragonflies.forEach(([ox, oy, rad, col], i) => {
       if (ox < aLeft || ox > aRight || oy < aTop || oy > aBot) return;
       const dart = motion ? Math.sin(t * 1.9 + i * 2.1) : 0;
@@ -2394,14 +2398,16 @@ export function renderGameWorld(c: CanvasRenderingContext2D, world: GameWorld, v
 
     // 4. Village & Borneo Rajah Brooke's Emerald-Black Butterflies fluttering over flowers & Suaka glades (ARI #22)
     const bCount = prog >= 40 ? 5 + Math.floor((prog - 40) / 10) : 3;
-    getTufts().slice(0, bCount).forEach((tf, i) => {
+    const allTufts = getTufts();
+    for (let i = 0, lim = Math.min(bCount, allTufts.length); i < lim; i++) {
+      const tf = allTufts[i];
       const bx = tf.x + Math.sin(t * 1.3 + i) * 24 + wind.dir * 6, by = tf.y - 24 + Math.sin(t * 2.1 + i * 2) * 10;
       if (bx < aLeft || bx > aRight || by < aTop || by > aBot) return;
       const col = ['#f2d36b', '#f0a2b8', '#5cf29b', '#a6c8f0'][i % 4];
       if (Math.floor(t * 12 + i) % 2) { R(c, snap(bx) - 4, snap(by), 4, 4, col); R(c, snap(bx) + 2, snap(by), 4, 4, col); }
       else R(c, snap(bx) - 2, snap(by) - 2, 4, 6, col);
       R(c, snap(bx), snap(by), 2, 4, '#2b302a');
-    });
+    }
     for (const [rx0, ry0, idx] of [[2096, 294, 0], [2392, 392, 1], [2204, 696, 2], [2504, 766, 3]] as [number, number, number][]) {
       const bx = rx0 + Math.sin(t * 1.45 + idx * 1.9) * 26, by = ry0 - 18 + Math.cos(t * 2.2 + idx * 1.3) * 11;
       if (bx < aLeft || bx > aRight || by < aTop || by > aBot) continue;
