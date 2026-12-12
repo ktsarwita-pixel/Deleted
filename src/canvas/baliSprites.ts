@@ -67,6 +67,7 @@ export function drawHouseSprite(c:CanvasRenderingContext2D,x:number,base:number,
   for(const xx of [x+7,x+158]) column(c,xx,base-70,59);
   windowSprite(c,x+18,base-57);windowSprite(c,x+119,base-57);
   door(c,x+69,base-57,34,57);
+  for (const dx of [13,151]) for(let yy=base-66;yy<base-18;yy+=8) { R(c,x+dx,yy,2,1,'#ebd3ad'); R(c,x+dx+2,yy+3,2,1,'#9e8268'); }
   R(c,x+59,base,54,4,'#c2ab85');R(c,x+55,base+4,62,4,'#897961');
   pot(c,x+1,base-11);pot(c,x+170,base-11);
 }
@@ -82,19 +83,45 @@ export function drawShopSprite(c:CanvasRenderingContext2D,x:number,base:number,d
     for(let y=base-56;y<base-13;y+=6){R(c,x+24,y,46,3,'#9c714b');R(c,x+25,y+3,44,1,'#4a3528');}
     door(c,x+90,base-60,36,60);
   } else { door(c,x+30,base-60,34,60); windowSprite(c,x+88,base-58); }
+  for(let xx=x+14;xx<x+138;xx+=9) { R(c,xx,base-86,5,2,'#dfbf85'); R(c,xx+1,base-83,3,1,'#6d5037'); }
   R(c,x+12,base,128,3,'#bcaa8d');R(c,x+21,base+3,111,3,'#796c59');
   pot(c,x+2,base-12);pot(c,x+150,base-12);
 }
-export function drawShrineSprite(c:CanvasRenderingContext2D,x:number,base:number) {
-  R(c,x-42,base+2,84,6,'#4b6043');masonry(c,x-38,base-13,76,13);
-  R(c,x-32,base-28,64,15,'#a14b31');R(c,x-35,base-30,70,4,'#d7aa6b');
-  R(c,x-22,base-50,44,22,'#513b2b');R(c,x-17,base-47,34,18,'#9b6540');
-  for(const dx of [-18,14])column(c,x+dx,base-48,19);
-  for(const [w,yy] of [[76,base-59],[56,base-77],[38,base-93]] as [number,number][]) {
-    for(let row=0;row<12;row+=2) {const inset=Math.max(0,8-row);R(c,x-w/2+inset,yy+row,w-inset*2,2,row%4?'#282620':'#3d362c');}
-    R(c,x-w/2,yy+11,w,2,'#b7985b');
-    for(let xx=x-w/2+2;xx<x+w/2-2;xx+=4)R(c,xx,yy+13,2,2,'#524433');
+export function drawShrineSprite(c: CanvasRenderingContext2D, x: number, base: number) {
+  // Individually stepped volcanic-stone foundation and carved terracotta altar.
+  R(c,x-56,base+3,112,6,'#675b4b'); R(c,x-52,base-2,104,6,'#9f9684');
+  masonry(c,x-48,base-12,96,10); R(c,x-51,base-15,102,4,'#d5bd92');
+  R(c,x-43,base-30,86,15,'#833f2d'); R(c,x-45,base-32,90,3,'#deb679');
+  for(let xx=x-40;xx<x+40;xx+=8) {
+    R(c,xx,base-28,6,2,'#d69b5b'); R(c,xx+1,base-25,4,5,'#b7613a');
+    R(c,xx+2,base-24,2,2,'#efc77f'); R(c,xx,base-17,6,1,'#572f25');
   }
-  R(c,x-2,base-101,4,8,'#d6ab5b');R(c,x-1,base-103,2,3,'#f5d68e');
-  for(let xx=x-29;xx<x+28;xx+=8){R(c,xx,base-23,5,2,'#dfaa68');R(c,xx+1,base-18,3,3,'#783728');}
+  // Shrine chamber with recessed double doors, gilded relief and patterned cloth.
+  R(c,x-27,base-56,54,26,'#402c23'); R(c,x-23,base-53,46,22,'#825438');
+  R(c,x-13,base-52,26,20,'#483124'); R(c,x-11,base-50,9,17,'#ab7345');
+  R(c,x+2,base-50,9,17,'#ab7345'); R(c,x-1,base-51,2,19,'#d0a364');
+  for(const dx of [-25,18]) { column(c,x+dx,base-55,25); R(c,x+dx-1,base-47,9,2,'#dbb675'); }
+  for(let dx=-9;dx<=9;dx+=6) { R(c,x+dx,base-48,3,2,'#e9c57c'); R(c,x+dx,base-39,3,2,'#e9c57c'); }
+  R(c,x-22,base-33,44,3,'#d5ac6b');
+  for(let dx=-20;dx<20;dx+=5) { R(c,x+dx,base-32,4,4,(dx/5)%2?'#eee8d6':'#262723'); R(c,x+dx,base-28,4,3,(dx/5)%2?'#262723':'#eee8d6'); }
+  // Four distinct, tapered ijuk roof tiers with fine overlapping thatch and fringe.
+  for(const [w,yy] of [[96,base-67],[76,base-85],[56,base-103],[36,base-119]] as [number,number][]) {
+    R(c,x-w/2+7,yy-2,w-14,2,'#68513b');
+    for(let row=0;row<13;row+=2) {
+      const inset=Math.max(0,10-row); const left=x-w/2+inset, right=x+w/2-inset;
+      R(c,left,yy+row,right-left,2,row%4?'#282721':'#3c382d');
+      for(let xx=left+3+(row%4);xx<right-3;xx+=6) R(c,xx,yy+row,3,1,row%4?'#5c4e39':'#746046');
+    }
+    R(c,x-w/2,yy+12,w,3,'#1f2421'); R(c,x-w/2+2,yy+12,w-4,1,'#b89a61');
+    for(let xx=x-w/2+2;xx<x+w/2-2;xx+=4) R(c,xx,yy+15,2,2,'#574937');
+    R(c,x-w/2-2,yy+10,4,3,'#aa8650'); R(c,x+w/2-2,yy+10,4,3,'#aa8650');
+  }
+  R(c,x-2,base-128,4,9,'#b88b4a'); R(c,x-4,base-125,8,2,'#e8c77c');
+  R(c,x-1,base-132,2,5,'#f6d78a');
+  // Guardian plinths and tiny canang offerings frame the stairs.
+  for(const dx of [-52,44]) {
+    R(c,x+dx,base-8,8,8,'#777264'); R(c,x+dx-1,base-10,10,3,'#c1b094');
+    R(c,x+dx+2,base-16,4,6,'#9d9480'); R(c,x+dx+1,base-17,6,2,'#d3c09c');
+  }
+  for(const dx of [-34,27]) {R(c,x+dx,base+1,8,3,'#bd9158'); R(c,x+dx+1,base,2,2,'#f3d774'); R(c,x+dx+4,base,2,2,'#f5e7d4');}
 }

@@ -78,33 +78,6 @@ function drawCandiBentar(c: CanvasRenderingContext2D, cx: number, baseY: number)
   }
 }
 
-function drawPuraMeru(c: CanvasRenderingContext2D, x: number, y: number) {
-  // Traditional 3-tier thatched ijuk Balinese Pura Meru courtyard shrine
-  R(c, x - 38, y - 6, 76, 12, 'rgba(10, 18, 14, 0.30)');
-  R(c, x - 32, y - 24, 64, 24, '#9c3a27');
-  R(c, x - 34, y - 26, 68, 4, '#d9a74a');
-  R(c, x - 18, y - 44, 36, 20, '#593b28');
-  for (const [w, ty] of [[72, y - 52], [54, y - 70], [36, y - 86]] as [number, number][]) {
-    poly(c, [[x - w * 0.5, ty + 12], [x - w * 0.32, ty], [x + w * 0.32, ty], [x + w * 0.5, ty + 12]], '#26211f');
-    R(c, x - w * 0.5, ty + 11, w, 2, '#c99b42');
-  }
-  // Dark layered thatch, overhanging fringe, gold trim and carved stone base.
-  for (const [w, ty] of [[72, y - 52], [54, y - 70], [36, y - 86]] as [number, number][]) {
-    for (let row = 3; row < 11; row += 3) {
-      const inset = Math.round((11 - row) * w * .015);
-      for (let xx = x - w / 2 + inset + row % 4; xx < x + w / 2 - inset - 2; xx += 5) {
-        R(c, xx, ty + row, 3, 1, row % 2 ? '#594b38' : '#3b342b');
-      }
-    }
-    for (let xx = x - w / 2 + 2; xx < x + w / 2 - 2; xx += 4) R(c, xx, ty + 13, 2, 2, '#3b3025');
-  }
-  for (let xx = x - 29; xx < x + 28; xx += 8) {
-    R(c, xx, y - 19, 5, 2, '#d29756'); R(c, xx + 1, y - 13, 3, 3, '#6b3024');
-    R(c, xx, y - 6, 5, 1, '#dfae6b');
-  }
-  R(c, x - 2, y - 94, 4, 8, '#f5c84c');
-}
-
 function drawBrokenRoadPothole(c: CanvasRenderingContext2D, x: number, y: number, w: number, h: number, puddle: boolean) {
   // Broken asphalt uses stepped, irregular silhouettes rather than rectangular boxes.
   const cx = x + w / 2, cy = y + h / 2;
@@ -264,24 +237,12 @@ export function getBaliBackground(width: number, height: number): HTMLCanvasElem
 
   // 2. Kota Singaraja Lush Courtyard Grass, Stone Pavements & Terracotta Sidewalks (y = 248..height)
   R(c, 0, 248, width, height - 248, '#648b55');
-  // The same earthy, stippled ground palette used in the Kalimantan village.
-  for (let y = 250; y < height; y += 8) for (let x = 0; x < width; x += 8) {
-    const v = hash(x * 0.13, y * 0.13);
-    if (v > .46) R(c, x, y, v > .84 ? 6 : 4, 2, v > .84 ? '#819b62' : '#547b48');
-  }
-  for (let i = 0; i < 240; i++) {
-    const gx = Math.round(hash(i, 1) * (width - 16)) + 8;
-    const gy = 256 + Math.round(hash(i, 2) * (height - 270));
-    R(c, gx, gy, 6, 3, i % 2 === 0 ? '#4f8f46' : '#70b562');
-  }
-
-  // Irregular meadow patches and inset clusters, avoiding a flat single-color lawn.
-  for (let i = 0; i < 230; i++) {
-    const x = Math.floor(hash(i, 211) * width), y = 253 + Math.floor(hash(i, 212) * (height - 260));
-    const col = i % 3 === 0 ? '#78985c' : i % 3 === 1 ? '#5d804d' : '#6e9256';
-    const w = 12 + Math.floor(hash(i, 213) * 28);
-    R(c, x + 3, y, w - 6, 2, col); R(c, x, y + 2, w, 3, col); R(c, x + 4, y + 5, w - 8, 2, col);
-    if (i % 4 === 0) { R(c, x + 7, y - 2, 2, 3, '#476e41'); R(c, x + 9, y - 1, 3, 1, '#93a96d'); }
+  // Subtle short grass tufts: no large rectangular patches or noisy repeated stippling.
+  for (let i = 0; i < 420; i++) {
+    const gx = Math.floor(hash(i, 211) * width), gy = 250 + Math.floor(hash(i, 212) * (height - 250));
+    const color = i % 2 ? '#72935e' : '#5a7e4d';
+    R(c, gx, gy, 3, 1, color);
+    if (i % 3 === 0) R(c, gx + 1, gy - 2, 1, 2, color);
   }
 
   // Harbor Avenue Paving leading from Pier through Candi Bentar to Main Street (x = 212..288, y = 248..430)
@@ -313,6 +274,15 @@ export function getBaliBackground(width: number, height: number): HTMLCanvasElem
     if (rx > 410 && rx < 470) continue; // wiped out by huge pothole!
     if (rx > 690 && rx < 755) continue;
     R(c, rx, 482, 24, 4, '#cfc49b');
+  }
+
+  // Subtle aggregate, tar seams and small exposed stones across the full road.
+  for (let i=0; i<560; i++) {
+    const ax=Math.floor(hash(i,731)*width), ay=428+Math.floor(hash(i,732)*110);
+    R(c,ax,ay,1+(i%3),1,i%4===0?'#777268':i%4===1?'#393c39':'#5d5b55');
+  }
+  for (const [sx,sy] of [[70,455],[252,525],[505,518],[770,438],[1028,518],[1280,447]] as [number,number][]) {
+    for(let j=0;j<7;j++){R(c,sx+j*4,sy+(j%3===0?1:0),4,1,'#3c3c39'); if(j%2===0)R(c,sx+j*4+2,sy+2,2,1,'#777168');}
   }
 
   // Major Broken Road Craters, Cracks, Flooded Potholes, Barriers & Cones!
@@ -358,10 +328,24 @@ export function getBaliBackground(width: number, height: number): HTMLCanvasElem
   // Empty wooden crates beside the shop
   R(c, 774, 376, 24, 22, '#9e7848'); R(c, 774, 376, 24, 3, '#cfa870');
 
-  // Eastern Pura Meru Courtyard
-  R(c, 1054, 268, 174, 128, '#8c3b28');
-  R(c, 1060, 274, 162, 116, '#6ca85e');
-  drawPuraMeru(c, 1140, 366);
+  // Pura precinct: stone paving and terracotta boundary walls, not a flat green box.
+  R(c, 1054, 268, 174, 128, '#6c5848');
+  R(c, 1058, 272, 166, 120, '#aaa18c');
+  for (let yy = 274; yy < 390; yy += 10) {
+    for (let xx = 1060 + ((yy / 10 | 0) % 2) * 8; xx < 1220; xx += 16) {
+      R(c, xx, yy, Math.min(14, 1220 - xx), 8, (xx + yy) % 3 ? '#c3b7a0' : '#b6aa93');
+      R(c, xx + 2, yy + 1, 8, 1, '#d1c4aa');
+    }
+  }
+  // Raised carved rear and side walls with stone caps and brick joints.
+  for (const [wx, wy, ww, wh] of [[1054,268,174,10],[1054,274,8,122],[1220,274,8,122]] as [number,number,number,number][]) {
+    R(c, wx, wy, ww, wh, '#813f2e'); R(c, wx + 1, wy + 1, ww - 2, 3, '#d08860');
+    for (let dx = 3; dx < ww - 2; dx += 12) R(c, wx + dx, wy + 5, 8, 1, '#bb6a4a');
+  }
+  for (const px of [1054,1218]) {
+    R(c,px,280,10,112,'#9b4a32'); R(c,px-2,276,14,5,'#dfaa73');
+    for (let yy=286;yy<390;yy+=9) { R(c,px+1,yy,8,1,'#d0774e'); R(c,px+4,yy+2,1,4,'#6c382d'); }
+  }
 
   // Residential neighborhood south of the boulevard: tiled homes, gardens and paths.
   // Stone footpaths tie the houses into the same continuous town as the main road.
@@ -387,14 +371,6 @@ export function getBaliBackground(width: number, height: number): HTMLCanvasElem
       if (dx % 42 === 0) R(c, x + dx + 6, y, 2, 2, '#f4e3ca');
     }
   }
-  // Dense paving, shrubs and little offering baskets add fine pixel detail.
-  for (let i = 0; i < 90; i++) {
-    const x = 70 + Math.floor(hash(i, 113) * 1300), y = 574 + Math.floor(hash(i, 114) * 174);
-    if ((x > 330 && x < 580) || (x > 1110 && x < 1330)) continue;
-    const col = i % 3 === 0 ? '#9ab37a' : i % 3 === 1 ? '#476e42' : '#71965b';
-    R(c, x, y, 5, 2, col); R(c, x + 2, y - 2, 2, 3, col);
-  }
-
   // Garden precincts, stone lamps, Balinese offerings and coastal palms.
   drawStoneLantern(c, 1068, 387); drawStoneLantern(c, 1210, 387);
   drawOffering(c, 1069, 391); drawOffering(c, 1201, 391); drawOffering(c, 812, 398);
@@ -480,15 +456,6 @@ export function getBaliBackground(width: number, height: number): HTMLCanvasElem
       }
     }
   }
-  // Carved temple roof fringe and shrine pillars.
-  for (const [half, y] of [[35, 313], [26, 295], [17, 279]] as [number,number][]) {
-    for (let x = 1140 - half + 3; x < 1140 + half - 2; x += 4) {
-      R(c, x, y, 2, 2, '#a98b54'); R(c, x, y + 2, 1, 2, '#514332');
-    }
-  }
-  R(c, 1115, 326, 4, 33, '#70513a'); R(c, 1161, 326, 4, 33, '#70513a');
-  R(c, 1117, 328, 2, 29, '#d8b46f'); R(c, 1163, 328, 2, 29, '#d8b46f');
-  for (let y = 342; y < 359; y += 5) for (let x = 1119; x < 1160; x += 7) R(c, x, y, 3, 1, '#c19a57');
   // Carved beams and colorful coffee-warung windows and counter.
   R(c, 434, 315, 148, 5, '#624332'); R(c, 440, 320, 5, 79, '#a47951');
   R(c, 572, 320, 5, 79, '#a47951');
@@ -674,12 +641,12 @@ export function drawBaliDecor(c: CanvasRenderingContext2D, index: number, t: num
     R(c,x+3,y-11,44,8,'#855637');
     for(let i=0;i<5;i++) { const xx=x+4+i*8; R(c,xx,y-23,7,7,'#ab7850');
       R(c,xx+1,y-25,3,3,i%2?'#eabf53':'#82a35b'); R(c,xx+4,y-23,3,3,i%2?'#dc7750':'#e9d47b'); }
-    R(c,x+6,y-7,38,1,'#d2a36a'); return;
+    R(c,x+6,y-7,38,1,'#d2a36a'); for(let dx=5;dx<45;dx+=8){R(c,x+dx,y-10,1,5,'#573b2b'); R(c,x+dx+2,y-9,3,1,'#bb8451');} return;
   }
   if (d.kind === 'bench') {
     R(c,x,y-22,3,22,'#4a392c'); R(c,x+25,y-22,3,22,'#4a392c');
     R(c,x-2,y-26,32,5,'#ad754a'); R(c,x-2,y-18,32,4,'#8a5d3c');
-    R(c,x+1,y-25,25,1,'#d39d6b'); R(c,x+2,y-17,2,2,'#e2b783'); R(c,x+23,y-17,2,2,'#e2b783'); return;
+    R(c,x+1,y-25,25,1,'#d39d6b'); R(c,x+2,y-21,24,1,'#d09a67'); R(c,x+1,y-14,26,1,'#6d482f'); R(c,x+2,y-17,2,2,'#e2b783'); R(c,x+23,y-17,2,2,'#e2b783'); return;
   }
   if (d.kind === 'fence') {
     R(c,x,y-29,4,29,'#604a35'); R(c,x+44,y-29,4,29,'#604a35');
