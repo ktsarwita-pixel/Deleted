@@ -2458,7 +2458,7 @@ export function renderGameWorld(c: CanvasRenderingContext2D, world: GameWorld, v
     for (let i = 0, lim = Math.min(bCount, allTufts.length); i < lim; i++) {
       const tf = allTufts[i];
       const bx = tf.x + Math.sin(t * 1.3 + i) * 24 + wind.dir * 6, by = tf.y - 24 + Math.sin(t * 2.1 + i * 2) * 10;
-      if (bx < aLeft || bx > aRight || by < aTop || by > aBot) return;
+      if (bx < aLeft || bx > aRight || by < aTop || by > aBot) continue;
       const col = ['#f2d36b', '#f0a2b8', '#5cf29b', '#a6c8f0'][i % 4];
       if (Math.floor(t * 12 + i) % 2) { R(c, snap(bx) - 4, snap(by), 4, 4, col); R(c, snap(bx) + 2, snap(by), 4, 4, col); }
       else R(c, snap(bx) - 2, snap(by) - 2, 4, 6, col);
