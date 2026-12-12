@@ -52,6 +52,14 @@ export function drawLombokDock(c:CanvasRenderingContext2D,t:number,motion:boolea
   drawModernFerry(c,1145,156,t,motion);
   R(c,1067,207,68,14,'#2c4a49'); text(c,'LOMBOK',1101,214,'#f8e6a9',9);
 }
+// Pixel-stepped cast shadow: diffuse penumbra, firmer contact at the feet.
+function lombokShadow(c:CanvasRenderingContext2D,x:number,y:number,width:number,length:number) {
+  const px=Math.round(x),py=Math.round(y),half=width/2;
+  c.fillStyle='rgba(31,43,36,0.10)';
+  poly(c,[[px-half,py-2],[px+half,py-2],[px+half+length*.55,py+length*.55],[px-half+length*.65,py+length*.55]],'rgba(31,43,36,0.10)');
+  R(c,px-half+3,py-2,width-6,4,'rgba(29,37,31,0.23)');
+  R(c,px-half+7,py+2,width-14,2,'rgba(29,37,31,0.14)');
+}
 export function renderLombok(c:CanvasRenderingContext2D,w:GameWorld,v:Viewport) {
   const {width,height,scale,x,y}=v;
   c.setTransform(1,0,0,1,0,0); c.imageSmoothingEnabled=false; R(c,0,0,width,height,'#273a3b');
@@ -87,6 +95,7 @@ export function renderLombok(c:CanvasRenderingContext2D,w:GameWorld,v:Viewport) 
   // Each house has its own roof, woven facade, windows and grounded steps.
   for(let xx=70;xx<1440;xx+=210){
     if(xx===700)continue;
+    add(372,()=>lombokShadow(c,xx+72,373,145,24));
     add(373,()=>{
       // Match the full-size citizen used in Bali; enlarge the building, not Wira.
       c.save();c.translate(xx+72,373);c.scale(1.12,1.55);c.translate(-xx-72,-373);
@@ -115,6 +124,7 @@ export function renderLombok(c:CanvasRenderingContext2D,w:GameWorld,v:Viewport) 
     });
   }
   // Claimed shop is a separate depth-sorted building, not painted over passers-by.
+  add(372,()=>lombokShadow(c,770,373,145,24));
   add(373,()=>{
     c.save();c.translate(770,373);c.scale(1.12,1.55);c.translate(-770,-373);
     R(c,695,365,151,7,'#6b5540');R(c,701,309,138,58,'#765043');R(c,706,313,128,50,'#eac59c');
@@ -151,7 +161,7 @@ export function renderLombok(c:CanvasRenderingContext2D,w:GameWorld,v:Viewport) 
   // Coastal palms are rooted in the sand and gently sway, with shadows and coconuts.
   for(const px of [105,540,930,1260]) add(221,()=>{
     const sway=w.reducedMotion?0:Math.round(Math.sin(w.time*.8+px)*2);
-    R(c,px-18,218,41,4,'#bdab87');
+    lombokShadow(c,px+3,220,30,42);R(c,px-18,218,41,4,'#bdab87');
     for(let j=0;j<8;j++){const yy=214-j*6,lean=Math.round(j*.75);R(c,px+lean,yy,8,7,j%2?'#8b6646':'#a57b50');R(c,px+lean+1,yy+2,6,1,'#d0aa73');}
     const top=px+6+sway;R(c,top-5,164,11,6,'#4b6840');
     for(const dir of [-1,1])for(let j=0;j<5;j++){const xx=top+dir*(j*6+3),yy=165+j*3;R(c,xx-(dir<0?5:0),yy,8,4,j%2?'#40764b':'#568b52');R(c,xx-(dir<0?5:0),yy+4,4,3,'#315f40');}
@@ -171,7 +181,7 @@ export function renderLombok(c:CanvasRenderingContext2D,w:GameWorld,v:Viewport) 
   });
   // Trees, lights, benches and produce crates all sort at their actual ground contact.
   for(let xx=50;xx<1440;xx+=160)add(415,()=>{
-    R(c,xx-17,411,38,6,'#63745c');R(c,xx-14,412,32,3,'#a3a98b');R(c,xx,385,5,27,'#76573a');R(c,xx+1,388,2,19,'#b28958');
+    lombokShadow(c,xx+2,414,32,32);R(c,xx-17,411,38,6,'#63745c');R(c,xx-14,412,32,3,'#a3a98b');R(c,xx,385,5,27,'#76573a');R(c,xx+1,388,2,19,'#b28958');
     R(c,xx-16,374,35,16,'#315e47');R(c,xx-21,380,45,9,'#40764f');R(c,xx-12,369,24,8,'#54895b');
     for(let i=0;i<9;i++)R(c,xx-15+(i*9)%34,374+(i*7)%17,5,2,i%2?'#84ad70':'#2c6243');
   });
@@ -181,10 +191,18 @@ export function renderLombok(c:CanvasRenderingContext2D,w:GameWorld,v:Viewport) 
   add(228,()=>{R(c,345,190,3,37,'#58675f');R(c,348,190,16,5,'#c74438');R(c,348,195,16,5,'#f4f0dc');});
   const residents=[{x:120,y:408},{x:330,y:402},{x:510,y:410},{x:650,y:410},{x:900,y:406},{x:1100,y:408},{x:1310,y:410},{x:95,y:555},{x:360,y:554},{x:610,y:555},{x:920,y:554},{x:1190,y:555},{x:1370,y:555},{x:310,y:686},{x:585,y:680},{x:895,y:686},{x:1195,y:682}];
   const people=['bali_woman','bali_man_blue','bu_sari','bali_man_ochre','bali_woman_rose','budi','bali_woman_gold','pak_rt'] as const;
-  residents.forEach((npc,i)=>{const walking=!w.reducedMotion&&i%3===0, phase=w.time*.55+i, dx=walking?Math.round(Math.sin(phase)*12):0, dir=walking?(Math.cos(phase)>=0?'right':'left'):(i%2?'right':'left');
-    add(npc.y,()=>{const img=getFrame({who:people[i%people.length],dir,pose:walking?'walk':'stand',frame:Math.floor(w.time*7+i)%8,blink:false,holding:false,newShoes:false,flutter:0,breath:0,mouth:false,glance:0,sway:0});R(c,npc.x+dx-15,npc.y-3,30,5,'#334a3480');c.drawImage(img,npc.x+dx-36,npc.y-90,72,96);});
+  residents.forEach((npc,i)=>{
+    // Constant walking speed rather than the old tiny, slow sine-wave shuffle.
+    const walking=!w.reducedMotion && i%3!==1, span=76, speed=62;
+    const distance=(w.time*speed+i*29)%(span*2), goingRight=distance<span;
+    const dx=walking?Math.round((goingRight?distance:span*2-distance)-span/2):0;
+    const dir=walking?(goingRight?'right':'left'):(i%2?'right':'left');
+    add(npc.y,()=>{
+      const img=getFrame({who:people[i%people.length],dir,pose:walking?'walk':'stand',frame:walking?Math.floor((w.time*speed+i*29)/10.5)%8:0,blink:false,holding:false,newShoes:false,flutter:0,breath:0,mouth:false,glance:0,sway:0});
+      lombokShadow(c,npc.x+dx,npc.y,28,20);c.drawImage(img,npc.x+dx-36,npc.y-90,72,96);
+    });
   });
-  const p=w.player;add(p.y,()=>{const frame=getFrame({who:'wira',dir:p.dir,pose:p.isMoving?'walk':'stand',frame:Math.floor(p.animFrame/10.5)%8,blink:false,holding:false,newShoes:p.hasNewShoes,flutter:0,breath:0,mouth:false,glance:0,sway:0});R(c,p.x-15,p.y-3,30,5,'#253f3580');c.drawImage(frame,p.x-36,p.y-90,72,96);});
+  const p=w.player;add(p.y,()=>{const frame=getFrame({who:'wira',dir:p.dir,pose:p.isMoving?'walk':'stand',frame:Math.floor(p.animFrame/10.5)%8,blink:false,holding:false,newShoes:p.hasNewShoes,flutter:0,breath:0,mouth:false,glance:0,sway:0});lombokShadow(c,p.x,p.y,30,20);c.drawImage(frame,p.x-36,p.y-90,72,96);});
   layers.sort((a,b)=>a.y-b.y);for(const layer of layers)layer.draw();
   c.setTransform(1,0,0,1,0,0);
 }
