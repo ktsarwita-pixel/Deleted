@@ -127,22 +127,27 @@ function rollerSprite(frame:number) {
     // Both drums are broad cylindrical steel, in protective forks. Grime
     // bands move with the roller's displacement rather than independently.
     for(const x of [9,77]) {
-      // Reverse only the drum faces, keeping the vehicle and driver unchanged.
-      c.save(); c.translate(2*x+29,0); c.scale(-1,1);
-      // Far rim, cylindrical surface, and the near circular end cap.
-      R(c,x+5,34,19,3,'#76633c'); R(c,x+3,36,23,3,'#e4bf72');
-      R(c,x+1,39,26,3,'#554b37');
-      rounded(c,x,40,29,20,'#42564e');
-      rounded(c,x+2,41,22,18,'#83978c');
-      R(c,x+5,42,16,2,'#c9d3bf'); R(c,x+4,44,17,10,'#a9baab');
-      R(c,x+5,44,3,10,'#d6dfc9'); R(c,x+4,55,18,3,'#738a7c');
-      for(let j=0;j<3;j++) {const yy=43+(j*5+frame)%13;R(c,x+9,yy,10,1,'#889f91');}
-      // Near end face and hub, visibly offset from the drum's outer rim.
-      R(c,x+22,42,4,16,'#566e60'); R(c,x+24,44,4,12,'#6c8274');
-      R(c,x+25,46,3,8,'#a8b9a6'); R(c,x+26,48,2,4,'#d0d7bf');
-      R(c,x+25,49,2,2,'#61766a'); R(c,x+2,59,24,2,'#43594e');
-      R(c,x+3,60,20,1,'#a3b6a5');
-      c.restore();
+      // Three-quarter cylinder: broad curved tread, with its circular end
+      // facing the machine's front (right), and a fork outside the drum.
+      R(c,x+4,35,21,2,'#745d38'); R(c,x+2,37,25,2,'#d8b76f');
+      R(c,x+1,39,27,2,'#544d3c');
+      R(c,x+4,40,18,1,'#52665c'); R(c,x+2,41,23,2,'#657b6e');
+      R(c,x+1,43,25,14,'#82998b'); R(c,x+2,57,23,2,'#566e61');
+      R(c,x+4,59,19,2,'#435a50');
+      R(c,x+4,42,17,2,'#cdd9c5'); R(c,x+3,44,18,3,'#b2c4b3');
+      R(c,x+3,47,18,5,'#9bb09f'); R(c,x+3,52,18,4,'#849d8d');
+      R(c,x+4,56,17,2,'#708b79');
+      for(let j=0;j<3;j++) {
+        const yy=44+(j*5+frame)%13;
+        R(c,x+6,yy,12,1,yy<49?'#a3b9a7':'#718b7b');
+      }
+      // Stepped oval end plate, inset bearing and attachment bolt.
+      R(c,x+21,41,4,1,'#536c5e'); R(c,x+20,42,6,2,'#4d6559');
+      R(c,x+20,44,8,12,'#506b5d'); R(c,x+21,56,6,3,'#43594f');
+      R(c,x+22,43,4,2,'#9fb4a2'); R(c,x+21,45,7,9,'#8ba491');
+      R(c,x+22,54,5,3,'#698573'); R(c,x+24,47,3,5,'#c3d0b9');
+      R(c,x+25,48,2,3,'#4c6759'); R(c,x+25,48,1,1,'#ecdfb0');
+      R(c,x+1,43,2,12,'#d0d9bf'); R(c,x+3,59,20,1,'#a0b3a1');
     }
     // Fork fasteners and work lights.
     R(c,38,40,4,4,'#d9b365'); R(c,39,41,1,1,'#fff0bb');
