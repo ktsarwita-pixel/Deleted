@@ -182,6 +182,52 @@ function drawTrafficCone(c: CanvasRenderingContext2D, x: number, y: number) {
   R(c,x-4,y+2,8,1,'#a93b27'); R(c,x-2,y-4,4,1,'#ffffff');
 }
 
+/** Beached jukung: hand-painted hull, bamboo outriggers and fishing gear. */
+function drawBeachJukung(c:CanvasRenderingContext2D,x:number,y:number,variant:number) {
+  const edge='#4d382b', wood='#916947', rope='#e3c896';
+  const red=variant?'#286d7a':'#a84b34', mid=variant?'#5495a0':'#d57952', light=variant?'#a6cfbe':'#e7a475';
+  // Shadow, keel supports and sand underneath keep the boat grounded.
+  R(c,x-9,y+5,113,4,'#a8926b');R(c,x-2,y+8,94,2,'#b59e76');
+  for(const dx of [18,70]) {R(c,x+dx,y+1,8,7,edge);R(c,x+dx+1,y+1,6,2,'#b78a5a');R(c,x+dx-2,y+6,12,2,'#74543b');}
+  // Far outrigger and bamboo booms, tied with dark woven rattan.
+  R(c,x-3,y-20,98,3,edge);R(c,x,y-20,92,2,'#c8aa70');
+  R(c,x-7,y-21,8,3,red);R(c,x+94,y-21,8,3,red);
+  for(const dx of [18,69]) {
+    R(c,x+dx,y-18,3,22,edge);R(c,x+dx+1,y-17,1,19,rope);
+    for(const yy of [-17,-13,-2]) R(c,x+dx-1,y+yy,5,1,'#775337');
+  }
+  // Thick gunwale, open cockpit, ribs and carved curved hull.
+  R(c,x-5,y-10,103,4,edge);R(c,x-3,y-12,99,3,wood);
+  R(c,x+1,y-11,92,2,'#d1a77b');R(c,x+4,y-9,86,4,'#5b4131');
+  R(c,x+8,y-8,78,2,'#ad8053');
+  for(const dx of [20,45,69]){R(c,x+dx,y-10,4,5,'#e1be83');R(c,x+dx,y-7,4,1,'#755239');}
+  for(let row=0;row<5;row++) {
+    const inset=[0,2,4,7,12][row];
+    R(c,x-4+inset,y-6+row*2,100-inset*2,2,row===0?'#e1c99e':row===1?red:row===2?mid:row===3?red:'#514235');
+  }
+  R(c,x+9,y-5,72,1,light); R(c,x+8,y-1,75,1,'#e4d6a8');
+  for(let k=0;k<9;k++){R(c,x+12+k*8,y-3,3,1,'#f0cf72');R(c,x+14+k*8,y-2,1,1,'#653c2c');}
+  // Stepped raised prow, stern fin, painted eye and gold trim.
+  for(let j=0;j<5;j++) {R(c,x+91+j*2,y-11-j*2,4,3,edge);R(c,x+92+j*2,y-12-j*2,2,2,'#e8d6ae');}
+  R(c,x+98,y-22,5,2,'#d5ae57');R(c,x+85,y-7,6,4,'#e8e5cb');R(c,x+88,y-6,2,2,'#2e322b');
+  R(c,x-7,y-17,4,10,edge);R(c,x-6,y-18,2,9,'#d4b57e');R(c,x-8,y-19,5,2,'#d7a94d');
+  // Low furled striped sail and mast do not obscure the route or pier.
+  R(c,x+48,y-34,3,24,edge);R(c,x+49,y-34,1,22,'#e3c58a');
+  for(let j=0;j<11;j++) {
+    const xx=x+29+j*4, yy=y-14-Math.floor(j*.9);
+    R(c,xx,yy,4,3,edge);R(c,xx,yy+1,4,2,j%3===0?red:j%3===1?'#eee3c5':'#d4b25f');
+  }
+  R(c,x+51,y-34,11,2,variant?'#e6ded0':'#c64d34');R(c,x+51,y-32,11,2,'#f2e8ce');
+  // Near bamboo float and a pair of lashings; each is stepped and outlined.
+  R(c,x+3,y+10,91,3,edge);R(c,x+6,y+10,85,2,'#d3ba80');R(c,x+13,y+10,25,1,'#f0dda8');
+  for(const dx of [18,69]){R(c,x+dx,y+3,3,9,wood);R(c,x+dx+1,y+3,1,7,'#edcf97');R(c,x+dx-2,y+7,7,2,'#57412d');R(c,x+dx-1,y+7,5,1,'#dbba7c');}
+  R(c,x,y+9,5,3,red);R(c,x+93,y+9,5,3,red);
+  // Fishing net, basket and a coiled line: muted, detailed coastal props.
+  R(c,x+32,y-10,12,3,'#728873');R(c,x+34,y-12,8,3,'#a5b89b');
+  for(let j=0;j<3;j++){R(c,x+34+j*3,y-11,1,3,'#e0d6ae');R(c,x+34,y-10+j,8,1,'#768d7d');}
+  R(c,x+58,y-11,10,4,'#775536');R(c,x+59,y-12,8,2,'#d0a367');R(c,x+60,y-10,1,2,'#dfbd83');R(c,x+64,y-10,1,2,'#dfbd83');
+}
+
 export function getBaliBackground(width: number, height: number): HTMLCanvasElement {
   if (cachedBaliBg) return cachedBaliBg;
   const cv = document.createElement('canvas');
@@ -419,16 +465,13 @@ export function getBaliBackground(width: number, height: number): HTMLCanvasElem
     R(c, x, 342, 9, 7, '#b7814c'); R(c, x + 1, 340, 3, 3, '#e4b64e');
     R(c, x + 5, 341, 3, 3, '#7b9b4d');
   }
-  // Painted fishing boats and coiled rope on the beach, away from the playable pier.
-  for (const x of [110, 1190]) {
-    R(c, x, 225, 67, 7, '#68402e'); R(c, x + 4, 226, 59, 4, '#bd593d');
-    R(c, x + 7, 230, 52, 2, '#e8c873'); R(c, x + 12, 219, 3, 7, '#94704b');
-    R(c, x + 51, 219, 3, 7, '#94704b'); R(c, x + 8, 218, 49, 2, '#e6d5a7');
-    R(c, x + 27, 215, 2, 5, '#6a4b2e');
-  }
-  for (const x of [170, 1110]) {
-    R(c, x, 234, 15, 4, '#a78355'); R(c, x + 2, 233, 11, 1, '#f2deb0');
-    R(c, x + 3, 235, 8, 1, '#dfbd7c');
+  // Two grounded, hand-painted fishing jukung on the beach; the pier boat and
+  // voyage sprite retain their original scale and route.
+  drawBeachJukung(c, 87, 220, 0);
+  drawBeachJukung(c, 1180, 220, 1);
+  for (const x of [188, 1120]) {
+    R(c,x,234,17,5,'#9c7d56');R(c,x+2,233,13,2,'#ddc18a');
+    R(c,x+4,235,9,2,'#b69663');R(c,x+6,235,5,1,'#eee0b8');
   }
 
   // Candi Bentar Harbor Gateway & Frangipani Trees
