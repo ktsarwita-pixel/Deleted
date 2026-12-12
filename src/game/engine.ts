@@ -502,7 +502,7 @@ export class GameEngine {
     else if(age<14){p.x=lerp(800,770,(age-12)/2);p.y=lerp(545,393,(age-12)/2);p.dir='up';p.isMoving=true;}
     else if(age<15.4){p.x=770;p.y=393;p.dir='up';p.isMoving=false;if(!w.lombokShopOpened){w.lombokShopOpened=true;this.burst(770,320,20,'#f8b1ae');this.notify('Toko Strawberry Wira resmi dibuka!', 'success');this.publish(true);}}
     else {this.finishLombokCutscene();return;}
-    if(p.isMoving)p.animFrame+=dt*9;
+    if(p.isMoving)p.animFrame+=dt*125;
   }
   private finishLombokCutscene() {
     const w=this.world,p=w.player;w.lombokCutsceneAge=null;w.lombokShopOpened=true;

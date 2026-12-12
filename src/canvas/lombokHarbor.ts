@@ -59,7 +59,13 @@ export function renderLombok(c:CanvasRenderingContext2D,w:GameWorld,v:Viewport) 
   // Ground is always painted first; everything with height is sorted by its feet.
   R(c,0,0,1440,190,'#498f9b');R(c,0,0,1440,15,'#6cabb0');
   for(let i=0;i<160;i++){const xx=(i*127)%1440, yy=8+(i*37)%175, wave=w.reducedMotion?0:Math.round(Math.sin(w.time*.7+i)*2);R(c,xx+wave,yy,7+i%19,1,i%3?'#88c3be':'#c1ded1');if(i%4===0)R(c,xx+4+wave,yy+2,5,1,'#6aa9a8');}
-  R(c,0,190,1440,38,'#d8c69e');R(c,0,226,1440,3,'#9f9277');
+  // Turquoise shallows, translucent sandbars and a gently advancing foam edge.
+  R(c,0,151,1440,39,'#65aeb0'); R(c,0,174,1440,16,'#82c0b8');
+  for(let i=0;i<72;i++){const xx=(i*173)%1440, yy=153+(i*11)%32;R(c,xx,yy,17+i%15,1,i%2?'#a3d4c4':'#75bab3');}
+  R(c,0,190,1440,38,'#d8c69e');R(c,0,190,1440,5,'#e7d7b3');R(c,0,226,1440,3,'#9f9277');
+  for(let i=0;i<90;i++){const xx=(i*83)%1440,phase=w.reducedMotion?0:Math.sin(w.time*1.05+xx*.018),yy=188+Math.round(phase*2);R(c,xx,yy,12+(i%4)*3,1,'#f0ead0');if(i%3===0)R(c,xx+5,yy+2,6,1,'#d0e3cc');}
+  // A few shells and damp sand flecks sit above, not in front of, the surf.
+  for(let i=0;i<48;i++){const xx=(i*193+30)%1440,yy=199+(i*13)%22;R(c,xx,yy,3,2,i%3?'#ede0c2':'#b68c73');R(c,xx+1,yy,1,1,'#fff0d5');}
   for(let i=0;i<200;i++){const xx=(i*97)%1440,yy=192+(i*17)%33;R(c,xx,yy,2+i%5,1,i%3?'#e8d7ad':'#b7a47e');}
   R(c,0,228,1440,192,'#c7b999');R(c,0,228,1440,50,'#bbac8c');
   for(let yy=232;yy<276;yy+=12)for(let xx=(yy%24)*2;xx<1440;xx+=38){R(c,xx,yy,37,1,'#a99d82');R(c,xx,yy,1,12,'#a99d82');R(c,xx+3,yy+2,17,1,'#e1d2ad');}
@@ -85,11 +91,20 @@ export function renderLombok(c:CanvasRenderingContext2D,w:GameWorld,v:Viewport) 
       R(c,xx-5,366,155,7,'#796749');R(c,xx+1,372,142,4,'#a89a77');
       R(c,xx+5,299,135,67,'#6c5039');R(c,xx+10,305,125,57,'#d1af80');
       for(let yy=309;yy<360;yy+=6){R(c,xx+11,yy,123,1,'#aa855d');for(let dx=14;dx<125;dx+=12){R(c,xx+dx+(yy%2)*3,yy+1,2,4,'#e2c69b');R(c,xx+dx+4,yy+2,3,1,'#b28e65');}}
-      for(let row=0;row<16;row++){const inset=Math.abs(row-8)*6, ry=267+row*3;R(c,xx-4+inset,ry,152-inset*2,4,row%3?'#725337':'#9a7650');for(let k=inset+3;k<146-inset;k+=13)R(c,xx+k,ry+1,7,1,row%2?'#b18e5d':'#624932');}
+      // Pitched Sasak thatch: broad eaves, narrow ridge, individual straw courses.
+      const variant=Math.floor((xx-70)/210)%3;
+      poly(c,[[xx-7,312],[xx+21,272],[xx+54,262],[xx+91,262],[xx+124,272],[xx+151,312]],variant===1?'#694d37':'#715139');
+      for(let row=0;row<16;row++){const ry=264+row*3,inset=Math.max(0,47-row*3);R(c,xx+inset,ry,144-inset*2,2,row%3?'#84613f':'#a98759');for(let k=inset+3;k<141-inset;k+=11)R(c,xx+k,ry+1,6,1,(k+row)%2?'#bf9a68':'#5c4531');}
+      R(c,xx+46,261,53,3,'#583f2e');R(c,xx+50,260,45,1,'#c1a072');
+      R(c,xx-7,311,158,4,'#523e30');
       R(c,xx+4,312,137,5,'#49392d');R(c,xx+9,310,128,2,'#d8b37b');
       R(c,xx+53,330,32,36,'#45372d');R(c,xx+56,333,26,33,'#8a6949');for(let j=0;j<3;j++)R(c,xx+59+j*8,334,1,30,'#634b38');R(c,xx+73,350,2,2,'#edc57d');
       for(const dx of [19,100]){R(c,xx+dx-2,328,27,22,'#6a4c36');R(c,xx+dx,330,23,18,'#3c5d57');R(c,xx+dx+2,332,19,14,'#9dc1ad');R(c,xx+dx+11,332,2,14,'#6b5740');R(c,xx+dx+2,337,19,2,'#6b5740');R(c,xx+dx-3,349,29,3,'#60462f');}
       R(c,xx+49,366,39,3,'#725740');R(c,xx+45,369,47,3,'#c9af83');
+      // Porch columns, hanging lanterns and patterned timber panels.
+      for(const dx of [4,136]){R(c,xx+dx,318,4,47,'#634631');R(c,xx+dx+1,319,1,44,'#c79c68');R(c,xx+dx-2,364,8,3,'#4f3b2d');}
+      R(c,xx+45,319,2,5,'#6f513b');R(c,xx+42,324,8,8,'#ab6745');R(c,xx+44,325,4,5,'#f5cb78');
+      for(let j=0;j<4;j++){R(c,xx+10+j*31,320,19,3,'#ae8156');R(c,xx+13+j*31,321,3,1,'#e8c897');}
       for(const dx of [8,130]){R(c,xx+dx,356,7,9,'#aa593e');R(c,xx+dx-2,352,11,5,'#54834d');R(c,xx+dx+1,350,5,3,'#d77c67');}
     });
   }
@@ -121,6 +136,27 @@ export function renderLombok(c:CanvasRenderingContext2D,w:GameWorld,v:Viewport) 
     add(710,()=>{for(let xx=left;xx<left+236;xx+=24){R(c,xx,699,5,12,'#963a30');R(c,xx-1,698,7,3,'#f17964');}R(c,left,703,236,3,'#cc5040');R(c,left,706,236,1,'#963a30');});
     add(586,()=>{R(c,left+8,573,42,10,'#634735');text(c,picked?'SUDAH':'KEBUN',left+29,578,'#f5dcb1',5);});
   }
+  // Coastal palms are rooted in the sand and gently sway, with shadows and coconuts.
+  for(const px of [105,540,930,1260]) add(221,()=>{
+    const sway=w.reducedMotion?0:Math.round(Math.sin(w.time*.8+px)*2);
+    R(c,px-18,218,41,4,'#bdab87');
+    for(let j=0;j<8;j++){const yy=214-j*6,lean=Math.round(j*.75);R(c,px+lean,yy,8,7,j%2?'#8b6646':'#a57b50');R(c,px+lean+1,yy+2,6,1,'#d0aa73');}
+    const top=px+6+sway;R(c,top-5,164,11,6,'#4b6840');
+    for(const dir of [-1,1])for(let j=0;j<5;j++){const xx=top+dir*(j*6+3),yy=165+j*3;R(c,xx-(dir<0?5:0),yy,8,4,j%2?'#40764b':'#568b52');R(c,xx-(dir<0?5:0),yy+4,4,3,'#315f40');}
+    R(c,top-5,166,5,5,'#765638');R(c,top+1,167,5,5,'#6b4b32');R(c,top-4,167,2,1,'#c29b64');
+  });
+  // Beach umbrellas and woven loungers set back on the sand, clear of the pier.
+  for(const bx of [420,760,1140,1380])add(224,()=>{
+    R(c,bx-15,220,34,3,'#b8a17c');R(c,bx-1,190,2,31,'#705b43');
+    R(c,bx-23,190,46,4,'#994b40');R(c,bx-19,186,38,5,'#e8765d');R(c,bx-12,182,24,4,'#f1dbb1');R(c,bx-4,179,8,3,'#dd6a54');
+    for(let j=0;j<5;j++)R(c,bx-20+j*9,191,5,2,j%2?'#f5dfb8':'#c55749');
+    R(c,bx+8,213,23,3,'#73563c');R(c,bx+10,210,18,3,'#e1c18b');R(c,bx+10,216,2,4,'#694e38');R(c,bx+27,216,2,4,'#694e38');
+  });
+  // Street flower boxes and market baskets give each block a lived-in foreground.
+  for(const dx of [210,560,1020,1370])add(414,()=>{
+    R(c,dx-14,407,29,7,'#6e4b37');R(c,dx-12,404,25,5,'#a66e4a');R(c,dx-10,401,21,4,'#467d4b');
+    for(let j=0;j<5;j++){R(c,dx-9+j*5,399-(j%2)*2,3,3,j%2?'#f2b3a2':'#f4d88f');R(c,dx-8+j*5,400-(j%2)*2,1,1,'#fff3cb');}
+  });
   // Trees, lights, benches and produce crates all sort at their actual ground contact.
   for(let xx=50;xx<1440;xx+=160)add(415,()=>{
     R(c,xx-17,411,38,6,'#63745c');R(c,xx-14,412,32,3,'#a3a98b');R(c,xx,385,5,27,'#76573a');R(c,xx+1,388,2,19,'#b28958');
@@ -133,8 +169,8 @@ export function renderLombok(c:CanvasRenderingContext2D,w:GameWorld,v:Viewport) 
   add(228,()=>{R(c,345,190,3,37,'#58675f');R(c,348,190,16,5,'#c74438');R(c,348,195,16,5,'#f4f0dc');});
   const residents=[{x:120,y:408},{x:330,y:402},{x:510,y:410},{x:650,y:410},{x:900,y:406},{x:1100,y:408},{x:1310,y:410},{x:95,y:555},{x:360,y:554},{x:610,y:555},{x:920,y:554},{x:1190,y:555},{x:1370,y:555},{x:310,y:686},{x:585,y:680},{x:895,y:686},{x:1195,y:682}];
   const people=['bali_woman','bali_man_blue','bu_sari','bali_man_ochre','bali_woman_rose','budi','bali_woman_gold','pak_rt'] as const;
-  residents.forEach((npc,i)=>{const walking=!w.reducedMotion&&i%3===0, dx=walking?Math.round(Math.sin(w.time*.55+i)*12):0;
-    add(npc.y,()=>{const img=getFrame({who:people[i%people.length],dir:i%2?'right':'left',pose:walking?'walk':'stand',frame:Math.floor(w.time*1.5+i)%8,blink:false,holding:false,newShoes:false,flutter:0,breath:0,mouth:false,glance:0,sway:0});R(c,npc.x+dx-11,npc.y-3,22,4,'#334a3480');c.drawImage(img,npc.x+dx-27,npc.y-72,54,72);});
+  residents.forEach((npc,i)=>{const walking=!w.reducedMotion&&i%3===0, phase=w.time*.55+i, dx=walking?Math.round(Math.sin(phase)*12):0, dir=walking?(Math.cos(phase)>=0?'right':'left'):(i%2?'right':'left');
+    add(npc.y,()=>{const img=getFrame({who:people[i%people.length],dir,pose:walking?'walk':'stand',frame:Math.floor(w.time*7+i)%8,blink:false,holding:false,newShoes:false,flutter:0,breath:0,mouth:false,glance:0,sway:0});R(c,npc.x+dx-11,npc.y-3,22,4,'#334a3480');c.drawImage(img,npc.x+dx-27,npc.y-72,54,72);});
   });
   const p=w.player;add(p.y,()=>{const frame=getFrame({who:'wira',dir:p.dir,pose:p.isMoving?'walk':'stand',frame:Math.floor(p.animFrame/10.5)%8,blink:false,holding:false,newShoes:p.hasNewShoes,flutter:0,breath:0,mouth:false,glance:0,sway:0});R(c,p.x-15,p.y-3,30,5,'#253f3580');c.drawImage(frame,p.x-36,p.y-96,72,96);});
   layers.sort((a,b)=>a.y-b.y);for(const layer of layers)layer.draw();
