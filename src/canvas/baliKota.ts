@@ -8,27 +8,6 @@ export const BALI_CUTSCENE_DURATION = 9.2;
 
 let cachedBaliBg: HTMLCanvasElement | null = null;
 
-// Five-by-seven bitmap lettering keeps every sign crisp and independent of web-font loading.
-const SIGN_GLYPHS: Record<string, string[]> = {
- A:['01110','10001','10001','11111','10001','10001','10001'], B:['11110','10001','10001','11110','10001','10001','11110'],
- D:['11110','10001','10001','10001','10001','10001','11110'], E:['11111','10000','10000','11110','10000','10000','11111'],
- G:['01111','10000','10000','10111','10001','10001','01110'], I:['111','010','010','010','010','010','111'],
- J:['00111','00010','00010','00010','10010','10010','01100'], K:['10001','10010','10100','11000','10100','10010','10001'],
- L:['10000','10000','10000','10000','10000','10000','11111'], N:['10001','11001','11001','10101','10011','10011','10001'],
- O:['01110','10001','10001','10001','10001','10001','01110'], P:['11110','10001','10001','11110','10000','10000','10000'],
- R:['11110','10001','10001','11110','10100','10010','10001'], S:['01111','10000','10000','01110','00001','00001','11110'],
- T:['11111','00100','00100','00100','00100','00100','00100'], U:['10001','10001','10001','10001','10001','10001','01110'],
- ' ':['000','000','000','000','000','000','000'],
-};
-function pixelSignText(c: CanvasRenderingContext2D, text: string, cx: number, y: number, color: string) {
-  const glyphs = [...text].map(ch => SIGN_GLYPHS[ch] || SIGN_GLYPHS[' ']);
-  const width = glyphs.reduce((sum, glyph) => sum + glyph[0].length + 1, -1);
-  let x = Math.round(cx - width / 2);
-  for (const glyph of glyphs) {
-    glyph.forEach((row, yy) => [...row].forEach((pixel, xx) => { if (pixel === '1') R(c, x + xx, y + yy, 1, 1, color); }));
-    x += glyph[0].length + 1;
-  }
-}
 
 function drawFrangipaniTree(c: CanvasRenderingContext2D, x: number, y: number, scale = 1) {
   // Use the same layered, outlined pixel-tree sprites as the Kalimantan mainland.
@@ -625,8 +604,6 @@ function paintBaliShopSignAndBooth(
     R(c, cx - 58, sy - 14, 116, 27, '#39291e');
     R(c, cx - 55, sy - 11, 110, 21, '#7d6954');
     R(c, cx - 55, sy - 11, 110, 2, '#b39b7a');
-    pixelSignText(c, 'TOKO KOSONG', cx, sy - 7, '#f1e7ce');
-    pixelSignText(c, 'TUTUP', cx, sy + 2, '#f1e7ce');
     return;
   }
 
@@ -667,8 +644,6 @@ function paintBaliShopSignAndBooth(
   // Gold corner Balinese lotus ornaments
   R(c, cx - 68, sy - 12, 5, 5, '#ffe28a');
   R(c, cx + 63, sy - 12, 5, 5, '#ffe28a');
-  pixelSignText(c, 'BUKA DONASI', cx, sy - 10, '#fff1b2');
-  pixelSignText(c, 'PERBAIKAN JALAN', cx, sy, '#fff1b2');
 
   // Twenty small, coordinated details turn the formerly shuttered shop into an
   // inviting, open community post. They only appear after the sign is replaced.
@@ -744,6 +719,25 @@ function paintBaliShopSignAndBooth(
 // keeps animated bunting, sign lettering and the refreshed facade as crisp as the
 // cached building, even when the camera zoom is fractional.
 let shopLayer: HTMLCanvasElement | undefined;
+// Text is rasterized separately at four times world resolution so small letters
+// keep their shapes at fractional camera zoom rather than losing bitmap strokes.
+const shopTextLayers: Partial<Record<'open' | 'closed', HTMLCanvasElement>> = {};
+function getShopTextLayer(replaced: boolean): HTMLCanvasElement {
+  const key = replaced ? 'open' : 'closed';
+  if (shopTextLayers[key]) return shopTextLayers[key]!;
+  const canvas = document.createElement('canvas');
+  canvas.width = 140 * 4; canvas.height = 24 * 4;
+  const ctx = canvas.getContext('2d')!;
+  ctx.scale(4, 4);
+  ctx.textAlign = 'center'; ctx.textBaseline = 'middle';
+  ctx.fillStyle = replaced ? '#fff5cd' : '#f7eedb';
+  ctx.font = 'bold 8px Arial, sans-serif';
+  ctx.fillText(replaced ? 'BUKA DONASI' : 'TOKO KOSONG', 70, 8);
+  ctx.font = 'bold 8px Arial, sans-serif';
+  ctx.fillText(replaced ? 'PERBAIKAN JALAN' : 'TUTUP', 70, 16.5, 124);
+  shopTextLayers[key] = canvas;
+  return canvas;
+}
 export function drawBaliShopSignAndBooth(c: CanvasRenderingContext2D, replaced: boolean, t: number, wind: Wind, motion: boolean) {
   if (!shopLayer) { shopLayer = document.createElement('canvas'); shopLayer.width = 190; shopLayer.height = 170; }
   const layer = shopLayer.getContext('2d')!;
@@ -756,6 +750,9 @@ export function drawBaliShopSignAndBooth(c: CanvasRenderingContext2D, replaced: 
   const smoothing = c.imageSmoothingEnabled;
   c.imageSmoothingEnabled = false;
   c.drawImage(shopLayer, 785, 250);
+  // Only the lettering is filtered; the pixel-art building remains unsmoothed.
+  c.imageSmoothingEnabled = true;
+  c.drawImage(getShopTextLayer(replaced), 810, 304, 140, 24);
   c.imageSmoothingEnabled = smoothing;
 }
 
