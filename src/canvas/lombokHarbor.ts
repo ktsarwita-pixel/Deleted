@@ -41,7 +41,12 @@ export function drawModernFerry(c: CanvasRenderingContext2D, x:number, y:number,
 export function drawLombokDock(c:CanvasRenderingContext2D,t:number,motion:boolean){
   // The pier joins the beach and stays separate from the original jukung dock.
   R(c,1064,126,74,92,'#5a6861'); R(c,1068,130,66,84,'#b3b19b');
-  for(let y=136;y<212;y+=12){R(c,1068,y,66,1,'#848e81');R(c,1072,y+2,58,1,'#d8d5ba');}
+  for(let y=136;y<212;y+=12){R(c,1068,y,66,1,'#848e81');R(c,1072,y+2,58,1,'#d8d5ba');
+    R(c,1068+(Math.floor(y/12)%2)*30,y-11,1,11,'#999f90');}
+  R(c,1067,130,3,82,'#d8d4b9');R(c,1132,130,3,82,'#6f8178');
+  for(let y=135;y<205;y+=18){R(c,1074,y,3,3,'#e7dbb9');R(c,1126,y,3,3,'#e7dbb9');}
+  R(c,1072,157,5,8,'#526b65');R(c,1071,155,8,2,'#ede0b8');
+  R(c,1125,157,5,8,'#526b65');R(c,1124,155,8,2,'#ede0b8');
   for(let y=142;y<212;y+=20){R(c,1061,y,5,8,'#536566');R(c,1137,y,5,8,'#536566');}
   R(c,1060,215,84,4,'#d4c9a3');
   drawModernFerry(c,1145,156,t,motion);
@@ -81,7 +86,11 @@ export function renderLombok(c:CanvasRenderingContext2D,w:GameWorld,v:Viewport) 
   for(let xx=0;xx<1440;xx+=24){R(c,xx,531,1,20,'#a7ac9b');R(c,xx+12,551,1,14,'#a7ac9b');}
   for(let xx=380;xx<1440;xx+=410){R(c,xx,401,34,5,'#674a35');R(c,xx+2,397,30,3,'#ba8c5b');R(c,xx+3,405,3,7,'#514333');R(c,xx+28,405,3,7,'#514333');}
   R(c,345,190,3,37,'#58675f');R(c,348,190,16,5,'#c74438');R(c,348,195,16,5,'#f4f0dc');
-  R(c,232,122,74,108,'#81918b'); R(c,236,126,66,100,'#d4cfb6'); for(let yy=132;yy<226;yy+=12)R(c,238,yy,62,1,'#a3a795');
+  R(c,232,122,74,108,'#81918b'); R(c,236,126,66,100,'#d4cfb6');
+  for(let yy=132;yy<226;yy+=12){R(c,238,yy,62,1,'#a3a795');R(c,238+(Math.floor(yy/12)%2)*30,yy-10,1,10,'#b5b9a5');}
+  R(c,235,126,3,99,'#e7ddbe');R(c,301,126,3,99,'#74877e');
+  for(let yy=136;yy<220;yy+=18){R(c,240,yy,3,3,'#f4e7c7');R(c,296,yy,3,3,'#f4e7c7');}
+  for(let yy=140;yy<220;yy+=20){R(c,230,yy,4,8,'#536c68');R(c,305,yy,4,8,'#536c68');}
   drawModernFerry(c,307,158,w.time,!w.reducedMotion);
   R(c,228,220,82,16,'#264d4d');text(c,'BALI',269,228,'#f7e7b1',10);
   const p=w.player; const frame=getFrame({who:'wira',dir:p.dir,pose:p.isMoving?'walk':'stand',frame:Math.floor(p.animFrame/10.5)%8,blink:false,holding:false,newShoes:p.hasNewShoes,flutter:0,breath:0,mouth:false,glance:0,sway:0});
@@ -103,6 +112,12 @@ function harborBackdrop(c:CanvasRenderingContext2D, t:number, departing:boolean,
   poly(c,[[0,154],[0,136],[47,128],[97,94],[145,126],[216,145],[271,154]],'#95b5a3');
   poly(c,[[297,154],[365,138],[405,140],[476,99],[523,128],[590,139],[700,147],[700,154]],'#7da493');
   poly(c,[[0,154],[0,146],[82,140],[155,149],[225,143],[306,153],[394,144],[469,149],[568,139],[700,148],[700,158]],'#628879');
+  // Shaded ridges and a continuous distant shoreline establish depth.
+  poly(c,[[46,137],[97,94],[114,108],[94,103],[77,122]],'#a7c2ac');
+  poly(c,[[424,132],[476,99],[491,112],[475,108],[453,125]],'#8fb2a0');
+  R(c,0,150,700,6,'#5e8173');
+  for(let i=0;i<58;i++){const x=(i*67)%700, y=146+(i*13)%5;
+    R(c,x,y,8+i%6,5,'#577c6b');R(c,x+2,y-2,5,3,i%2?'#6b9179':'#668b74');}
   R(c,0,154,700,236,'#478e9a');R(c,0,154,700,10,'#77b3b1');
   for(let i=0;i<85;i++){
     const y=165+(i*43)%220, speed=3+(y-155)*.07;
@@ -122,19 +137,48 @@ function harborBackdrop(c:CanvasRenderingContext2D, t:number, departing:boolean,
   else {poly(c,[[hx-4,137],[hx+7,132],[hx+24,119],[hx+40,132],[hx+53,137]],'#806447');R(c,hx+2,136,44,2,'#b69b70');}
   R(c,hx+20,140,8,10,'#635c4b');R(c,hx+7,140,7,5,'#71918a');R(c,hx+34,140,7,5,'#71918a');
   R(c,hx-3,150,54,3,'#8c9879');
+  R(c,hx+2,138,44,1,'#e4d5ae');R(c,hx+19,139,10,1,'#655a49');
+  R(c,hx+6,139,9,1,'#e3d3ad');R(c,hx+33,139,9,1,'#e3d3ad');
+  R(c,hx+22,141,1,9,'#ad9a76');R(c,hx+26,144,1,1,'#e2ce94');
+  // Palm trunks meet the shore; small foliage gives the coast texture.
+  const palm=departing?83:611;
+  R(c,palm,140,3,19,'#846b50');R(c,palm+2,137,2,6,'#a28b61');
+  poly(c,[[palm+2,137],[palm-12,133],[palm-18,137],[palm-8,136]],'#477657');
+  poly(c,[[palm+2,137],[palm+8,130],[palm+17,132],[palm+9,134]],'#578861');
+  poly(c,[[palm+2,137],[palm+16,137],[palm+20,141],[palm+9,139]],'#3d7154');
+  for(let i=0;i<10;i++){const px=departing?5+i*10:695-i*10,py=160+(i%3)*3;R(c,px,py,6,2,i%2?'#648b68':'#7b9e75');}
+  // Shoreline edge and wet sand physically connect the land to the sea.
+  for(let i=0;i<7;i++){const px=departing?75+i*7:625-i*7,py=157+i*4;R(c,px,py,11,2,'#e0d3ad');R(c,px+2,py+2,8,1,'#8ebbb0');}
   // The quay has a visible top, front thickness, end face and support piles.
   const x=departing?0:520;
   const top=departing?[[0,194],[155,194],[180,205],[180,224],[0,224]]:[[545,194],[700,194],[700,224],[520,224],[520,205]];
   for(let i=0;i<4;i++){const px=x+18+i*46;R(c,px,250,9,61,'#3c605d');R(c,px+2,253,3,53,'#769083');R(c,px-4,307,17,3,'#85b9ad');}
+  // Cross-braced understructure, footings and water reflections.
+  for(let i=0;i<3;i++){const px=x+24+i*46;
+    poly(c,[[px,255],[px+3,255],[px+43,301],[px+40,301]],'#668378');
+    poly(c,[[px+38,255],[px+41,255],[px+3,301],[px,301]],'#55796f');}
+  R(c,x,249,180,5,'#425f59');R(c,x,252,180,2,'#91a596');
+  for(let i=0;i<4;i++){const px=x+18+i*46;R(c,px-4,312,19,2,'#b1d4bf');R(c,px-1,316,12,1,'#76b0a9');}
   R(c,x,223,180,30,'#78877b');R(c,x,225,180,20,'#a5a993');R(c,x,245,180,5,'#63796e');
   for(let xx=x;xx<x+180;xx+=28){R(c,xx,226,1,18,'#8a9a87');R(c,xx+3,237,20,1,'#bdc0a6');}
   poly(c,top as [number,number][],'#c9c3a8');
   c.save();c.beginPath();c.moveTo(top[0][0],top[0][1]);for(let i=1;i<top.length;i++)c.lineTo(top[i][0],top[i][1]);c.closePath();c.clip();
   for(let yy=197;yy<224;yy+=7){R(c,x,yy,180,1,'#9fa898');for(let xx=x+(yy%14?14:0);xx<x+180;xx+=28)R(c,xx,yy,1,7,'#aab1a0');}
-  R(c,x,220,180,3,'#e4d8b8');c.restore();
+  // Safety stripe and small anti-slip seams follow the waterfront edge.
+  R(c,x,219,180,4,'#d9c48d');
+  for(let i=0;i<9;i++)R(c,x+i*22,220,9,2,'#705e46');
+  for(let i=0;i<11;i++){const px=x+6+i*16;R(c,px,203+(i%3)*5,2,1,'#e6dec2');}
+  c.restore();
   // Rails stay at the back of the deck; the front is open to the ferry.
   for(let i=0;i<4;i++){const px=x+20+i*43;R(c,px,184,3,12,'#637771');R(c,px-2,182,7,3,'#ddd4b5');}
-  R(c,x+20,187,130,2,'#ded1ae');
+  R(c,x+20,187,130,2,'#ded1ae');R(c,x+20,192,130,1,'#899d8f');
+  // Working harbor details are behind the walking route, not blocking it.
+  const lamp=x+(departing?16:164);
+  R(c,lamp,160,3,34,'#576e65');R(c,lamp-4,158,11,3,'#4a615d');
+  R(c,lamp-2,155,7,4,'#ecd9a0');R(c,lamp-1,156,4,2,'#fff0bd');
+  const life=x+(departing?72:105);
+  R(c,life,183,11,10,'#bd5041');R(c,life+2,185,7,6,'#f0dcb4');R(c,life+4,187,3,2,'#668c79');
+  R(c,life+4,183,3,2,'#f6e9cf');R(c,life+4,191,3,2,'#f6e9cf');
   const edge=departing?174:520;
   for(const yy of [226,237,246]){R(c,edge,yy,6,8,'#344d4a');R(c,edge+1,yy+1,3,6,'#6d8075');}
   R(c,x+148,212,14,4,'#566b61');R(c,x+151,207,8,6,'#394f4b');R(c,x+149,206,12,2,'#9dab97');
