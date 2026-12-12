@@ -108,7 +108,10 @@ function harborBackdrop(c:CanvasRenderingContext2D, t:number, departing:boolean,
   // sit on the far shore, never over open water.
   R(c,0,0,700,390,'#afd3cc');R(c,0,100,700,54,'#d5e4d2');
   R(c,568,31,25,25,'#f6e2ae');R(c,573,27,15,33,'#f6e2ae');
-  for(let i=0;i<5;i++){const x=((i*181+(reduced?0:t*1.5))%820)-80,y=34+(i%3)*22;R(c,x,y,64,4,'#e5eee1');R(c,x+10,y-4,39,4,'#e5eee1');}
+  for(let i=0;i<5;i++){const x=((i*181+(reduced?0:t*1.5))%820)-80,y=34+(i%3)*22;
+    R(c,x,y,64,4,'#e5eee1');R(c,x+10,y-4,39,4,'#e5eee1');R(c,x+21,y+4,33,2,'#d0e4da');}
+  for(let i=0;i<3;i++){const bx=((i*180+(reduced?0:t*5))%760)-30,by=67+i*12,wing=reduced?0:Math.round(Math.sin(t*4+i));
+    R(c,bx,by+wing,4,1,'#678e89');R(c,bx+4,by+1,3,1,'#678e89');R(c,bx+7,by+wing,4,1,'#678e89');}
   poly(c,[[0,154],[0,136],[47,128],[97,94],[145,126],[216,145],[271,154]],'#95b5a3');
   poly(c,[[297,154],[365,138],[405,140],[476,99],[523,128],[590,139],[700,147],[700,154]],'#7da493');
   poly(c,[[0,154],[0,146],[82,140],[155,149],[225,143],[306,153],[394,144],[469,149],[568,139],[700,148],[700,158]],'#628879');
@@ -137,6 +140,13 @@ function harborBackdrop(c:CanvasRenderingContext2D, t:number, departing:boolean,
   else {poly(c,[[hx-4,137],[hx+7,132],[hx+24,119],[hx+40,132],[hx+53,137]],'#806447');R(c,hx+2,136,44,2,'#b69b70');}
   R(c,hx+20,140,8,10,'#635c4b');R(c,hx+7,140,7,5,'#71918a');R(c,hx+34,140,7,5,'#71918a');
   R(c,hx-3,150,54,3,'#8c9879');
+  // A roofed waiting shelter, firmly joined to the shoreline.
+  const sx=departing?80:587;
+  R(c,sx,168,35,7,'#7c866c');R(c,sx+2,159,3,10,'#6b5e4e');R(c,sx+29,159,3,10,'#6b5e4e');
+  poly(c,[[sx-2,160],[sx+6,153],[sx+29,153],[sx+37,160]],'#875f4c');
+  R(c,sx+1,160,32,2,'#dfc89f');R(c,sx+5,166,23,2,'#957655');
+  const fx=departing?120:577,flag=reduced?0:Math.round(Math.sin(t*5));
+  R(c,fx,153,2,25,'#64796a');R(c,fx+2,154,9+flag,3,'#bd4b3f');R(c,fx+2,157,9+flag,3,'#f2e9d4');
   R(c,hx+2,138,44,1,'#e4d5ae');R(c,hx+19,139,10,1,'#655a49');
   R(c,hx+6,139,9,1,'#e3d3ad');R(c,hx+33,139,9,1,'#e3d3ad');
   R(c,hx+22,141,1,9,'#ad9a76');R(c,hx+26,144,1,1,'#e2ce94');
@@ -182,6 +192,11 @@ function harborBackdrop(c:CanvasRenderingContext2D, t:number, departing:boolean,
   const edge=departing?174:520;
   for(const yy of [226,237,246]){R(c,edge,yy,6,8,'#344d4a');R(c,edge+1,yy+1,3,6,'#6d8075');}
   R(c,x+148,212,14,4,'#566b61');R(c,x+151,207,8,6,'#394f4b');R(c,x+149,206,12,2,'#9dab97');
+  // Fender chains, deck bolts, rope coils and weathering articulate the quay.
+  for(let i=0;i<5;i++){const px=x+8+i*36;R(c,px,226,3,2,'#e5dac0');R(c,px+1,231,1,3,'#768b80');}
+  for(let i=0;i<3;i++){const px=x+25+i*52;R(c,px,242,7,1,'#7a9081');R(c,px+9,239,3,1,'#c7c8ae');}
+  const coil=x+(departing?120:55);
+  R(c,coil,214,13,3,'#84785a');R(c,coil+2,213,9,1,'#d8c598');R(c,coil+3,215,7,1,'#c1b085');
   R(c,x+36,228,108,17,'#315752');R(c,x+39,230,102,13,'#476e61');text(c,island,x+90,237,'#f9e5ae',8);
 }
 function gangway(c:CanvasRenderingContext2D,x1:number,y1:number,x2:number,y2:number) {
@@ -202,8 +217,9 @@ function mooring(c:CanvasRenderingContext2D,x1:number,y1:number,x2:number,y2:num
   c.strokeStyle='#524c3b';c.lineWidth=2;c.beginPath();c.moveTo(x1,y1);c.quadraticCurveTo((x1+x2)/2,Math.max(y1,y2)+6,x2,y2);c.stroke();
   c.strokeStyle='#e2cb99';c.lineWidth=1;c.beginPath();c.moveTo(x1,y1-1);c.quadraticCurveTo((x1+x2)/2,Math.max(y1,y2)+5,x2,y2-1);c.stroke();
 }
-function harborAttendant(c:CanvasRenderingContext2D,x:number) {
-  const frame=getFrame({who:'road_worker_a',dir:'right',pose:'stand',frame:0,blink:false,holding:false,newShoes:false,flutter:0,breath:0,mouth:false,glance:0,sway:0});
+function harborAttendant(c:CanvasRenderingContext2D,x:number,departing:boolean,t:number,reduced:boolean) {
+  const signaling=!reduced && (departing ? t>2.7 && t<4.3 : t<2.65);
+  const frame=getFrame({who:'road_worker_a',dir:departing?'right':'left',pose:signaling?'wave':'stand',frame:Math.floor(t*4)%8,blink:false,holding:false,newShoes:false,flutter:0,breath:0,mouth:false,glance:0,sway:0});
   c.drawImage(frame,x-12,180,24,36);
 }
 /** A side-on passage shot complements the atlas rather than resizing its map icon. */
@@ -258,18 +274,30 @@ export function renderModernVoyage(c:CanvasRenderingContext2D,w:number,h:number,
     const departing=age<6, local=departing?age:age-13;
     const scale=Math.max(.01,Math.min(w/700,(h-76)/390)); c.save();c.translate((w-700*scale)/2,(h-390*scale)/2);c.scale(scale,scale);
     harborBackdrop(c,age,departing,reduced,departing?origin:destination);
-    harborAttendant(c,departing?52:645);
+    harborAttendant(c,departing?52:645,departing,local,reduced);
     const bx=departing ? 174+smooth((local-3.4)/2.6)*500 : -120+smooth(local/2.65)*470;
     const movement=departing?smooth((local-3.4)/.7):1-smooth((local-1.7)/.95);
     const bob=reduced?0:Math.round(Math.sin(age*2.1)*movement);
     harborWake(c,bx,age,movement,reduced);
+    // Long soft reflection and broken foam sit under the hull, not the pier.
+    for(let i=0;i<12;i++) {const q=i/12, jitter=reduced?0:Math.sin(age*2+i)*3;
+      R(c,Math.round(bx+24+i*10+jitter),250+Math.round(q*15),4+(i%4)*3,1,i%2?'#6aa6a5':'#92c8bd');}
     drawModernFerry(c,bx,229+bob,age,false);
+    if(movement>0 && !reduced){
+      if(Math.floor(age*2)%2===0) R(c,bx+72,182+bob,2,2,'#ffe5a3');
+      for(let i=0;i<5;i++){
+      const q=(age*.8+i/5)%1;
+      R(c,Math.round(bx+161+q*12),Math.round(243+q*5+(i%2)*3),Math.max(2,Math.round(7*(1-q))),2,'#c5e8d8');}}
+
     if(departing) {
       if(local<3.4) {
         const retract=smooth((local-2.65)/.65);
-        gangway(c,150+54*retract,216+retract,204,217);
+        // Hinged at the ferry: lift the gangway rather than shrinking it.
+        const angle=retract*Math.PI*.46;
+        gangway(c,204-54*Math.cos(angle),217-54*Math.sin(angle),204,217);
         if(local<3.25) mooring(c,182,221,158,211);
       }
+      if(local>=3.4 && local<3.7) gangway(c,bx+40,217+bob,bx+40-7,163+bob);
       const u=smooth((local-.15)/2.05);
       if(local<2.3) voyagePlayer(c,92+u*122,216+u,Math.floor(local*8),!reduced && local>.15 && local<2.2);
       else voyagePlayer(c,bx+40,217+bob,0,false);
@@ -277,7 +305,8 @@ export function renderModernVoyage(c:CanvasRenderingContext2D,w:number,h:number,
       if(local>=2.65) {
         mooring(c,510,221,540,211);
         const lower=smooth((local-2.9)/.8);
-        gangway(c,505,217,505+40*lower,217-lower);
+        const angle=(1-lower)*Math.PI*.46;
+        gangway(c,505,217,505+40*Math.cos(angle),217-40*Math.sin(angle));
       }
       const u=smooth((local-3.8)/2.05);
       if(local<3.8) voyagePlayer(c,bx+138,217+bob,0,false);
