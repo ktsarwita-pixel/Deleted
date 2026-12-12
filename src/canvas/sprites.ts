@@ -7,7 +7,7 @@ import { type Wind } from './physics';
  * true 8-frame articulated walk cycles, expressive facial animation, work/idle poses,
  * and detailed calico cat + kampung hens & rooster sprites.
  */
-export type Who = 'wira' | 'budi' | 'pak_rt' | 'bu_sari' | 'manggala' | 'bali_woman' | 'bali_man';
+export type Who = 'wira' | 'budi' | 'pak_rt' | 'bu_sari' | 'manggala' | 'bali_woman' | 'bali_man' | 'bali_woman_rose' | 'bali_woman_gold' | 'bali_man_blue' | 'bali_man_ochre';
 export type Pose =
   | 'stand'
   | 'walk'
@@ -87,6 +87,30 @@ const LOOKS: Record<Who, Look> = {
     top:'#638a8b', topShade:'#3c6266', topLight:'#92b1a6', inner:'#f4e7c9', innerShade:'#cbb990', trim:'#e0bc78',
     pants:'#514232', pantsShade:'#352b25', pantsLight:'#756249', sarong:'#615349', sarongShade:'#433732', sarongLight:'#87735b',
     head:'kerchief', accent:'#e6ddbd', accentLight:'#faf0d3', batik:true, eyeTone:'#34261f',
+  },
+  bali_woman_rose: {
+    skin:'#c58d68', skinShade:'#995e41', skinLight:'#e7b992', hair:'#241b19', hairLight:'#4f3a31',
+    top:'#b75d69', topShade:'#86414e', topLight:'#e08d95', inner:'#f5e7c9', innerShade:'#d2c09c', trim:'#efc268',
+    pants:'#494f69', pantsShade:'#31354b', pantsLight:'#737b91', sarong:'#596e79', sarongShade:'#344952', sarongLight:'#8da2a6',
+    head:'bun', accent:'#fff4d2', accentLight:'#f4b942', kebaya:true, eyeTone:'#382721',
+  },
+  bali_woman_gold: {
+    skin:'#dba274', skinShade:'#a46d4b', skinLight:'#f3caa3', hair:'#241b19', hairLight:'#4f3a31',
+    top:'#d4a852', topShade:'#a27735', topLight:'#f2d589', inner:'#f5e7c9', innerShade:'#d2c09c', trim:'#f6db91',
+    pants:'#544f65', pantsShade:'#383344', pantsLight:'#7d778e', sarong:'#635173', sarongShade:'#42354e', sarongLight:'#9e89a8',
+    head:'bun', accent:'#f6ddd8', accentLight:'#f4b942', kebaya:true, eyeTone:'#382721',
+  },
+  bali_man_blue: {
+    skin:'#d7a077', skinShade:'#a76d49', skinLight:'#efc5a1', hair:'#27211b', hairLight:'#554137',
+    top:'#5d78a0', topShade:'#3d5579', topLight:'#92a9c5', inner:'#f4e7c9', innerShade:'#cbb990', trim:'#d6b470',
+    pants:'#4c433b', pantsShade:'#302b28', pantsLight:'#74685d', sarong:'#6f5a4f', sarongShade:'#4b3e37', sarongLight:'#a18b78',
+    head:'kerchief', accent:'#e6ddbd', accentLight:'#faf0d3', batik:true, eyeTone:'#34261f',
+  },
+  bali_man_ochre: {
+    skin:'#bd8059', skinShade:'#895436', skinLight:'#dca983', hair:'#27211b', hairLight:'#554137',
+    top:'#b27849', topShade:'#805035', topLight:'#daa579', inner:'#f4e7c9', innerShade:'#cbb990', trim:'#e6c881',
+    pants:'#3f554f', pantsShade:'#293a37', pantsLight:'#698077', sarong:'#4e665e', sarongShade:'#34463f', sarongLight:'#82988a',
+    head:'kerchief', accent:'#eee1c1', accentLight:'#faf0d3', batik:true, eyeTone:'#34261f',
   },
   manggala: {
     skin: '#cf9162', skinShade: '#a46b43', skinLight: '#e8b384',
@@ -222,6 +246,9 @@ function paint(ctx: CanvasRenderingContext2D, s: FrameSpec) {
     // Thigh segment
     P(hipX + thighOff, legTop, 4, Math.max(2, midY - legTop), col);
     if (near) P(hipX + thighOff, legTop + 1, 1, Math.max(1, midY - legTop - 1), hi);
+    // Join thigh and shin across the knee so a stride never leaves a detached foot.
+    const kneeLeft = hipX + Math.min(thighOff, footOff);
+    P(kneeLeft, midY - 1, 4 + Math.abs(footOff - thighOff), 2, col);
     // Shin segment
     P(hipX + footOff, midY, 4, Math.max(2, footY - 3 - midY), col);
     if (near) P(hipX + footOff + 1, midY, 2, 1, hi); // knee highlight
@@ -302,8 +329,10 @@ function paint(ctx: CanvasRenderingContext2D, s: FrameSpec) {
       ];
       const nr = cycle[f8];
       const bk = cycle[(f8 + 4) & 7];
-      legSide(16, bk[0], bk[1], 44, false, bk[2], bk[3]);
-      legSide(16, nr[0], nr[1], 44, true,  nr[2], nr[3]);
+      // Shorter, grounded steps for the sarong-clad Bali pedestrians.
+      const bali = s.who.startsWith('bali_');
+      legSide(16, bk[0], bk[1], 44, false, bali ? Math.min(2, bk[2]) : bk[2], bali ? 0 : bk[3]);
+      legSide(16, nr[0], nr[1], 44, true, bali ? Math.min(2, nr[2]) : nr[2], bali ? 0 : nr[3]);
     } else if (s.pose === 'pour') {
       // Dynamic forward lunge when heaving water onto fire!
       legSide(15, -2, -4, 44, false, 0, 0);

@@ -2260,13 +2260,14 @@ export function renderGameWorld(c: CanvasRenderingContext2D, world: GameWorld, v
     switch (slot.kind) {
       case 15: drawBaliDecor(c, slot.idx, t, motion); break;
       case 17: {
-        const who: Who = slot.idx % 2 ? 'bali_man' : 'bali_woman';
+        const who: Who = (['bali_woman', 'bali_man_blue', 'bali_woman_gold', 'bali_man', 'bali_woman_rose', 'bali_man_ochre'] as Who[])[slot.idx];
         const nx = slot.a, ny = slot.y, vx = slot.b;
         const spec = npcSpec(who, nx, ny, world, motion ? t + slot.idx : 0);
         spec.pose = vx ? 'walk' : 'stand';
         spec.dir = vx < 0 ? 'left' : vx > 0 ? 'right' : 'down';
-        spec.frame = vx ? Math.floor((t * 23 + slot.idx * 17) / 10.5) & 7 : 0;
-        spec.gait = vx ? ((t * 23 + slot.idx * 17) % 84) / 84 : 0;
+        const stride = Math.abs(nx - [85, 355, 1000, 90, 620, 1080][slot.idx]);
+        spec.frame = vx ? Math.floor(stride / 10.5) & 7 : 0;
+        spec.gait = vx ? (stride % 84) / 84 : 0;
         spec.glance = 0; spec.mouth = false; spec.sway = vx ? 1 : 0;
         const pedestrianMotion: MotionInfo = { ...npcMotion, vx, speed: Math.abs(vx) };
         drawShadow(c, nx, ny); drawCharacter(c, nx, ny, spec, pedestrianMotion); break;
