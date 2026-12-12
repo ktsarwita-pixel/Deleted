@@ -138,6 +138,62 @@ function drawBrokenRoadPothole(c: CanvasRenderingContext2D, x: number, y: number
   R(c, x + 6, y + h + 3, 3, 2, '#78614c');
 }
 
+// Small reusable hand-drawn details, all aligned to the world pixel grid.
+function drawOffering(c: CanvasRenderingContext2D, x: number, y: number) {
+  R(c, x, y + 3, 11, 3, '#684b31');
+  R(c, x + 1, y + 1, 9, 3, '#d2a766');
+  R(c, x + 1, y, 3, 2, '#edcc42'); R(c, x + 5, y, 3, 2, '#f4e8d4');
+  R(c, x + 8, y, 2, 2, '#dd704d'); R(c, x + 5, y - 3, 1, 4, '#634e3b');
+}
+
+function drawPalm(c: CanvasRenderingContext2D, x: number, y: number) {
+  R(c, x - 14, y, 30, 4, '#425f40');
+  for (let row = 0; row < 11; row++) {
+    const bend = Math.round(row * 0.5);
+    R(c, x - 3 - bend, y - 7 - row * 7, 8, 8, row % 2 ? '#8e6946' : '#a27b50');
+    R(c, x - 1 - bend, y - 7 - row * 7, 2, 7, '#c49a65');
+  }
+  const tx = x - 8, ty = y - 83;
+  for (const dir of [-1, 1]) {
+    for (let i = 0; i < 6; i++) {
+      R(c, tx + dir * i * 6 - (dir < 0 ? 6 : 0), ty + i * 3, 9, 4, i % 2 ? '#315f3d' : '#3e7445');
+      R(c, tx + dir * i * 6 - (dir < 0 ? 5 : 0), ty + i * 3 + 4, 4, 6, '#4d854e');
+      R(c, tx + dir * i * 6 - (dir < 0 ? 5 : 0), ty + i * 3, 6, 1, '#80a85e');
+    }
+  }
+  R(c, tx - 8, ty - 5, 17, 5, '#50814a');
+  R(c, tx - 5, ty + 2, 4, 4, '#ad864c'); R(c, tx + 1, ty + 3, 4, 4, '#8a693f');
+}
+
+function drawStoneLantern(c: CanvasRenderingContext2D, x: number, y: number) {
+  R(c, x - 11, y, 22, 4, '#465746');
+  R(c, x - 8, y - 4, 16, 4, '#786d5b'); R(c, x - 4, y - 18, 8, 14, '#a1957c');
+  R(c, x - 8, y - 20, 16, 4, '#62594d');
+  R(c, x - 7, y - 33, 14, 13, '#9c8c73'); R(c, x - 4, y - 30, 8, 7, '#4a4940');
+  R(c, x - 2, y - 28, 4, 4, '#e8c777');
+  R(c, x - 11, y - 36, 22, 4, '#675d4f'); R(c, x - 6, y - 39, 12, 3, '#a7977d');
+  R(c, x - 2, y - 42, 4, 3, '#6d604f');
+}
+
+function drawRoadDrain(c: CanvasRenderingContext2D, x: number, y: number) {
+  R(c, x, y, 31, 7, '#554d45'); R(c, x + 2, y + 1, 27, 5, '#343a36');
+  for (let dx = 4; dx < 28; dx += 5) R(c, x + dx, y + 1, 2, 5, '#8c8879');
+}
+
+function drawCourtyardWall(c: CanvasRenderingContext2D, x: number, y: number, width: number) {
+  R(c, x, y + 21, width, 4, '#3d5036');
+  R(c, x, y, width, 22, '#a64c34');
+  R(c, x, y, width, 4, '#d0875d'); R(c, x, y + 19, width, 3, '#7a3d2c');
+  for (let row = 0; row < 3; row++) for (let dx = 3 + (row % 2) * 8; dx < width - 4; dx += 16) {
+    R(c, x + dx, y + 6 + row * 5, 12, 1, '#c16c49');
+    R(c, x + dx + 12, y + 7 + row * 5, 1, 3, '#833e2c');
+  }
+  for (let dx = 0; dx < width; dx += 44) {
+    R(c, x + dx, y - 5, 7, 28, '#86412e'); R(c, x + dx - 2, y - 7, 11, 4, '#d29a61');
+    R(c, x + dx + 2, y - 10, 3, 3, '#e9c37a');
+  }
+}
+
 function drawSawhorseBarrier(c: CanvasRenderingContext2D, x: number, y: number) {
   R(c, x - 2, y + 10, 36, 4, 'rgba(0,0,0,0.28)');
   R(c, x + 2, y - 4, 3, 16, '#7a5230');
@@ -299,6 +355,36 @@ export function getBaliBackground(width: number, height: number): HTMLCanvasElem
     R(c, x, y, 5, 2, col); R(c, x + 2, y - 2, 2, 3, col);
   }
 
+  // Garden precincts, stone lamps, Balinese offerings and coastal palms.
+  drawCourtyardWall(c, 54, 324, 92);
+  drawCourtyardWall(c, 1260, 326, 128);
+  drawCourtyardWall(c, 600, 373, 52);
+  drawStoneLantern(c, 1068, 387); drawStoneLantern(c, 1210, 387);
+  drawPalm(c, 60, 376); drawPalm(c, 1374, 374);
+  drawPalm(c, 742, 391); drawPalm(c, 1352, 703);
+  drawOffering(c, 1069, 391); drawOffering(c, 1201, 391); drawOffering(c, 812, 398);
+  // A small roadside produce cart with a striped awning and baskets.
+  R(c, 1301, 366, 70, 5, '#40523a');
+  R(c, 1306, 330, 4, 36, '#654631'); R(c, 1357, 330, 4, 36, '#654631');
+  R(c, 1301, 333, 65, 7, '#e6d3a8');
+  for (let x = 1301; x < 1365; x += 16) R(c, x, 333, 8, 7, '#b95036');
+  R(c, 1304, 351, 60, 14, '#795337'); R(c, 1302, 349, 64, 4, '#c49962');
+  for (let x = 1310; x < 1357; x += 11) {
+    R(c, x, 342, 9, 7, '#b7814c'); R(c, x + 1, 340, 3, 3, '#e4b64e');
+    R(c, x + 5, 341, 3, 3, '#7b9b4d');
+  }
+  // Painted fishing boats and coiled rope on the beach, away from the playable pier.
+  for (const x of [110, 1190]) {
+    R(c, x, 225, 67, 7, '#68402e'); R(c, x + 4, 226, 59, 4, '#bd593d');
+    R(c, x + 7, 230, 52, 2, '#e8c873'); R(c, x + 12, 219, 3, 7, '#94704b');
+    R(c, x + 51, 219, 3, 7, '#94704b'); R(c, x + 8, 218, 49, 2, '#e6d5a7');
+    R(c, x + 27, 215, 2, 5, '#6a4b2e');
+  }
+  for (const x of [170, 1110]) {
+    R(c, x, 234, 15, 4, '#a78355'); R(c, x + 2, 233, 11, 1, '#f2deb0');
+    R(c, x + 3, 235, 8, 1, '#dfbd7c');
+  }
+
   // Candi Bentar Harbor Gateway & Frangipani Trees
   drawCandiBentar(c, 250, 304);
   drawFrangipaniTree(c, 138, 358, 1.05);
@@ -361,6 +447,40 @@ export function getBaliBackground(width: number, height: number): HTMLCanvasElem
     R(c, x - 4, 342, 12, 8, '#40362e'); R(c, x - 2, 343, 8, 5, '#f6d485');
     R(c, x - 5, 340, 14, 3, '#423b35');
   }
+
+  // Brickwork, temple ornament and richer old-town storefront details.
+  for (let y = 270; y < 312; y += 7) {
+    for (const gx of [173, 294]) {
+      const inset = Math.floor((312 - y) / 12) * 3;
+      for (let x = gx + inset; x < gx + 31 - inset; x += 9) {
+        R(c, x, y, 7, 1, '#e07b54'); R(c, x + 7, y + 1, 1, 3, '#7e3020');
+      }
+    }
+  }
+  // Carved beams and colorful coffee-warung windows and counter.
+  R(c, 434, 315, 148, 5, '#624332'); R(c, 440, 320, 5, 79, '#a47951');
+  R(c, 572, 320, 5, 79, '#a47951');
+  R(c, 453, 340, 48, 4, '#bd9465'); R(c, 460, 348, 34, 44, '#78563a');
+  R(c, 463, 351, 12, 19, '#a67b4d'); R(c, 478, 351, 12, 19, '#a67b4d');
+  R(c, 489, 376, 2, 3, '#f5db89');
+  R(c, 512, 340, 52, 42, '#654934'); R(c, 516, 344, 44, 34, '#77948c');
+  R(c, 519, 347, 15, 10, '#c3d2b8'); R(c, 536, 344, 4, 34, '#73543a');
+  R(c, 516, 359, 44, 3, '#73543a'); R(c, 509, 381, 58, 5, '#bd9060');
+  for (const x of [525, 538, 551]) { R(c, x, 375, 7, 6, '#ae6945'); R(c, x + 2, 371, 3, 4, '#5c9758'); }
+  for (const x of [438, 568]) { R(c, x, 385, 10, 14, '#a35b3d'); R(c, x - 1, 384, 12, 3, '#ce8d62'); R(c, x + 2, 377, 7, 7, '#628c50'); }
+  // Road drains, repairs and fine branching cracks remain visible in both cutscene and free roam.
+  for (const x of [125, 514, 800, 1110, 1300]) { drawRoadDrain(c, x, 422); drawRoadDrain(c, x + 18, 542); }
+  for (const [x, y] of [[188, 457], [357, 512], [580, 471], [817, 450], [937, 519], [1093, 477], [1238, 506]] as [number, number][]) {
+    for (let i = 0; i < 5; i++) R(c, x + i * 4, y + (i % 2) * 2, 5, 1, '#343431');
+    R(c, x + 8, y + 2, 1, 6, '#343431'); R(c, x + 15, y - 4, 1, 5, '#343431');
+    R(c, x + 3, y + 3, 6, 1, '#77736a');
+  }
+  // Stone shrine courtyard floor and gold-red ornament remain distinct from the street.
+  for (let x = 1080; x < 1204; x += 16) {
+    R(c, x, 375, 14, 2, '#b9a383'); R(c, x + 7, 378, 1, 8, '#d2bd97');
+  }
+  R(c, 1105, 362, 70, 4, '#d0ad6f');
+  drawOffering(c, 1107, 382); drawOffering(c, 1160, 382);
 
   cachedBaliBg = cv;
   return cv;
