@@ -181,8 +181,8 @@ export default function App() {
   },[]);
 
   useEffect(()=>{
-    if(state.panel||state.dialogue||state.cutscene>=0) setEmoteWheelOpen(false);
-  },[state.panel,state.dialogue,state.cutscene]);
+    if(state.panel||state.dialogue||state.cutscene>=0||state.uwaisScene!=null) setEmoteWheelOpen(false);
+  },[state.panel,state.dialogue,state.cutscene,state.uwaisScene]);
 
   useEffect(()=>{
     const down=(e:KeyboardEvent)=>{
@@ -198,11 +198,11 @@ export default function App() {
         else if(emoteWheelOpen)setEmoteWheelOpen(false);
         else if(engine.world.panel)engine.setPanel(null);else if(engine.world.dialogue)engine.skipCutscene();else engine.setPanel('pause');
       } else if(key==='g') {
-        if(!engine.world.panel&&!engine.world.dialogue&&engine.world.cutscene<0) {
+        if(!engine.world.panel&&!engine.world.dialogue&&engine.world.cutscene<0&&engine.world.uwaisScene==null) {
           e.preventDefault();
           setEmoteWheelOpen(v=>!v);
         }
-      } else if(['1','2','3','4'].includes(key)&&!engine.world.panel&&!engine.world.dialogue&&engine.world.cutscene<0) {
+      } else if(['1','2','3','4'].includes(key)&&!engine.world.panel&&!engine.world.dialogue&&engine.world.cutscene<0&&engine.world.uwaisScene==null) {
         const picked=EMOTE_OPTIONS.find(o=>o.hotkey===key);
         if(picked) { e.preventDefault(); engine.triggerEmote(picked.id); setEmoteWheelOpen(false); }
       } else if(key==='e'||((key===' '||key==='enter')&&target.tagName!=='BUTTON')) {e.preventDefault();engine.interact();}
@@ -247,12 +247,12 @@ export default function App() {
             <div className="stage-location"><span className="tiny-square"/>{state.voyageActive?(state.voyageReturning?'NUSANTARA · BALI KE KALIMANTAN':'NUSANTARA · KALIMANTAN KE BALI'):state.baliCutsceneActive?'KOTA SINGARAJA · JALAN RUSAK & POSKO DONASI':state.scene==='bali'?'KOTA SINGARAJA · PULAU BALI':state.cutscene>=0?'KABUT DI UJUNG DESA':state.scene==='house'?'RUMAH PANGGUNG WIRA':'DESA RANTAU'}</div>
              {!state.discovered&&<div className="canvas-hint"><span className="hint-dot"/>Sentuh atau klik objek untuk berinteraksi</div>}
             {(state.cutscene>=0||state.voyageActive||state.baliCutsceneActive||state.uwaisScene!=null)&&<button className="skip-scene" onClick={engine.skipCutscene}>{state.voyageActive?'Lewati pelayaran':'Lewati cerita'}<Icon name="chevron" size={13}/></button>}
-            {((state.aboardBoat&&!state.voyageActive)||state.scene==='bali')&&!state.baliCutsceneActive&&!state.dialogue&&<button className="skip-scene" onClick={engine.replayVoyage}>{state.scene==='bali'?'Ulangi adegan Kota Bali':'Berlayar ke Bali lagi'}<Icon name="arrow" size={13}/></button>}
+            {((state.aboardBoat&&!state.voyageActive)||state.scene==='bali')&&!state.baliCutsceneActive&&state.uwaisScene==null&&!state.dialogue&&<button className="skip-scene" onClick={engine.replayVoyage}>{state.scene==='bali'?'Ulangi adegan Kota Bali':'Berlayar ke Bali lagi'}<Icon name="arrow" size={13}/></button>}
             {state.dialogue&&<div className="dialogue" key={state.dialogue.text} role="region" aria-label="Dialog cerita"><PortraitPixelArt portrait={state.dialogue.portrait} size={48} animated/><div className="dialogue-text"><div><strong>{state.dialogue.speaker}</strong><span>{state.cutscene>=0?`${state.cutscene+1} / ${CUTSCENE.length}`:state.dialogue.role}</span></div><p>{state.dialogue.text}</p></div><button className="dialogue-next" onClick={engine.advanceDialogue} aria-label={state.cutscene>=0||state.uwaisScene!=null?'Lanjutkan cerita':'Tutup dialog'}><span>{state.cutscene===CUTSCENE.length-1?'Mulai misi':state.cutscene>=0||state.uwaisScene!=null?'Lanjut':'Tutup'}</span><Icon name="arrow" size={18}/></button></div>}
             {state.notice&&!state.panel&&<div className={`game-notice notice-${state.notice.tone}`} key={state.notice.id} role="status"><Icon name={state.notice.tone==='success'?'check':state.notice.tone==='error'?'help':'leaf'} size={17}/><span>{state.notice.text}</span></div>}
             <EmoteWheel
               open={emoteWheelOpen}
-              disabled={!!state.panel || !!state.dialogue || state.cutscene >= 0 || !!state.voyageActive || !!state.baliCutsceneActive}
+              disabled={!!state.panel || !!state.dialogue || state.cutscene >= 0 || !!state.voyageActive || !!state.baliCutsceneActive || state.uwaisScene!=null}
               activeEmote={state.activeEmote ?? null}
               onToggle={() => setEmoteWheelOpen(v => !v)}
               onClose={() => setEmoteWheelOpen(false)}

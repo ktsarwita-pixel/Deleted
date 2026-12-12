@@ -62,6 +62,8 @@ export interface GameWorld {
   uwaisScene?: number | null;
   uwaisMet?: boolean;
   uwaisPosition?: Point;
+  uwaisSceneAge?: number;
+  uwaisApproachFrom?: number;
 }
 export interface GameSnapshot {
   scene: SceneType;

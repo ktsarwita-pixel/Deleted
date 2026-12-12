@@ -2165,7 +2165,7 @@ export function renderGameWorld(c: CanvasRenderingContext2D, world: GameWorld, v
     if (world.baliRoadRepaired) {
       for (let i=0;i<4;i++) pushSort(i%2 ? 521 : 465, 22, i);
     }
-    if (world.baliRoadRepaired && world.uwaisPosition && (world.uwaisScene != null || world.uwaisMet)) pushSort(world.uwaisPosition.y, 23);
+    if (world.baliRoadRepaired && world.uwaisPosition && world.uwaisScene != null) pushSort(world.uwaisPosition.y, 23);
     // Residents stay clear of the arrival and donation cutscene.
     if (world.baliCutsceneAge == null) { pushSort(706, 16, 0); pushSort(706, 16, 1); }
     for (let i = 0; i < BALI_DECORS.length; i++) {
@@ -2308,14 +2308,30 @@ export function renderGameWorld(c: CanvasRenderingContext2D, world: GameWorld, v
       }
       case 21: drawRoadRoller(c, 590, slot.y, t, motion); break;
       case 23: {
-        const pos = world.uwaisPosition!;
-        const spec = npcSpec('uwais', pos.x, pos.y, world, motion ? t : 0);
-        spec.dir = world.player.x < pos.x ? 'left' : 'right';
-        spec.pose = world.uwaisScene === 0 && motion ? 'wave' : 'stand';
-        spec.mouth = world.uwaisScene != null && world.dialogue?.speaker === 'UWAIS';
-        drawShadow(c, pos.x, pos.y); drawCharacter(c, pos.x, pos.y, spec, npcMotion);
-        R(c, pos.x-24, pos.y-101, 48, 16, '#283d38');
-        text(c, 'UWAIS', pos.x, pos.y-93, '#fff0be', 10); break;
+        const pos = world.uwaisPosition!, phase = world.uwaisScene!;
+        const age = world.uwaisSceneAge ?? 0;
+        const from = world.uwaisApproachFrom ?? pos.x;
+        const moving = motion && (phase < 0 || phase === 5);
+        const progress = motion ? Math.min(1, age / 2.4) : 1;
+        // Smooth acceleration and deceleration, while footfalls follow distance.
+        const eased = progress * progress * (3 - 2 * progress);
+        const nx = phase < 0 ? from + (pos.x-from)*eased : phase === 5 ? pos.x + (from-pos.x)*eased : pos.x;
+        const spec = npcSpec('uwais', nx, pos.y, world, motion ? t : 0);
+        const vx = phase < 0 ? pos.x-from : from-pos.x;
+        spec.dir = moving ? (vx < 0 ? 'left' : 'right') : world.player.x < pos.x ? 'left' : 'right';
+        spec.pose = moving ? 'walk' : (phase === 0 || phase === 4) && motion ? 'wave' : 'stand';
+        const distance = Math.abs(nx - (phase < 0 ? from : pos.x));
+        spec.frame = moving ? Math.floor(distance / 10.5) & 7 : 0;
+        spec.gait = moving ? (distance % 84) / 84 : 0;
+        spec.mouth = phase >= 0 && phase < 4 && world.dialogue?.speaker === 'UWAIS';
+        c.save(); if (phase === 5 && motion) c.globalAlpha *= Math.min(1, (1-progress)*4);
+        drawShadow(c, nx, pos.y);
+        drawCharacter(c, nx, pos.y, spec, { ...npcMotion, vx: moving ? vx : 0, speed: moving ? 65 : 0 });
+        if (phase >= 0 && phase < 5) {
+          R(c, nx-24, pos.y-101, 48, 16, '#283d38');
+          text(c, 'UWAIS', nx, pos.y-93, '#fff0be', 10);
+        }
+        c.restore(); break;
       }
       case 22: {
         const reverse = slot.idx % 2 === 1;

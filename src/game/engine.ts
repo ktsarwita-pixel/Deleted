@@ -58,7 +58,7 @@ export class GameEngine {
   subscribe = (listener: () => void) => { this.listeners.add(listener); return () => { this.listeners.delete(listener); }; };
   getSnapshot = () => this.snapshot;
   get progress() { let n = 0; const fs = this.world.fires; for (let i = 0; i < fs.length; i++) if (fs[i].intensity === 0) n++; return n * 10; }
-  get blocked() { return !!this.world.panel || !!this.world.dialogue || !!this.world.action || this.world.voyageAge != null || this.world.baliCutsceneAge != null || this.world.baliRepairTransitionAge != null; }
+  get blocked() { return !!this.world.panel || !!this.world.dialogue || !!this.world.action || this.world.voyageAge != null || this.world.baliCutsceneAge != null || this.world.baliRepairTransitionAge != null || this.world.uwaisScene != null; }
 
   private makeSnapshot(): GameSnapshot {
     const w = this.world;
@@ -206,13 +206,28 @@ export class GameEngine {
       p.isMoving = false;
       return;
     }
+    // -1: arrival walk, 0..3: conversation, 4: goodbye wave, 5: exit.
+    if (w.uwaisScene != null && (w.uwaisScene < 0 || w.uwaisScene >= UWAIS_DIALOGUE.length)) {
+      w.uwaisSceneAge = (w.uwaisSceneAge ?? 0) + dt;
+      const duration = w.reducedMotion ? .25 : w.uwaisScene < 0 ? 2.4 : w.uwaisScene === UWAIS_DIALOGUE.length ? 1 : 2.4;
+      if (w.uwaisSceneAge >= duration) {
+        w.uwaisSceneAge = 0;
+        if (w.uwaisScene < 0) { w.uwaisScene = 0; w.dialogue = UWAIS_DIALOGUE[0]; }
+        else if (w.uwaisScene === UWAIS_DIALOGUE.length) w.uwaisScene++;
+        else { w.uwaisScene = null; w.uwaisMet = true; w.dialogue = null; }
+        this.publish(true);
+      }
+      p.isMoving = false; return;
+    }
     // Existing saves with repaired roads also receive the encounter once.
     if (w.scene === 'bali' && w.baliRoadRepaired && !w.uwaisMet && w.uwaisScene == null && !w.dialogue && !w.action) {
       const nx = p.x > 1290 ? p.x - 76 : p.x + 76;
       w.uwaisPosition = { x: nx, y: p.y };
       p.dir = nx > p.x ? 'right' : 'left'; p.isMoving = false;
       this.clearKeys(); w.path = []; w.destination = null; this.queued = null; w.prompt = null;
-      w.uwaisScene = 0; w.dialogue = UWAIS_DIALOGUE[0];
+      w.uwaisScene = -1; w.uwaisSceneAge = 0;
+      w.uwaisApproachFrom = Math.max(38, Math.min(BALI_SIZE.width - 38, nx + (nx > p.x ? 180 : -180)));
+      w.dialogue = null;
       soundEngine.playCutsceneAlert(); this.publish(); return;
     }
     if (w.scene === 'bali' && w.baliCrewHired && !w.baliRoadRepaired && !w.dialogue) {
@@ -311,10 +326,10 @@ export class GameEngine {
 
   setKey(key: string, down: boolean) {
     const k = key.toLowerCase();
-    if (down && !this.world.panel && !this.world.dialogue) this.keys.add(k); else this.keys.delete(k);
+    if (down && !this.blocked) this.keys.add(k); else this.keys.delete(k);
   }
   setAnalog(x: number, y: number) {
-    if (this.world.panel || this.world.dialogue) { this.analog = { x: 0, y: 0 }; return; }
+    if (this.blocked) { this.analog = { x: 0, y: 0 }; return; }
     const length = Math.hypot(x, y);
     this.analog = length < 0.12 ? { x: 0, y: 0 } : length > 1 ? { x: x / length, y: y / length } : { x, y };
   }
@@ -347,7 +362,7 @@ export class GameEngine {
     if (near?.id !== this.world.prompt?.id || near?.label !== this.world.prompt?.label) { this.world.prompt = near; this.publish(); }
   }
   walkTo(point: Point, interactId: string | null = null) {
-    if (this.world.panel || this.world.dialogue) return;
+    if (this.blocked) return;
     this.clearKeys();
     const path = findPath(this.world.scene, this.world.player, point);
     if (!path.length) {
@@ -410,7 +425,7 @@ export class GameEngine {
   advanceDialogue = () => {
     if (this.world.uwaisScene != null) {
       const next = this.world.uwaisScene + 1;
-      if (next >= UWAIS_DIALOGUE.length) { this.world.uwaisScene = null; this.world.uwaisMet = true; this.world.dialogue = null; }
+      if (next >= UWAIS_DIALOGUE.length) { this.world.uwaisScene = UWAIS_DIALOGUE.length; this.world.uwaisSceneAge = 0; this.world.dialogue = null; }
       else { this.world.uwaisScene = next; this.world.dialogue = UWAIS_DIALOGUE[next]; }
     } else if (this.world.cutscene >= 0) {
       this.world.cutscene++;
@@ -573,7 +588,7 @@ export class GameEngine {
 
   interact = (id?: string) => {
     if (this.world.dialogue) { this.advanceDialogue(); return; }
-    if (this.world.panel || this.world.action) return;
+    if (this.world.panel || this.world.action || this.world.uwaisScene != null) return;
     const target = id ? this.interactions().find(i => i.id === id) : this.world.prompt;
     const w = this.world, p = w.player;
     if (!target || Math.hypot(target.x-p.x,target.y-p.y)>target.radius+5) return;
@@ -713,7 +728,7 @@ export class GameEngine {
   face(direction: Direction) { this.world.player.dir=direction; }
   triggerEmote = (id: EmoteId) => {
     const w = this.world, p = w.player;
-    if (w.panel || w.dialogue) return;
+    if (this.blocked) return;
     if (!p.isMoving && !w.action) p.dir = 'down';
     w.emote = createActiveEmote(id, p.x, p.y);
     this.publish();
