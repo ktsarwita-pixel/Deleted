@@ -88,7 +88,7 @@ export function renderLombok(c:CanvasRenderingContext2D,w:GameWorld,v:Viewport) 
   R(c,p.x-15,p.y-3,30,5,'#253f3580');c.drawImage(frame,p.x-36,p.y-96,72,96);
   c.setTransform(1,0,0,1,0,0);
 }
-export const MODERN_VOYAGE_DURATION = 14;
+export const MODERN_VOYAGE_DURATION = 20;
 const smooth = (v:number) => { const u=Math.max(0,Math.min(1,v)); return u*u*(3-2*u); };
 function voyagePlayer(c:CanvasRenderingContext2D,x:number,y:number,frame:number,walking:boolean) {
   const sprite=getFrame({who:'wira',dir:'right',pose:walking?'walk':'stand',frame:frame&7,blink:false,holding:false,newShoes:false,flutter:0,breath:0,mouth:false,glance:0,sway:0});
@@ -117,6 +117,10 @@ function harborBackdrop(c:CanvasRenderingContext2D, t:number, departing:boolean,
   for(let j=0;j<3;j++){let x=dockX+20+j*58;R(c,x,205,4,13,'#58665f');R(c,x-3,203,10,3,'#e0c490');}
   R(c,dockX+20,207,120,2,'#e2d1a3');R(c,dockX+34,250,110,24,'#294e4e');R(c,dockX+37,253,104,18,'#37665e');
   text(c,island,dockX+89,262,'#f9e5ae',10);
+  // Rubber quay fenders and bollards make the berth readable from the water.
+  const edge=departing?174:520;
+  for(const yy of [227,250,273]) { R(c,edge,yy,6,14,'#344d4a');R(c,edge+1,yy+2,3,9,'#6e8176'); }
+  R(c,dockX+148,213,14,4,'#54635b');R(c,dockX+151,208,8,6,'#394f4b');R(c,dockX+149,207,12,2,'#889788');
   // Buildings on the far bank distinguish Bali and Lombok without changing the map.
   const hx=departing?12:618;
   R(c,hx,151,60,16,'#ad9370');
@@ -137,9 +141,17 @@ function harborWake(c:CanvasRenderingContext2D,x:number,t:number,strength:number
     R(c,Math.round(xx),yy,Math.max(2,Math.round((1-phase)*16)),2,i%2?'#d1eee1':'#a5d9d1');
   }
 }
+function mooring(c:CanvasRenderingContext2D,x1:number,y1:number,x2:number,y2:number) {
+  c.strokeStyle='#524c3b';c.lineWidth=2;c.beginPath();c.moveTo(x1,y1);c.quadraticCurveTo((x1+x2)/2,Math.max(y1,y2)+6,x2,y2);c.stroke();
+  c.strokeStyle='#e2cb99';c.lineWidth=1;c.beginPath();c.moveTo(x1,y1-1);c.quadraticCurveTo((x1+x2)/2,Math.max(y1,y2)+5,x2,y2-1);c.stroke();
+}
+function harborAttendant(c:CanvasRenderingContext2D,x:number) {
+  const frame=getFrame({who:'road_worker_a',dir:'right',pose:'stand',frame:0,blink:false,holding:false,newShoes:false,flutter:0,breath:0,mouth:false,glance:0,sway:0});
+  c.drawImage(frame,x-12,180,24,36);
+}
 /** A side-on passage shot complements the atlas rather than resizing its map icon. */
 function renderPassage(c:CanvasRenderingContext2D,age:number,returning:boolean,reduced:boolean){
-  const t=age-6, drift=reduced?0:t;
+  const t=age-8, drift=reduced?0:t;
   // Long atmospheric layers give the vessel a sense of scale and distance.
   R(c,0,0,700,390,'#a7d3cf');R(c,0,92,700,57,'#c8ded0');
   R(c,543,32,23,23,'#f8e1a3');R(c,547,28,15,31,'#f8e1a3');
@@ -183,37 +195,46 @@ export function renderModernVoyage(c:CanvasRenderingContext2D,w:number,h:number,
   c.setTransform(1,0,0,1,0,0); c.imageSmoothingEnabled=false;
   R(c,0,0,w,h,'#133c48');
   const origin=returning?'LOMBOK':'BALI', destination=returning?'BALI':'LOMBOK';
-  if(age < 4 || age >= 11) {
-    // Boarding and landing use the same deck and gangway endpoints, so Wira
-    // never floats over the water or jumps between ship and pier.
-    const departing=age<4, local=departing?age:age-11;
+  if(age < 6 || age >= 13) {
+    // A complete berth cycle: board, lift gangway, release lines, sail;
+    // approach slowly, secure lines, lower gangway, and walk ashore.
+    const departing=age<6, local=departing?age:age-13;
     const scale=Math.max(.01,Math.min(w/700,(h-76)/390)); c.save();c.translate((w-700*scale)/2,(h-390*scale)/2);c.scale(scale,scale);
     harborBackdrop(c,age,departing,reduced,departing?origin:destination);
-    const bx=departing ? 174+smooth((local-2.25)/1.75)*560 : -200+smooth(local/1.25)*550;
-    const wake=departing?smooth((local-2.25)/.7):1-smooth(local/.95);
-    harborWake(c,bx,age,wake,reduced);
-    drawModernFerry(c,bx,229,age,!reduced && (departing ? local>2.25 : local<1.25));
-    if(departing && local<2.25) {
-      gangway(c,150,216,204,217);
-      const u=smooth(local/1.85);voyagePlayer(c,92+u*122,216+u,Math.floor(local*8),!reduced && local<1.85);
-    } else if(departing) {
-      // Wira remains on the deck as the ferry clears the harbor.
-      voyagePlayer(c,bx+40,217,0,false);
-    }
-    if(!departing && local<=1.25) voyagePlayer(c,bx+138,217,0,false);
-    if(!departing && local>1.25) {
-      gangway(c,505,217,545,216);
-      const u=smooth((local-1.35)/1.35);voyagePlayer(c,488+u*83,217-u,Math.floor(local*8),!reduced && local<2.7);
+    harborAttendant(c,departing?52:645);
+    const bx=departing ? 174+smooth((local-3.4)/2.6)*500 : -120+smooth(local/2.65)*470;
+    const movement=departing?smooth((local-3.4)/.7):1-smooth((local-1.7)/.95);
+    const bob=reduced?0:Math.round(Math.sin(age*2.1)*movement);
+    harborWake(c,bx,age,movement,reduced);
+    drawModernFerry(c,bx,229+bob,age,false);
+    if(departing) {
+      if(local<3.4) {
+        const retract=smooth((local-2.65)/.65);
+        gangway(c,150+54*retract,216+retract,204,217);
+        if(local<2.65) mooring(c,182,221,158,211);
+      }
+      const u=smooth((local-.15)/2.05);
+      if(local<2.3) voyagePlayer(c,92+u*122,216+u,Math.floor(local*8),!reduced && local>.15);
+      else voyagePlayer(c,bx+40,217+bob,0,false);
+    } else {
+      if(local>=2.65) {
+        mooring(c,510,221,540,211);
+        const lower=smooth((local-2.9)/.8);
+        gangway(c,505,217,505+40*lower,217-lower);
+      }
+      const u=smooth((local-3.8)/2.05);
+      if(local<3.8) voyagePlayer(c,bx+138,217+bob,0,false);
+      else voyagePlayer(c,488+u*83,217-u,Math.floor(local*8),!reduced && local<5.85);
     }
     c.restore();
-  } else if(age>=6 && age<9) {
+  } else if(age>=8 && age<11) {
     const scale=Math.max(.01,Math.min(w/700,(h-76)/390));
     c.save();c.translate((w-700*scale)/2,(h-390*scale)/2);c.scale(scale,scale);
     renderPassage(c,age,returning,reduced);c.restore();
   } else {
     // The existing high-resolution atlas remains unchanged. A fixed-world-size
     // ferry crosses open water north of Bali and Lombok, not over the islands.
-    const atlas=getArchipelagoAtlas(), u=smooth((age-4)/7);
+    const atlas=getArchipelagoAtlas(), u=smooth((age-6)/7);
     const P=(lon:number,lat:number):[number,number]=>[32+(lon-94.2)/47.6*1536,34+(6.8-lat)/18.2*732];
     const [ax,ay]=P(115.14,-7.96), [bx,by]=P(116.18,-8.12);
     const start=returning?[bx,by]:[ax,ay], end=returning?[ax,ay]:[bx,by];
@@ -231,10 +252,10 @@ export function renderModernVoyage(c:CanvasRenderingContext2D,w:number,h:number,
     text(c,'LOMBOK',Math.round(w/2+(bx-cx)*zoom),Math.round(h/2+(by-cy)*zoom)-16,'#fff1c4',11);
   }
   c.setTransform(1,0,0,1,0,0);
-  const cutDistance=Math.min(Math.abs(age-4),Math.abs(age-6),Math.abs(age-9),Math.abs(age-11));
+  const cutDistance=Math.min(Math.abs(age-6),Math.abs(age-8),Math.abs(age-11),Math.abs(age-13));
   if(cutDistance<.22){c.save();c.globalAlpha=1-cutDistance/.22;R(c,0,0,w,h,'#173d45');c.restore();}
   R(c,0,0,w,36,'#172e32');R(c,0,h-36,w,36,'#172e32');
   text(c,`${origin}  →  ${destination}`,w/2,19,'#f9e7b8',13);
-  const caption=age<2.25?'WIRA NAIK KE KAPAL':age<4?'KAPAL MENINGGALKAN DERMAGA':age<11?'MENYEBERANGI SELAT LOMBOK':age<12.3?'TIBA DI PELABUHAN':'WIRA TURUN KE DERMAGA';
+  const caption=age<2.3?'WIRA NAIK KE KAPAL':age<3.4?'BERSIAP BERANGKAT':age<6?'KAPAL MENINGGALKAN DERMAGA':age<13?'MENYEBERANGI SELAT LOMBOK':age<15.65?'KAPAL MENDEKATI DERMAGA':age<16.8?'KAPAL BERSANDAR':'WIRA TURUN KE DERMAGA';
   text(c,caption,w/2,h-18,'#f9e7b8',10);
 }
