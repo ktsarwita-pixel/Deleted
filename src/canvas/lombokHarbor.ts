@@ -56,80 +56,88 @@ export function renderLombok(c:CanvasRenderingContext2D,w:GameWorld,v:Viewport) 
   const {width,height,scale,x,y}=v;
   c.setTransform(1,0,0,1,0,0); c.imageSmoothingEnabled=false; R(c,0,0,width,height,'#273a3b');
   c.setTransform(scale,0,0,scale,Math.round(width/2-x*scale),Math.round(height/2-y*scale));
-  R(c,0,0,1440,190,'#4f98a4'); R(c,0,190,1440,38,'#d4c297');
-  for(let i=0;i<120;i++){const xx=(i*127)%1440, yy=8+(i*37)%175; R(c,xx,yy,10+i%19,2,i%3?'#83c3c2':'#b7dad0');}
-  R(c,0,228,1440,532,'#c6c6ac');
-  // Waterfront promenade, city road and sidewalk.
-  R(c,0,228,1440,50,'#b8a98a'); for(let i=0;i<90;i++)R(c,(i*71)%1440,230+(i*13)%45,12,1,'#e4d2a7');
-  R(c,0,420,1440,108,'#515d60'); R(c,0,423,1440,3,'#ece0ba'); R(c,0,523,1440,3,'#ece0ba');
-  for(let xx=0;xx<1440;xx+=70)R(c,xx,475,40,3,'#e9d998');
-  // Sasak-inspired waterfront houses with stepped thatch roofs and timber walls.
-  for(let xx=70;xx<1440;xx+=210){
-    R(c,xx+5,300,135,68,'#71533c'); R(c,xx+10,305,125,57,'#d2b184');
-    for(let yy=309;yy<360;yy+=7){R(c,xx+11,yy,123,1,'#ae885f');for(let dx=16;dx<125;dx+=18)R(c,xx+dx+(yy%2)*4,yy,1,6,'#e1c69c');}
-    for(let row=0;row<16;row++) { const inset=Math.abs(row-8)*6; R(c,xx-4+inset,267+row*3,152-inset*2,4,row%3?'#725337':'#a58154'); }
-    R(c,xx+4,313,137,5,'#4a392c');R(c,xx+9,310,128,2,'#d0a76b');
-    R(c,xx+53,330,32,36,'#45372d');R(c,xx+56,333,26,35,'#886b4d');R(c,xx+68,333,2,34,'#4e3c2e');R(c,xx+73,350,2,2,'#edc57d');
-    for(const dx of [19,100]){R(c,xx+dx,330,23,18,'#614d38');R(c,xx+dx+2,332,19,14,'#9dc1ad');R(c,xx+dx+11,332,2,14,'#6b5740');R(c,xx+dx+2,337,19,2,'#6b5740');}
-    R(c,xx-4,364,152,7,'#665442'); R(c,xx+2,369,140,4,'#e2cfaa');
-  }
-  for(let xx=50;xx<1440;xx+=160){
-    R(c,xx-17,411,38,6,'#63745c');R(c,xx-14,412,32,3,'#a3a98b');
-    R(c,xx,387,5,25,'#6d5941');R(c,xx-15,374,34,16,'#315e47');
-    R(c,xx-20,380,44,9,'#40764f');R(c,xx-12,369,24,8,'#54895b');
-    R(c,xx-10,373,12,3,'#8fb77b');R(c,xx+8,380,10,2,'#a4c78a');
-  }
-  for(let xx=120;xx<1440;xx+=300){
-    R(c,xx,382,4,37,'#475953');R(c,xx-5,379,14,4,'#475953');R(c,xx-3,375,10,5,'#f1d58d');
-  }
-  // Paving joints, small benches and a red-and-white harbor flag.
-  for(let xx=0;xx<1440;xx+=24){R(c,xx,531,1,20,'#a7ac9b');R(c,xx+12,551,1,14,'#a7ac9b');}
-  for(let xx=380;xx<1440;xx+=410){R(c,xx,401,34,5,'#674a35');R(c,xx+2,397,30,3,'#ba8c5b');R(c,xx+3,405,3,7,'#514333');R(c,xx+28,405,3,7,'#514333');}
-  R(c,345,190,3,37,'#58675f');R(c,348,190,16,5,'#c74438');R(c,348,195,16,5,'#f4f0dc');
-  R(c,232,122,74,108,'#81918b'); R(c,236,126,66,100,'#d4cfb6');
+  // Ground is always painted first; everything with height is sorted by its feet.
+  R(c,0,0,1440,190,'#498f9b');R(c,0,0,1440,15,'#6cabb0');
+  for(let i=0;i<160;i++){const xx=(i*127)%1440, yy=8+(i*37)%175, wave=w.reducedMotion?0:Math.round(Math.sin(w.time*.7+i)*2);R(c,xx+wave,yy,7+i%19,1,i%3?'#88c3be':'#c1ded1');if(i%4===0)R(c,xx+4+wave,yy+2,5,1,'#6aa9a8');}
+  R(c,0,190,1440,38,'#d8c69e');R(c,0,226,1440,3,'#9f9277');
+  for(let i=0;i<200;i++){const xx=(i*97)%1440,yy=192+(i*17)%33;R(c,xx,yy,2+i%5,1,i%3?'#e8d7ad':'#b7a47e');}
+  R(c,0,228,1440,192,'#c7b999');R(c,0,228,1440,50,'#bbac8c');
+  for(let yy=232;yy<276;yy+=12)for(let xx=(yy%24)*2;xx<1440;xx+=38){R(c,xx,yy,37,1,'#a99d82');R(c,xx,yy,1,12,'#a99d82');R(c,xx+3,yy+2,17,1,'#e1d2ad');}
+  R(c,0,420,1440,108,'#566367');R(c,0,420,1440,6,'#ded1ae');R(c,0,522,1440,6,'#dbcfaa');
+  for(let xx=0;xx<1440;xx+=70){R(c,xx,474,39,4,'#ecdcaa');R(c,xx+3,479,33,1,'#49575b');}
+  for(let i=0;i<160;i++){const xx=(i*113)%1440, yy=430+(i*43)%87;R(c,xx,yy,2+i%4,1,i%2?'#667175':'#4d5b5d');}
+  R(c,0,528,1440,37,'#bcb79d');for(let yy=531;yy<565;yy+=12)for(let xx=(yy%24);xx<1440;xx+=28){R(c,xx,yy,27,1,'#9d9e8d');R(c,xx,yy,1,12,'#9d9e8d');R(c,xx+3,yy+2,13,1,'#e3d8b7');}
+  R(c,0,565,1440,195,'#8a9f6b');
+  for(let i=0;i<470;i++){const xx=(i*101)%1440,yy=567+(i*43)%190;R(c,xx,yy,2+i%4,1,i%3?'#9bad79':'#6d8b5b');}
+  // Pier foundation and boat are fixed to the waterfront.
+  R(c,232,122,74,108,'#81918b');R(c,236,126,66,100,'#d4cfb6');
   for(let yy=132;yy<226;yy+=12){R(c,238,yy,62,1,'#a3a795');R(c,238+(Math.floor(yy/12)%2)*30,yy-10,1,10,'#b5b9a5');}
   R(c,235,126,3,99,'#e7ddbe');R(c,301,126,3,99,'#74877e');
   for(let yy=136;yy<220;yy+=18){R(c,240,yy,3,3,'#f4e7c7');R(c,296,yy,3,3,'#f4e7c7');}
-  for(let yy=140;yy<220;yy+=20){R(c,230,yy,4,8,'#536c68');R(c,305,yy,4,8,'#536c68');}
   drawModernFerry(c,307,158,w.time,!w.reducedMotion);
   R(c,228,220,82,16,'#264d4d');text(c,'BALI',269,228,'#f7e7b1',10);
-  // A working farm town: raised strawberry beds, irrigation channels and red fences.
-  R(c,0,565,1440,195,'#76955e');
-  for(let x=0;x<1440;x+=48) for(let y=568;y<760;y+=22) R(c,x+(y%3)*5,y,5,2,'#a6b97d');
-  for(let plot=0;plot<5;plot++) {
-    const cx=[180,450,750,1050,1270][plot], left=cx-118, picked=(w.strawberryPicked??[]).includes(`strawberry_${plot}`);
-    R(c,left,568,236,136,'#698351');R(c,left+4,572,228,128,'#98714d');
-    for(let row=0;row<4;row++) {const yy=578+row*29;
-      R(c,left+7,yy+20,222,5,'#755338');R(c,left+7,yy+17,222,3,'#b78b5b');
-      for(let col=0;col<10;col++){const xx=left+15+col*21+(row%2)*5;
-        R(c,xx-4,yy+8,12,3,'#315b37');R(c,xx-2,yy+4,7,7,'#427d42');R(c,xx+3,yy+6,5,4,'#76a755');
-        if(!picked){R(c,xx,yy+11,5,6,'#b72f36');R(c,xx+1,yy+12,4,4,'#f2554c');R(c,xx+1,yy+13,1,1,'#ffe38c');R(c,xx+4,yy+15,1,1,'#ffd88a');}
-        else R(c,xx+1,yy+11,3,2,'#83a55b');
-      }
-    }
-    // Fence rails leave a walkable opening facing the road.
-    for(let side of [left,left+231]){R(c,side,567,5,136,'#9d352e');for(let yy=570;yy<700;yy+=30){R(c,side-2,yy,9,4,'#e96958');R(c,side-1,yy+4,7,12,'#bf4338');}}
-    for(let xx=left;xx<left+236;xx+=24){R(c,xx,699,5,12,'#a53630');R(c,xx-1,698,7,3,'#f17964');}R(c,left,703,236,3,'#d05142');
-    R(c,left+8,573,42,10,'#634735'); text(c,picked?'SUDAH':'KEBUN',left+29,578,'#f5dcb1',5);
+  type Layer = {y:number; draw:()=>void}; const layers:Layer[]=[];
+  const add=(y:number,draw:()=>void)=>layers.push({y,draw});
+  // Each house has its own roof, woven facade, windows and grounded steps.
+  for(let xx=70;xx<1440;xx+=210){
+    if(xx===700)continue;
+    add(373,()=>{
+      R(c,xx-5,366,155,7,'#796749');R(c,xx+1,372,142,4,'#a89a77');
+      R(c,xx+5,299,135,67,'#6c5039');R(c,xx+10,305,125,57,'#d1af80');
+      for(let yy=309;yy<360;yy+=6){R(c,xx+11,yy,123,1,'#aa855d');for(let dx=14;dx<125;dx+=12){R(c,xx+dx+(yy%2)*3,yy+1,2,4,'#e2c69b');R(c,xx+dx+4,yy+2,3,1,'#b28e65');}}
+      for(let row=0;row<16;row++){const inset=Math.abs(row-8)*6, ry=267+row*3;R(c,xx-4+inset,ry,152-inset*2,4,row%3?'#725337':'#9a7650');for(let k=inset+3;k<146-inset;k+=13)R(c,xx+k,ry+1,7,1,row%2?'#b18e5d':'#624932');}
+      R(c,xx+4,312,137,5,'#49392d');R(c,xx+9,310,128,2,'#d8b37b');
+      R(c,xx+53,330,32,36,'#45372d');R(c,xx+56,333,26,33,'#8a6949');for(let j=0;j<3;j++)R(c,xx+59+j*8,334,1,30,'#634b38');R(c,xx+73,350,2,2,'#edc57d');
+      for(const dx of [19,100]){R(c,xx+dx-2,328,27,22,'#6a4c36');R(c,xx+dx,330,23,18,'#3c5d57');R(c,xx+dx+2,332,19,14,'#9dc1ad');R(c,xx+dx+11,332,2,14,'#6b5740');R(c,xx+dx+2,337,19,2,'#6b5740');R(c,xx+dx-3,349,29,3,'#60462f');}
+      R(c,xx+49,366,39,3,'#725740');R(c,xx+45,369,47,3,'#c9af83');
+      for(const dx of [8,130]){R(c,xx+dx,356,7,9,'#aa593e');R(c,xx+dx-2,352,11,5,'#54834d');R(c,xx+dx+1,350,5,3,'#d77c67');}
+    });
   }
-  // Wira's claimed shop stands out among the Sasak houses.
-  R(c,701,309,138,58,'#765043');R(c,706,313,128,50,'#efc99c');
-  R(c,704,316,132,15,'#963d37');
-  for(let k=0;k<8;k++){R(c,706+k*16,316,8,14,'#f8e5c1');R(c,714+k*16,316,8,14,'#d95850');}
-  R(c,712,337,31,22,'#416c69');R(c,716,340,23,15,'#b4d9cc');R(c,775,337,36,22,'#416c69');R(c,778,340,30,15,'#b4d9cc');
-  R(c,748,333,22,34,'#473b31');R(c,752,336,14,30,'#937151');R(c,762,351,2,2,'#f5db91');
-  R(c,699,290,144,23,'#593d31');R(c,702,293,138,17,'#f4dfb9');
-  text(c,w.lombokShopOpened?'STRAWBERRY WIRA':'RUKO KOSONG',771,301,'#9f3536',w.lombokShopOpened?7:8);
-  R(c,708,361,25,5,'#594230');R(c,711,357,6,4,'#e54c47');R(c,719,357,6,4,'#eb6452');R(c,727,357,6,4,'#d73f3e');
-  // Citizens use the same pixel characters as the rest of the game.
-  const residents=[{x:120,y:408},{x:330,y:402},{x:510,y:410},{x:650,y:410},{x:900,y:406},{x:1100,y:408},{x:1310,y:410},{x:95,y:555},{x:360,y:554},{x:610,y:555},{x:920,y:554},{x:1190,y:555},{x:1370,y:555}];
-  residents.forEach((npc,i)=>{
-    const walking=!w.reducedMotion && i%3===0, dx=walking?Math.sin(w.time*.55+i)*12:0;
-    const img=getFrame({who: i%2?'wira':'pak_rt',dir:i%2?'right':'left',pose:walking?'walk':'stand',frame:Math.floor(w.time*1.5+i)%8,blink:false,holding:false,newShoes:false,flutter:0,breath:0,mouth:false,glance:0,sway:0});
-    R(c,npc.x+dx-11,npc.y-3,22,4,'#334a3480');c.drawImage(img,npc.x+dx-27,npc.y-72,54,72);
+  // Claimed shop is a separate depth-sorted building, not painted over passers-by.
+  add(373,()=>{
+    R(c,695,365,151,7,'#6b5540');R(c,701,309,138,58,'#765043');R(c,706,313,128,50,'#eac59c');
+    for(let yy=334;yy<362;yy+=7)R(c,707,yy,126,1,'#d3a77c');
+    R(c,704,316,132,15,'#963d37');for(let k=0;k<8;k++){R(c,706+k*16,316,8,14,'#f8e5c1');R(c,714+k*16,316,8,14,'#d95850');R(c,706+k*16,329,16,3,k%2?'#9d4037':'#d69a77');}
+    for(const dx of [712,775]){R(c,dx,337,31,22,'#476b67');R(c,dx+3,340,25,15,'#a6d0c1');R(c,dx+15,340,2,15,'#6b8c7b');R(c,dx+4,341,8,2,'#dcf0d8');}
+    R(c,748,333,22,34,'#473b31');R(c,752,336,14,30,'#937151');R(c,762,351,2,2,'#f5db91');
+    R(c,699,290,144,23,'#593d31');R(c,702,293,138,17,'#f4dfb9');text(c,w.lombokShopOpened?'STRAWBERRY WIRA':'RUKO KOSONG',771,301,'#9f3536',w.lombokShopOpened?7:8);
+    R(c,706,359,29,7,'#654534');for(let j=0;j<3;j++){R(c,710+j*8,355,6,5,'#df4b44');R(c,711+j*8,354,4,2,'#558a48');}
+    R(c,774,362,45,4,'#6a4a34');R(c,777,358,39,4,'#a47551');
   });
-  const p=w.player; const frame=getFrame({who:'wira',dir:p.dir,pose:p.isMoving?'walk':'stand',frame:Math.floor(p.animFrame/10.5)%8,blink:false,holding:false,newShoes:p.hasNewShoes,flutter:0,breath:0,mouth:false,glance:0,sway:0});
-  R(c,p.x-15,p.y-3,30,5,'#253f3580');c.drawImage(frame,p.x-36,p.y-96,72,96);
+  // Raised beds are split by row so the character can walk behind and in front.
+  for(let plot=0;plot<5;plot++){
+    const cx=[180,450,750,1050,1270][plot],left=cx-118,picked=(w.strawberryPicked??[]).includes(`strawberry_${plot}`);
+    R(c,left,568,236,136,'#6f8752');R(c,left+4,572,228,128,'#8c6848');
+    for(let row=0;row<4;row++){const yy=578+row*29;
+      R(c,left+7,yy+17,222,6,'#765237');R(c,left+7,yy+16,222,2,'#be9160');R(c,left+9,yy+24,218,2,'#668382');
+      for(let j=0;j<20;j++)R(c,left+9+j*11,yy+21,5,1,'#a77d51');
+      add(yy+18,()=>{for(let col=0;col<10;col++){const xx=left+15+col*21+(row%2)*5;
+        R(c,xx-4,yy+8,12,3,'#315b37');R(c,xx-3,yy+5,5,5,'#396d3d');R(c,xx+1,yy+3,4,8,'#4c894b');R(c,xx+4,yy+6,5,4,'#82ae60');R(c,xx-2,yy+6,2,1,'#9dc379');
+        if(!picked){R(c,xx,yy+10,6,6,'#a82f35');R(c,xx+1,yy+11,4,5,'#ed5149');R(c,xx+1,yy+12,1,1,'#ffe38c');R(c,xx+4,yy+14,1,1,'#ffd88a');}else R(c,xx+1,yy+11,3,2,'#83a55b');
+      }});
+    }
+    // Short red fence sections have their own depths instead of overlaying the player.
+    for(let yy=570;yy<700;yy+=26)add(yy+13,()=>{for(const side of [left,left+231]){R(c,side,yy,5,17,'#963b30');R(c,side-2,yy,9,4,'#ea7560');R(c,side-1,yy+4,7,9,'#c54e40');R(c,side+1,yy+5,2,7,'#e16a54');}});
+    add(710,()=>{for(let xx=left;xx<left+236;xx+=24){R(c,xx,699,5,12,'#963a30');R(c,xx-1,698,7,3,'#f17964');}R(c,left,703,236,3,'#cc5040');R(c,left,706,236,1,'#963a30');});
+    add(586,()=>{R(c,left+8,573,42,10,'#634735');text(c,picked?'SUDAH':'KEBUN',left+29,578,'#f5dcb1',5);});
+  }
+  // Trees, lights, benches and produce crates all sort at their actual ground contact.
+  for(let xx=50;xx<1440;xx+=160)add(415,()=>{
+    R(c,xx-17,411,38,6,'#63745c');R(c,xx-14,412,32,3,'#a3a98b');R(c,xx,385,5,27,'#76573a');R(c,xx+1,388,2,19,'#b28958');
+    R(c,xx-16,374,35,16,'#315e47');R(c,xx-21,380,45,9,'#40764f');R(c,xx-12,369,24,8,'#54895b');
+    for(let i=0;i<9;i++)R(c,xx-15+(i*9)%34,374+(i*7)%17,5,2,i%2?'#84ad70':'#2c6243');
+  });
+  for(let xx=120;xx<1440;xx+=300)add(419,()=>{R(c,xx,382,4,37,'#475953');R(c,xx-5,379,14,4,'#475953');R(c,xx-3,375,10,5,'#f1d58d');R(c,xx-1,376,6,2,'#fff0ba');});
+  for(let xx=380;xx<1440;xx+=410)add(411,()=>{R(c,xx,401,34,5,'#674a35');R(c,xx+2,397,30,3,'#ba8c5b');R(c,xx+3,405,3,7,'#514333');R(c,xx+28,405,3,7,'#514333');R(c,xx+5,398,22,1,'#e0b781');});
+  for(let xx=265;xx<1440;xx+=300)add(565,()=>{R(c,xx,551,25,14,'#674b34');R(c,xx+2,553,21,10,'#b88a5c');R(c,xx+3,555,19,1,'#765336');for(let j=0;j<4;j++){R(c,xx+3+j*5,549,4,4,'#d84a42');R(c,xx+4+j*5,548,2,2,'#588447');}});
+  add(228,()=>{R(c,345,190,3,37,'#58675f');R(c,348,190,16,5,'#c74438');R(c,348,195,16,5,'#f4f0dc');});
+  const residents=[{x:120,y:408},{x:330,y:402},{x:510,y:410},{x:650,y:410},{x:900,y:406},{x:1100,y:408},{x:1310,y:410},{x:95,y:555},{x:360,y:554},{x:610,y:555},{x:920,y:554},{x:1190,y:555},{x:1370,y:555},{x:310,y:686},{x:585,y:680},{x:895,y:686},{x:1195,y:682}];
+  const people=['bali_woman','bali_man_blue','bu_sari','bali_man_ochre','bali_woman_rose','budi','bali_woman_gold','pak_rt'] as const;
+  residents.forEach((npc,i)=>{const walking=!w.reducedMotion&&i%3===0, dx=walking?Math.round(Math.sin(w.time*.55+i)*12):0;
+    add(npc.y,()=>{const img=getFrame({who:people[i%people.length],dir:i%2?'right':'left',pose:walking?'walk':'stand',frame:Math.floor(w.time*1.5+i)%8,blink:false,holding:false,newShoes:false,flutter:0,breath:0,mouth:false,glance:0,sway:0});R(c,npc.x+dx-11,npc.y-3,22,4,'#334a3480');c.drawImage(img,npc.x+dx-27,npc.y-72,54,72);});
+  });
+  const p=w.player;add(p.y,()=>{const frame=getFrame({who:'wira',dir:p.dir,pose:p.isMoving?'walk':'stand',frame:Math.floor(p.animFrame/10.5)%8,blink:false,holding:false,newShoes:p.hasNewShoes,flutter:0,breath:0,mouth:false,glance:0,sway:0});R(c,p.x-15,p.y-3,30,5,'#253f3580');c.drawImage(frame,p.x-36,p.y-96,72,96);});
+  layers.sort((a,b)=>a.y-b.y);for(const layer of layers)layer.draw();
   c.setTransform(1,0,0,1,0,0);
 }
 export const MODERN_VOYAGE_DURATION = 20;
