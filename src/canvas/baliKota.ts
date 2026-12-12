@@ -5,6 +5,28 @@ export const BALI_CUTSCENE_DURATION = 9.2;
 
 let cachedBaliBg: HTMLCanvasElement | null = null;
 
+// Five-by-seven bitmap lettering keeps every sign crisp and independent of web-font loading.
+const SIGN_GLYPHS: Record<string, string[]> = {
+ A:['01110','10001','10001','11111','10001','10001','10001'], B:['11110','10001','10001','11110','10001','10001','11110'],
+ D:['11110','10001','10001','10001','10001','10001','11110'], E:['11111','10000','10000','11110','10000','10000','11111'],
+ G:['01111','10000','10000','10111','10001','10001','01110'], I:['111','010','010','010','010','010','111'],
+ J:['00111','00010','00010','00010','10010','10010','01100'], K:['10001','10010','10100','11000','10100','10010','10001'],
+ L:['10000','10000','10000','10000','10000','10000','11111'], N:['10001','11001','11001','10101','10011','10011','10001'],
+ O:['01110','10001','10001','10001','10001','10001','01110'], P:['11110','10001','10001','11110','10000','10000','10000'],
+ R:['11110','10001','10001','11110','10100','10010','10001'], S:['01111','10000','10000','01110','00001','00001','11110'],
+ T:['11111','00100','00100','00100','00100','00100','00100'], U:['10001','10001','10001','10001','10001','10001','01110'],
+ ' ':['000','000','000','000','000','000','000'],
+};
+function pixelSignText(c: CanvasRenderingContext2D, text: string, cx: number, y: number, color: string) {
+  const glyphs = [...text].map(ch => SIGN_GLYPHS[ch] || SIGN_GLYPHS[' ']);
+  const width = glyphs.reduce((sum, glyph) => sum + glyph[0].length + 1, -1);
+  let x = Math.round(cx - width / 2);
+  for (const glyph of glyphs) {
+    glyph.forEach((row, yy) => [...row].forEach((pixel, xx) => { if (pixel === '1') R(c, x + xx, y + yy, 1, 1, color); }));
+    x += glyph[0].length + 1;
+  }
+}
+
 function drawFrangipaniTree(c: CanvasRenderingContext2D, x: number, y: number, scale = 1) {
   c.save();
   c.translate(x, y);
@@ -229,6 +251,59 @@ export function getBaliBackground(width: number, height: number): HTMLCanvasElem
   drawFrangipaniTree(c, 642, 636, 1.06);
   drawFrangipaniTree(c, 964, 628, 1.1);
 
+  // Hand-placed pixel details: tilework, weathering and street furniture.
+  // Roof shingles follow the stepped roof silhouette rather than floating outside it.
+  for (const [left, right, top] of [[418, 598, 268], [790, 970, 264]] as [number, number, number][]) {
+    for (let row = 1; row <= 5; row++) {
+      const yy = top + row * 7;
+      const inset = Math.max(0, 40 - row * 7);
+      for (let xx = left + inset + (row % 2) * 6; xx < right - inset - 6; xx += 12) {
+        R(c, xx, yy, 8, 1, row % 2 ? '#e0754d' : '#893521');
+        R(c, xx + 8, yy + 1, 1, 3, '#963820');
+      }
+    }
+  }
+  // Masonry and curb joints give the street the same hand-built texture as the mainland.
+  for (let x = 78; x < 1390; x += 18) {
+    R(c, x, 408, 1, 10, '#96503b'); R(c, x + 9, 548, 1, 10, '#96503b');
+    R(c, x + 4, 405, 10, 1, '#d18b65'); R(c, x, 557, 10, 1, '#d18b65');
+  }
+  for (let i = 0; i < 180; i++) {
+    const x = 80 + Math.floor(hash(i, 71) * 1300), y = 429 + Math.floor(hash(i, 72) * 110);
+    R(c, x, y, i % 3 === 0 ? 3 : 2, 1, i % 2 ? '#66635c' : '#3e3d3a');
+  }
+  // Harbor sand pebbles and foam break up the flat water bands.
+  for (let i = 0; i < 95; i++) {
+    const x = Math.floor(hash(i, 81) * width), y = 10 + Math.floor(hash(i, 82) * 174);
+    if (x > 200 && x < 420 && y > 70) continue;
+    R(c, x, y, 5 + (i % 4) * 3, 1, i % 2 ? '#54b3c0' : '#2b8ca5');
+  }
+  for (let i = 0; i < 95; i++) {
+    const x = Math.floor(hash(i, 91) * width), y = 199 + Math.floor(hash(i, 92) * 46);
+    if (x > 205 && x < 292) continue;
+    R(c, x, y, 2 + i % 3, 1, i % 2 ? '#d6b97d' : '#fff0bd');
+  }
+  // Shop timber framing, stonework, windows and terracotta pots.
+  for (const x of [805, 949]) { R(c, x, 314, 5, 74, '#a78b6d'); R(c, x + 1, 314, 1, 74, '#e6d4b9'); }
+  for (let y = 391; y < 402; y += 5) for (let x = 807 + (y % 2) * 5; x < 950; x += 16) R(c, x, y, 14, 1, '#a99b87');
+  R(c, 891, 338, 44, 3, '#ba9060'); R(c, 890, 386, 46, 3, '#ba9060');
+  R(c, 921, 360, 2, 3, '#e4c678');
+  for (const x of [786, 962]) {
+    R(c, x, 389, 13, 11, '#a6452e'); R(c, x - 1, 388, 15, 3, '#d9794e');
+    R(c, x + 3, 378, 7, 11, '#3d8246'); R(c, x, 380, 12, 5, '#60a953');
+    R(c, x + 5, 377, 3, 3, '#f7e8d1');
+  }
+  // Wooden benches and pixel street lamps along the promenade, clear of the path.
+  for (const x of [90, 1260]) {
+    R(c, x, 379, 3, 22, '#4a392c'); R(c, x + 25, 379, 3, 22, '#4a392c');
+    R(c, x - 2, 375, 32, 5, '#ad754a'); R(c, x - 2, 383, 32, 4, '#8a5d3c');
+  }
+  for (const x of [326, 1210]) {
+    R(c, x, 347, 4, 50, '#423b35'); R(c, x - 3, 392, 10, 5, '#726458');
+    R(c, x - 4, 342, 12, 8, '#40362e'); R(c, x - 2, 343, 8, 5, '#f6d485');
+    R(c, x - 5, 340, 14, 3, '#423b35');
+  }
+
   cachedBaliBg = cv;
   return cv;
 }
@@ -248,18 +323,12 @@ export function drawBaliShopSignAndBooth(
 ) {
   const cx = 880, sy = 318;
   if (!replaced) {
-    // Crooked, dusty, weathered old sign hanging askew!
-    c.save();
-    c.translate(cx, sy);
-    c.rotate(-0.075);
-    R(c, -56, -12, 112, 22, '#3b2c20');
-    R(c, -54, -10, 108, 18, '#7d6954');
-    R(c, -54, -10, 108, 2, '#9c866e');
-    c.font = '700 9px "IBM Plex Mono", monospace';
-    c.textAlign = 'center';
-    c.fillStyle = '#dcd2c0';
-    c.fillText('TOKO KOSONG · TUTUP', 0, 2);
-    c.restore();
+    // Flat, pixel-aligned sign: both lines fit within the wooden frame.
+    R(c, cx - 58, sy - 14, 116, 27, '#39291e');
+    R(c, cx - 55, sy - 11, 110, 21, '#7d6954');
+    R(c, cx - 55, sy - 11, 110, 2, '#b39b7a');
+    pixelSignText(c, 'TOKO KOSONG', cx, sy - 7, '#f1e7ce');
+    pixelSignText(c, 'TUTUP', cx, sy + 2, '#f1e7ce');
     return;
   }
 
@@ -280,12 +349,8 @@ export function drawBaliShopSignAndBooth(
   // Gold corner Balinese lotus ornaments
   R(c, cx - 68, sy - 12, 5, 5, '#ffe28a');
   R(c, cx + 63, sy - 12, 5, 5, '#ffe28a');
-  c.font = '800 9.5px "IBM Plex Mono", monospace';
-  c.textAlign = 'center';
-  c.fillStyle = '#102419';
-  c.fillText('BUKA DONASI PERBAIKAN JALAN', cx + 1, sy + 2);
-  c.fillStyle = '#ffe999';
-  c.fillText('BUKA DONASI PERBAIKAN JALAN', cx, sy + 1);
+  pixelSignText(c, 'BUKA DONASI', cx, sy - 10, '#fff1b2');
+  pixelSignText(c, 'PERBAIKAN JALAN', cx, sy, '#fff1b2');
 
   // Wooden Community Donation Table & Glass-Front Kotak Donasi in front of shop (`x=926, y=396`)
   R(c, 904, 404, 46, 6, 'rgba(0,0,0,0.28)');
@@ -302,7 +367,7 @@ export function drawBaliShopSignAndBooth(
   R(c, 919, 376, 16, 6, '#aef0d2'); // donation notes visible inside!
   if (motion) {
     c.globalAlpha = 0.25 + 0.12 * Math.sin(t * 3.8 + wind.gust);
-    R(c, cx - 74, sy - 18, 148, 32, '#ffe891');
+    R(c, cx - 74, sy - 18, 148, 2, '#ffe891');
     c.globalAlpha = 1;
   }
 }
