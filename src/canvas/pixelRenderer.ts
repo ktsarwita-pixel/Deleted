@@ -33,7 +33,7 @@ const VILLAGE_TREES: [number, number, number][] = [
   [1546, 518, 1.22], [1748, 488, 1.28], [1882, 496, 1.35], [1638, 648, 1.16], [1884, 686, 1.3],
   [1594, 846, 1.26], [1738, 858, 1.32], [1872, 892, 1.36],
   // Suaka Gambut sanctuary: a walkable clearing threaded by the long trail (x 1960-2680)
-  [1994, 232, 1.24], [2080, 128, 1.3], [2116, 214, 1.16], [2244, 138, 1.3],
+  [1940, 224, 1.24], [2080, 128, 1.3], [2116, 214, 1.16], [2244, 138, 1.3],
   [2352, 152, 1.26], [2612, 112, 1.34], [2578, 208, 1.22], [2640, 300, 1.3],
   [1998, 452, 1.2], [2088, 566, 1.24], [2192, 632, 1.18], [2412, 556, 1.2],
   [2432, 542, 1.26], [2470, 486, 1.22], [2642, 528, 1.34],
@@ -72,7 +72,7 @@ const VILLAGE_SIGNS: SignDef[] = [
   { id: 'boat', x: 506, y: 1058, depth: 1058, style: { label: 'DERMAGA', sub: 'KE BALI', kind: 'post', posts: 2, dirArrow: 'down', w: 74, h: 29, paint: '#235366', ink: '#fff6dc', scale: 1.38 } },
   { id: 'forest', x: 884, y: 410, depth: 410, style: { label: 'HUTAN', sub: 'AWAS API', kind: 'post', posts: 1, icon: 'flame', dirArrow: 'right', warn: true, w: 78, h: 29, paint: '#523822', ink: '#fff2c7', scale: 1.42 } },
   { id: 'canal', x: 1252, y: 452, depth: 452, style: { label: 'KANAL', sub: 'ISI AIR', kind: 'post', posts: 1, icon: 'drop', dirArrow: 'right', w: 78, h: 29, paint: '#274f57', ink: '#effcf5', scale: 1.36 } },
-  { id: 'suaka', x: 1968, y: 300, depth: 306, style: { label: 'SUAKA GAMBUT', kind: 'board', icon: 'shield', w: 96, h: 19, paint: '#3a5130', ink: '#f2f7d8', scale: 1.3 } },
+  { id: 'suaka', x: 2033, y: 256, depth: 308, style: { label: 'SUAKA GAMBUT', kind: 'board', icon: 'shield', w: 96, h: 19, paint: '#2f593c', ink: '#f5f9de', scale: 1.32 } },
   { id: 'stream', x: 2234, y: 268, depth: 268, style: { label: 'SUNGAI', sub: 'ISI AIR', kind: 'post', posts: 1, icon: 'drop', dirArrow: 'right', w: 68, h: 29, paint: '#27515a', ink: '#eefcf5', scale: 1.34 } },
   { id: 'menara', x: 2088, y: 486, depth: 492, style: { label: 'JALUR RIMBA', kind: 'post', posts: 1, icon: 'flame', dirArrow: 'down', warn: true, w: 84, h: 26, paint: '#4c3520', ink: '#ffedbe', scale: 1.3 } },
 ];
@@ -221,7 +221,8 @@ function getForestProps() {
     const x = 954 + hash(i, 3.3) * 1706, y = 104 + hash(i, 7.7) * 844;
     if (INITIAL_FIRE_HOTSPOTS.some(f => Math.hypot(f.x - x, f.y - y) < 38)) continue;
     if (x > 1324 && x < 1438 && y > 140 && y < 824) continue; // keep full Sekat Bakar watershed & bridge clear
-    if (x > 2244 && x < 2360 && y > 96 && y < 924) continue; // keep the Suaka stream, headwater, delta & deck clear
+    if (x > 2236 && x < 2368 && y > 96 && y < 1120) continue; // keep full Suaka river & estuary clear
+    if (x > 1984 && x < 2082 && y > 246 && y < 344) continue; // Pos Jaga Suaka Gambut clearing
     if (Math.hypot(x - 2484, y - 186) < 56) continue; // 3D Pos Pantau fire tower clearing
     if (Math.hypot(x - 2482, y - 658) < 56) continue; // ranger supply camp clearing
     if (x > 2208 && x < 2296 && y > 268 && y < 354) continue; // repaired Suaka scooping dock & ramp
@@ -1333,7 +1334,7 @@ function drawVillageGround(c: CanvasRenderingContext2D, w: GameWorld, m: Mem, vi
     c.globalAlpha = 0.5;
     for (let i = 0; i < 9; i++) {
       const yy = STREAM.y0 + 26 + i * 84;
-      if (yy > STREAM.y1 - 20 || (yy > STREAM_BRIDGE.y0 - 10 && yy < STREAM_BRIDGE.y1 + 10)) continue;
+      if (yy > STREAM.y1 - 20 || (yy > STREAM_BRIDGE.y0 - 10 && yy < STREAM_BRIDGE.y1 + 10) || (yy > 716 && yy < 768)) continue;
       const drift = Math.round(Math.sin(t * 1.6 + i) * 2) * 2;
       if (isStreamWater(STREAM.x0 + 10 + drift, yy)) R(c, STREAM.x0 + 8 + drift, yy, 12, 2, '#dff8f0');
       if (isStreamWater(STREAM.x1 - 18 - drift, yy + 34)) R(c, STREAM.x1 - 22 - drift, yy + 34, 10, 2, '#dff8f0');
@@ -1347,7 +1348,7 @@ function drawVillageGround(c: CanvasRenderingContext2D, w: GameWorld, m: Mem, vi
     const xEnd = Math.min(OCEAN.x1, Math.ceil(vRight / 24) * 24);
     // 1. Gentle rhythmic shoreline surf washing onto the golden sand
     for (let sx = xStart; sx < xEnd; sx += 24) {
-      if (sx >= OCEAN_DOCK.x0 - 8 && sx <= OCEAN_DOCK.x1 + 4) continue;
+      if ((sx >= OCEAN_DOCK.x0 - 8 && sx <= OCEAN_DOCK.x1 + 4) || (sx >= 2232 && sx <= 2368)) continue;
       const shore = 1110 + Math.round(Math.sin(sx * 0.013) * 3 + Math.cos(sx * 0.031) * 2);
       const phase = (t * 0.55 + sx * 0.0045) % 1;
       const runUp = Math.sin(phase * Math.PI);

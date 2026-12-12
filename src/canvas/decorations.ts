@@ -612,7 +612,6 @@ export const VILLAGE_DECORS: WorldDecor[] = [
   { x: 526, y: 1046, kind: 'bougainvillea', variant: 1 },
 
   // Deep Kalimantan Rainforest & Reworked Suaka Gambut Conservation Sanctuary!
-  { x: 1988, y: 356, kind: 'bamboo_arch' }, // Gapura Suaka Gambut welcoming entrance archway!
   { x: 1954, y: 328, kind: 'umbul', variant: 2 },
   { x: 2244, y: 274, kind: 'umbul', variant: 2 },
   { x: 2538, y: 626, kind: 'umbul', variant: 0 },

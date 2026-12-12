@@ -9,7 +9,7 @@ export const WATER = { x0: 202, x1: 650, y0: 549, y1: 734 };
 export const CANAL = { x0: 1350, x1: 1414, y0: 394, y1: 620 };
 export const CANAL_BRIDGE = { x0: 1340, x1: 1424, y0: 476, y1: 524 };
 /** Eastern Suaka Gambut stream (Sungai Sebuku): the far side of the expanded map. */
-export const STREAM = { x0: 2270, x1: 2330, y0: 128, y1: 892 };
+export const STREAM = { x0: 2270, x1: 2330, y0: 128, y1: 1112 };
 /** Kayu ulin patrol footbridge. The deck is walkable; the water under it is not. */
 export const STREAM_BRIDGE = { x0: 2250, x1: 2350, y0: 326, y1: 380 };
 /** Stilted kayu ulin scooping dock jutting out over the west bank of the Suaka stream. */

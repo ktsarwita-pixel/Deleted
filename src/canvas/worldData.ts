@@ -73,6 +73,7 @@ const VILLAGE_OBSTACLES = [
   { x: 2158, y: 512, w: 34, h: 26 }, // carved patrol marker stones (solid)
   { x: 2594, y: 726, w: 52, h: 28 }, // mossy boulder on the far bank of the trail
   { x: 2452, y: 150, w: 64, h: 34 }, // ranger fire tower footprint
+  { x: 1996, y: 262, w: 74, h: 46 }, // Pos Jaga Suaka Gambut guardhouse at left sanctuary entrance
   { x: 154, y: 876, w: 56, h: 30 },  // southern homestead lumbung padi granary
 ];
 
@@ -240,9 +241,9 @@ export function canStand(scene: SceneType, x: number, y: number): boolean {
   if (x > 174 && x < 684 && y > 532 && y < 766 && !(x > 418 && x < 467 && y < 625)) return false;
   // Forest Sekat Bakar peat canal (ironwood footbridge at y=476..524 walkable!)
   if (x > 1344 && x < 1420 && y > 388 && y < 626 && !(y >= 476 && y <= 524)) return false;
-  // Suaka Gambut stream (patrol footbridge y=324..382, stilted scooping dock y=285..312 x<=2282, & lookout y=730..750 x<=2278 walkable!)
-  if (x > 2266 && x < 2334 && y > 124 && y < 896 && !(
-    (y >= 324 && y <= 382) ||
+  // Suaka Gambut river & coastal estuary all the way into the Southern Ocean (y=118..1112)!
+  if (x > 2256 && x < 2344 && y > 118 && y <= 1112 && !(
+    (y >= 326 && y <= 378) ||
     (x <= 2282 && y >= 285 && y <= 312) ||
     (y >= 726 && y <= 758)
   )) return false;

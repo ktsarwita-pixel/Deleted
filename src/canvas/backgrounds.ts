@@ -997,7 +997,7 @@ function drawSekatBakarCanal(c: CanvasRenderingContext2D) {
     R(c, rx, ry, rw, 6, '#5c6358'); R(c, rx + 1, ry, rw - 2, 2, '#8f9989');
     if (rw >= 10) R(c, rx + 2, ry + 3, 4, 2, '#4c753b');
   }
-  for (let sy = 162; sy < 394; sy += 4) {
+  for (let sy = 162; sy < 394; sy += 2) {
     const sx = Math.round(1378 + Math.sin(sy * 0.036) * 9);
     R(c, sx - 13, sy, 26, 5, '#445732');
     R(c, sx - 9, sy, 18, 5, '#5e4b31');
@@ -1009,7 +1009,7 @@ function drawSekatBakarCanal(c: CanvasRenderingContext2D) {
   R(c, 1368, 266, 8, 3, '#4c753b'); R(c, 1384, 265, 6, 2, '#638f49');
 
   // 0b. Southern Spillway Brook & Lotus Peat Marsh Lagoon (y=620..816 -> receives South Check-Dam outflow!)
-  for (let sy = 622; sy < 786; sy += 4) {
+  for (let sy = 622; sy < 786; sy += 2) {
     const sx = Math.round(1382 + Math.sin((sy - 620) * 0.038) * 10);
     R(c, sx - 13, sy, 26, 5, '#445732');
     R(c, sx - 9, sy, 18, 5, '#5e4b31');
@@ -1237,15 +1237,43 @@ function drawSanctuaryLandmarks(c: CanvasRenderingContext2D) {
       R(c, cx - 4, cy, 9, 5, '#596157'); R(c, cx - 3, cy - 3, 7, 4, '#7d877a');
       R(c, cx - 2, cy - 5, 5, 3, '#a8b3a3'); R(c, cx - 1, cy - 6, 3, 2, '#d95826');
     }
-    // Raised Kayu Ulin Conservation Camp Courtyard & Research Bench beside Ranger Supply Depot (2440, 620)
-    drawPixelBlob(c, 2494, 666, 68, 32, '#445932');
-    drawPixelBlob(c, 2494, 666, 56, 25, '#786140');
-    R(c, 2442, 678, 66, 18, '#3d2c1d');
-    for (let px = 2444; px < 2506; px += 7) {
-      R(c, px, 679, 6, 15, ((px / 7) | 0) % 2 ? '#a67f4b' : '#b58d57');
-      R(c, px, 679, 2, 15, '#d4b27a');
+    // Clean compacted earth courtyard & log bench beside Ranger Supply Shelter (2440, 620)
+    drawPixelBlob(c, 2486, 664, 62, 28, '#445932');
+    drawPixelBlob(c, 2486, 664, 50, 21, '#786140');
+    R(c, 2454, 686, 34, 6, '#7d5934'); R(c, 2454, 686, 34, 2, '#cfa76e');
+
+    // Pos Jaga Suaka Gambut (Kalimantan Stilted Timber Sanctuary Guardhouse at Left Entrance: x=1996..270, y=254..314)
+    const gx = 1998, gy = 264;
+    drawPixelBlob(c, gx + 35, gy + 52, 46, 16, '#445932');
+    drawPixelBlob(c, gx + 35, gy + 52, 36, 12, '#8f744d');
+    R(c, gx - 4, gy + 38, 78, 10, '#141c1477'); // building ground shadow
+    // Ironwood stilt posts + front veranda steps connecting down to the main trail (y=350)
+    for (const sx of [gx + 4, gx + 24, gx + 44, gx + 62]) {
+      R(c, sx, gy + 32, 4, 12, '#4a321d'); R(c, sx, gy + 32, 2, 12, '#8c6239');
     }
-    R(c, 2450, 698, 36, 6, '#7d5934'); R(c, 2450, 698, 36, 2, '#cfa76e');
+    for (let st = 0; st < 3; st++) {
+      R(c, gx + 27 - st, gy + 36 + st * 4, 16 + st * 2, 4, st % 2 ? '#9e7646' : '#b58d57');
+      R(c, gx + 27 - st, gy + 36 + st * 4, 16 + st * 2, 1, '#dfc088');
+    }
+    // Raised kayu ulin cabin walls, shuttered ranger window, open doorway & veranda rail
+    R(c, gx + 2, gy + 30, 66, 5, '#6b4a2b'); R(c, gx + 2, gy + 30, 66, 2, '#cfa468');
+    R(c, gx + 4, gy + 8, 62, 22, '#8f673d');
+    R(c, gx + 4, gy + 8, 3, 22, '#ba8e5a'); R(c, gx + 63, gy + 8, 3, 22, '#5e4024');
+    for (let wy = gy + 12; wy < gy + 28; wy += 4) R(c, gx + 6, wy, 58, 1, '#6e4d2c');
+    // Doorway (center) + warm lit ranger window (left) + Suaka notice board (right)
+    R(c, gx + 29, gy + 12, 12, 18, '#332114'); R(c, gx + 30, gy + 13, 10, 17, '#4d331f');
+    R(c, gx + 38, gy + 21, 2, 2, '#f0c862');
+    R(c, gx + 11, gy + 13, 12, 10, '#47301c'); R(c, gx + 12, gy + 14, 10, 8, '#f5d57e'); R(c, gx + 16, gy + 14, 2, 8, '#5c3e24');
+    R(c, gx + 47, gy + 13, 13, 10, '#f2e8cf'); R(c, gx + 47, gy + 13, 13, 2, '#2f6e4d');
+    R(c, gx + 49, gy + 17, 9, 1, '#5c4a32'); R(c, gx + 49, gy + 20, 7, 1, '#c94532');
+    // Veranda balustrade flanking the steps
+    R(c, gx + 4, gy + 25, 22, 2, '#cfa468'); R(c, gx + 44, gy + 25, 22, 2, '#cfa468');
+    // Steep Kalimantan pitched sirap shingle roof with green conservation fascia & ridge finials!
+    poly(c, [[gx - 6, gy + 10], [gx + 10, gy - 8], [gx + 60, gy - 8], [gx + 76, gy + 10]], '#5e3c26');
+    poly(c, [[gx - 3, gy + 8], [gx + 12, gy - 7], [gx + 58, gy - 7], [gx + 73, gy + 8]], '#7d5033');
+    poly(c, [[gx + 6, gy + 2], [gx + 16, gy - 7], [gx + 54, gy - 7], [gx + 64, gy + 2]], '#996442');
+    R(c, gx + 12, gy - 9, 46, 3, '#b87d54'); R(c, gx + 10, gy - 11, 3, 4, '#e6be78'); R(c, gx + 57, gy - 11, 3, 4, '#e6be78');
+    R(c, gx - 5, gy + 9, 80, 3, '#2f6b48'); R(c, gx - 5, gy + 9, 80, 1, '#6bbf86');
   }
 
   // 2. Southern Kayu Ulin Conservation Footbridge & Mid-Stream Lookout Bay (x=2256..2344, y=724..760)
@@ -1306,133 +1334,96 @@ function drawSanctuaryLandmarks(c: CanvasRenderingContext2D) {
 
 /** Eastern Suaka Gambut stream: tea-dark peat water, reedy banks and a kayu ulin patrol bridge. */
 function drawSuakaGambutStream(c: CanvasRenderingContext2D) {
-  const SX0 = 2270, SX1 = 2330, SY0 = 128, SY1 = 892;
+  const SX0 = 2270, SX1 = 2330, SY0 = 124, SY_SEA = 1134;
+  const lerpHex = (a: [number, number, number], b: [number, number, number], t: number) => {
+    const u = Math.max(0, Math.min(1, t));
+    return `rgb(${Math.round(a[0] + (b[0] - a[0]) * u)},${Math.round(a[1] + (b[1] - a[1]) * u)},${Math.round(a[2] + (b[2] - a[2]) * u)})`;
+  };
 
-  // 1. Mossy peat banks. Two passes: an outer turf collar, then damp peat spilling over the lip.
-  for (let y = SY0 - 14; y < SY1 + 16; y += 9) {
-    const jl = hash(y, 71) * 8, jr = hash(y, 73) * 8;
-    drawPixelBlob(c, SX0 - 14 - jl, y, 17 + jl * 0.8, 7, '#475d35');
-    drawPixelBlob(c, SX1 + 14 + jr, y, 17 + jr * 0.8, 7, '#475d35');
-    if (hash(y, 211) > 0.52) drawPixelBlob(c, SX0 - 5 - jl * 0.6, y + 2, 4 + jl * 4, 3 + (y % 3), '#6d5839');
-    if (hash(y, 213) > 0.5) drawPixelBlob(c, SX1 + 5 + jr * 0.6, y + 3, 4 + jr * 4, 3 + (y % 2), '#6d5839');
-    if (y % 36 === 12) {
-      drawPixelBlob(c, SX0 - 18 - jl, y + 4, 9, 4, '#3f5330');
-      drawPixelBlob(c, SX1 + 18 + jr, y + 2, 9, 4, '#3f5330');
-    }
-    // feathered grass blades so the bank never reads as a hedge
-    if (y % 12 === 3) {
-      const gx = SX0 - 24 - jl, gxr = SX1 + 18 + jr;
-      R(c, gx, y, 2, 5 + Math.round(jl * 4), '#6f8a45');
-      R(c, gx + 3, y + 2, 2, 4, '#5b7840');
-      R(c, gxr, y + 1, 2, 5 + Math.round(jr * 4), '#6f8a45');
-      R(c, gxr + 3, y + 3, 2, 4, '#5b7840');
-    }
-  }
-
-  // 1b. Cascading Northern Limestone Headwater Waterfall (Mata Air Suaka, y=82..136) & Southern Lotus Reed Delta!
+  // 1. Cascading Northern Limestone Headwater Waterfall (Mata Air Suaka, y=82..132)
   drawPixelBlob(c, 2300, 124, 46, 22, '#475d35');
   drawPixelBlob(c, 2300, 124, 38, 17, '#21484a');
   drawPixelBlob(c, 2300, 124, 26, 12, '#2d686b');
-  // Stepped mossy karst cliff ledges feeding the spring waterfall
   R(c, 2266, 86, 68, 28, '#3f4c44');
   R(c, 2270, 84, 60, 12, '#5d6b61'); R(c, 2272, 84, 56, 3, '#8a998c');
   R(c, 2262, 98, 22, 16, '#4f5d53'); R(c, 2264, 98, 18, 3, '#7e8f80');
   R(c, 2316, 98, 22, 16, '#4f5d53'); R(c, 2318, 98, 18, 3, '#7e8f80');
   R(c, 2266, 84, 16, 4, '#567d3e'); R(c, 2318, 84, 16, 4, '#567d3e');
-  // Twin turquoise-and-foam waterfall ribbons plunging into the headwater basin!
   R(c, 2286, 88, 28, 28, '#3a848a');
   R(c, 2290, 88, 8, 28, '#7adbd6'); R(c, 2303, 90, 7, 26, '#7adbd6');
   R(c, 2292, 88, 4, 26, '#e6fffc'); R(c, 2284, 114, 32, 4, '#d8faf6');
-  drawPixelBlob(c, 2300, 898, 48, 22, '#475d35');
-  drawPixelBlob(c, 2300, 898, 39, 17, '#203c3b');
-  drawPixelBlob(c, 2300, 898, 27, 12, '#162c2e');
-  for (const [lx, ly] of [[2282, 896], [2306, 902], [2318, 893]] as [number, number][]) {
-    R(c, lx - 4, ly - 2, 9, 5, '#477842'); R(c, lx - 2, ly - 1, 5, 3, '#6ca358');
-    R(c, lx - 1, ly - 4, 3, 3, '#f2aec2');
-  }
 
-  // 2. Tea-dark water, darkening toward the middle of the channel
-  R(c, SX0, SY0, SX1 - SX0, SY1 - SY0, '#203c3b');
-  R(c, SX0 + 6, SY0 + 4, SX1 - SX0 - 12, SY1 - SY0 - 8, '#1b3435');
-  R(c, SX0 + 15, SY0 + 12, SX1 - SX0 - 30, SY1 - SY0 - 24, '#162c2e');
+  // 2. ONE Seamless Continuous River Channel -> Brackish Coastal Estuary -> Ocean Mouth (y=124..1134, ZERO horizontal bands!)
+  for (let y = SY0; y < SY_SEA; y += 2) {
+    const meander = Math.round(Math.sin(y * 0.017) * 3.5 + Math.cos(y * 0.041) * 1.5);
+    const deltaU = y > 960 ? (y - 960) / (SY_SEA - 960) : 0;
+    const flare = Math.round(deltaU * deltaU * 34);
+    const x0 = SX0 + meander - flare;
+    const x1 = SX1 + meander + flare;
+    const w = x1 - x0;
 
-  // 2b. Bank shadow, so the channel sits *in* the ground instead of on it
-  for (let y = SY0; y < SY1; y += 7) {
-    const jl = hash(y, 111) * 4, jr = hash(y, 113) * 4;
-    R(c, SX0 + 1, y, 3 + jl, 6, '#12262a');
-    R(c, SX1 - 4 - jr, y, 3 + jr, 6, '#12262a');
-  }
-
-  // 2c. Irregular waterline: turf and peat nudge back into the channel
-  for (let y = SY0; y < SY1; y += 8) {
-    const jl = hash(y, 131), jr = hash(y, 137);
-    if (jl > 0.52) drawPixelBlob(c, SX0 - 1, y + 3, 4 + jl * 5, 4, '#4a5f36');
-    if (jr > 0.46) drawPixelBlob(c, SX1 + 1, y + 5, 4 + jr * 5, 4, '#4a5f36');
-    if (jl > 0.8) drawPixelBlob(c, SX0 + 1, y + 2, 3, 3, '#6d5839');
-    if (jr > 0.78) drawPixelBlob(c, SX1 - 1, y + 4, 3, 3, '#6d5839');
-  }
-
-  // 2d. Long vertical flow streaks + canopy reflections (never a ladder of rungs)
-  for (let y = SY0 + 10; y < SY1 - 14; y += 9) {
-    const lane = SX0 + 6 + Math.round(hash(y, 151) * (SX1 - SX0 - 14));
-    const len = 8 + Math.round(hash(y, 157) * 22);
-    R(c, lane, y, 2, len, y % 3 === 0 ? '#2e504c' : '#264542');
-    if (y % 45 === 14) R(c, lane + 3, y + 4, 3, 2, '#3f6b64');
-  }
-  for (let i = 0; i < 26; i++) {
-    const rx = SX0 + 4 + Math.round(hash(i, 161) * (SX1 - SX0 - 10));
-    const ry = SY0 + 18 + Math.round(hash(i, 167) * (SY1 - SY0 - 40));
-    R(c, rx, ry, 3, 26 + Math.round(hash(i, 173) * 64), '#14282a');
-  }
-  // slow surface foam hugging both banks
-  for (let y = SY0 + 8; y < SY1 - 8; y += 11) {
-    const j = Math.round(hash(y, 179) * 3);
-    if (hash(y, 181) > 0.35) R(c, SX0 + 3 + j, y, 4, 2, '#6fa39b');
-    if (hash(y, 191) > 0.4) R(c, SX1 - 7 - j, y + 5, 4, 2, '#6fa39b');
-  }
-
-  // 3. Reeds, lily pads, pitcher plants and a half-sunken dipterocarp log
-  for (let y = SY0 + 26; y < SY1 - 20; y += 54) {
-    const lx = SX0 - 4 + Math.round(hash(y, 91) * 5);
-    R(c, lx, y, 2, 13, '#6f8a45'); R(c, lx - 3, y + 4, 6, 2, '#87a557');
-    R(c, lx + 2, y + 6, 5, 2, '#6f8a45'); R(c, lx, y - 2, 2, 4, '#a8bd6b');
-    R(c, lx + 3, y + 10, 1, 5, '#5d7639');
-    const rx = SX1 + 2 - Math.round(hash(y, 97) * 5);
-    R(c, rx, y + 16, 2, 12, '#6f8a45'); R(c, rx - 4, y + 20, 7, 2, '#87a557');
-    R(c, rx + 1, y + 22, 5, 2, '#5f7a3c');
-  }
-  for (const [lx, ly] of [[2286, 196], [2314, 244], [2292, 470], [2318, 706], [2284, 826]] as [number, number][]) {
-    R(c, lx - 5, ly - 3, 11, 6, '#477842'); R(c, lx - 3, ly - 2, 6, 3, '#6aa158');
-    R(c, lx + 2, ly - 1, 3, 2, '#8ec06c');
-  }
-  drawPitcherPlant(c, SX0 - 8, 352);
-  drawPitcherPlant(c, SX1 + 6, 618);
-  // Half-sunken log with moss cushion and a broken branch
-  R(c, SX0 - 6, 604, SX1 - SX0 + 12, 15, '#221a12');
-  R(c, SX0 - 4, 601, SX1 - SX0 + 8, 12, '#4d3a26');
-  R(c, SX0 - 4, 601, SX1 - SX0 + 8, 4, '#75593a');
-  R(c, SX0 - 4, 601, 8, 12, '#8d6c45');
-  R(c, SX0 + 4, 603, 10, 3, '#537a3b'); R(c, SX0 + 18, 604, 8, 2, '#699149');
-  R(c, SX1 - 10, 597, 5, 8, '#5b4128');
-  R(c, SX0 + 6, 613, 12, 2, '#7fb0a8');
-  // mossy boulders breaking the surface
-  for (const [bx, by] of [[2278, 516], [2322, 812], [2314, 272]] as [number, number][]) {
-    R(c, bx - 7, by - 4, 15, 8, '#1a2c2c');
-    R(c, bx - 6, by - 5, 13, 7, '#4a5a52');
-    R(c, bx - 4, by - 5, 8, 3, '#6f8073');
-    R(c, bx - 3, by - 7, 6, 3, '#587a3f');
-    R(c, bx - 8, by + 3, 17, 2, '#2f4c48');
-  }
-
-  // 4. Two low log check-dams (sekat) that keep the peat channel wet
-  for (const dy of [560, 762]) {
-    R(c, SX0 - 2, dy, SX1 - SX0 + 4, 6, '#463122');
-    R(c, SX0 - 2, dy, SX1 - SX0 + 4, 2, '#8a6740');
-    for (let px = SX0 + 2; px < SX1 - 4; px += 9) {
-      R(c, px, dy - 3, 4, 10, '#5b4128'); R(c, px, dy - 3, 2, 3, '#c49b66');
+    // Smooth bank shoulder: mossy peat in forest (y<965) grading smoothly into wet tidal sandbar on the beach (y>=965)!
+    if (y < 1110) {
+      const bankCol = y < 960 ? '#475d35' : lerpHex([71, 93, 53], [181, 159, 114], (y - 960) / 55);
+      const lipCol = y < 960 ? '#6d5839' : lerpHex([109, 88, 57], [163, 141, 98], (y - 960) / 55);
+      R(c, x0 - 9, y, w + 18, 2, bankCol);
+      R(c, x0 - 4, y, w + 8, 2, lipCol);
     }
-    R(c, SX0 + 22, dy + 1, 10, 4, '#7dc2c2');
-    R(c, SX0 + 25, dy + 2, 5, 2, '#d8f5f2');
+
+    // Smooth continuous water color transition: tea-dark peat stream -> brackish emerald -> sunlit turquoise sea!
+    const tSea = y < 860 ? 0 : (y - 860) / (SY_SEA - 860);
+    const outerCol = lerpHex([32, 62, 62], [86, 194, 190], tSea);
+    const midCol   = lerpHex([26, 52, 54], [65, 173, 174], tSea);
+    const deepCol  = lerpHex([20, 42, 45], [52, 156, 162], tSea);
+
+    R(c, x0, y, w, 2, outerCol);
+    R(c, x0 + 6, y, Math.max(8, w - 12), 2, midCol);
+    R(c, x0 + 15, y, Math.max(4, w - 30), 2, deepCol);
+
+    // Subtle recessed bank shadow inside the forest reach
+    if (y < 990) {
+      R(c, x0, y, 3, 2, '#12262a');
+      R(c, x1 - 3, y, 3, 2, '#12262a');
+    }
+  }
+
+  // Feathered mossy turf & grass tufts softening the forest banks (never crossing the channel!)
+  for (let y = SY0 + 8; y < 956; y += 12) {
+    const meander = Math.round(Math.sin(y * 0.017) * 3.5 + Math.cos(y * 0.041) * 1.5);
+    const jl = hash(y, 71) * 6, jr = hash(y, 73) * 6;
+    drawPixelBlob(c, SX0 + meander - 14 - jl, y, 11 + jl * 0.6, 5, '#475d35');
+    drawPixelBlob(c, SX1 + meander + 14 + jr, y, 11 + jr * 0.6, 5, '#475d35');
+    if (y % 24 === 8) {
+      R(c, SX0 + meander - 18 - Math.round(jl), y, 2, 5, '#6f8a45');
+      R(c, SX1 + meander + 16 + Math.round(jr), y + 1, 2, 5, '#6f8a45');
+    }
+  }
+
+  // Long vertical flow ribbons & sunlit turquoise estuary threads (zero horizontal bars!)
+  for (let y = SY0 + 14; y < 1116; y += 14) {
+    if ((y > 324 && y < 382) || (y > 718 && y < 766)) continue;
+    const meander = Math.round(Math.sin(y * 0.017) * 3.5);
+    const lane = SX0 + meander + 10 + Math.round(hash(y, 151) * 38);
+    const len = 10 + Math.round(hash(y, 157) * 18);
+    const isEstuary = y > 920;
+    R(c, lane, y, 2, len, isEstuary ? '#78dcd8' : (y % 28 === 0 ? '#38635f' : '#294b48'));
+  }
+
+  // Estuary river-mouth surf bars where the river meets the Java Sea (x=2236..2364, y=1110..1122)
+  R(c, 2238, 1112, 22, 2, '#e6fffc'); R(c, 2340, 1112, 22, 2, '#e6fffc');
+  R(c, 2266, 1120, 68, 2, '#bdf7f2');
+
+  // Floating lily pads, shoreline reeds, Kantong Semar pitcher plants & natural bank boulders (no mid-river bars!)
+  for (const [lx, ly, bl] of [[2286, 196, false], [2314, 244, true], [2292, 470, false], [2314, 588, true], [2284, 836, true]] as [number, number, boolean][]) {
+    R(c, lx - 5, ly - 3, 11, 6, '#477842'); R(c, lx - 3, ly - 2, 6, 3, '#6aa158');
+    if (bl) R(c, lx - 1, ly - 4, 3, 3, '#f2aec2');
+  }
+  drawPitcherPlant(c, SX0 - 12, 412);
+  drawPitcherPlant(c, SX1 + 12, 618);
+  for (const [bx, by] of [[2276, 516], [2324, 646], [2316, 266], [2262, 998], [2338, 1012]] as [number, number][]) {
+    R(c, bx - 6, by - 4, 13, 7, '#4a5a52');
+    R(c, bx - 4, by - 5, 8, 3, '#7c8c80');
+    R(c, bx - 7, by + 3, 15, 2, by > 960 ? '#62c4be' : '#2f4c48');
   }
 
   // 5. Repaired Kayu Ulin River Scooping Pier (SUAKA_DOCK: x=2218..2288, y=281..314)
@@ -2121,7 +2112,7 @@ function drawVillageMicroDetails(c: CanvasRenderingContext2D) {
     for (const [sx, sy] of [[216, 858], [226, 859], [221, 853]] as [number, number][]) {
       R(c, sx, sy, 9, 8, '#bfa473'); R(c, sx + 1, sy, 7, 2, '#dec798'); R(c, sx + 3, sy + 2, 3, 1, '#9e3e2f');
     }
-    bambooFence(c, 128, 922, 88);
+    bambooFence(c, 134, 848, 86);
   }
 
   // 4. Compacted sandy-pebble footing pads beneath North & South Lakeside 3D Benches
@@ -2239,9 +2230,9 @@ function drawCoastalBeachAndOcean(c: CanvasRenderingContext2D) {
   const W = VILLAGE_SIZE.width, H = VILLAGE_SIZE.height;
 
   // 1. Feathered Coastal Dune Grass -> Warm Sun-Bleached Golden Sand -> Wet Tidal Swash
-  R(c, 0, 968, W, H - 968, '#d9c698');
+  R(c, 0, 988, W, H - 988, '#d9c698');
   for (let x = 0; x < W; x += 6) {
-    const duneY = 958 + Math.round(Math.sin(x * 0.011) * 9 + Math.cos(x * 0.029) * 5 + (hash(x, 301) - 0.5) * 6);
+    const duneY = 982 + Math.round(Math.sin(x * 0.011) * 7 + Math.cos(x * 0.029) * 4 + (hash(x, 301) - 0.5) * 5);
     const midSandY = duneY + 22;
     const brightSandY = duneY + 46;
     R(c, x, duneY - 8, 7, 14, '#7c914e');
@@ -2285,16 +2276,7 @@ function drawCoastalBeachAndOcean(c: CanvasRenderingContext2D) {
     R(c, dx, dy, 26, 5, '#8c7a61'); R(c, dx + 1, dy, 24, 2, '#baa98e');
   }
 
-  // 2. Tidal Suaka Gambut River Mouth Estuary (x=2270..2330, y=892..1116) flowing out to the sea!
-  for (let y = 890; y < 1118; y += 4) {
-    const flare = y > 1030 ? Math.round(((y - 1030) / 88) * 24) : 0;
-    const wob = Math.round(Math.sin(y * 0.045) * 4);
-    const x0 = 2270 + wob - flare;
-    const x1 = 2330 + wob + flare;
-    R(c, x0 - 6, y, x1 - x0 + 12, 5, y < 1020 ? '#5c4d35' : '#baa57a');
-    R(c, x0, y, x1 - x0, 5, y < 1000 ? '#1d3b3e' : y < 1065 ? '#285e66' : '#388994');
-    R(c, x0 + 8, y, Math.max(8, (x1 - x0) - 18), 3, y < 1020 ? '#295256' : '#4aa9b0');
-  }
+  // (Tidal Suaka Gambut River Mouth is rendered seamlessly in drawSuakaGambutStream right into the sea!)
 
   // 3. Multi-Band Turquoise-to-Sapphire Nusantara Sea (y=1108..1360)
   for (let x = 0; x < W; x += 6) {
