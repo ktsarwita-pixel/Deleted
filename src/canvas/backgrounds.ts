@@ -1,6 +1,5 @@
 import type { SceneType } from '../types/gameTypes';
-import { VILLAGE_SIZE } from './worldData';
-import { INITIAL_FIRE_HOTSPOTS } from './worldData';
+import { INITIAL_FIRE_HOTSPOTS, UNIFIED_PATH_RIBBONS, sampleSplinePoints, VILLAGE_SIZE } from './worldData';
 import { drawTree } from './trees';
 
 const cache = new Map<SceneType, HTMLCanvasElement>();
@@ -990,6 +989,45 @@ function drawToadstools(c: CanvasRenderingContext2D, x: number, y: number, glow 
 }
 
 function drawSekatBakarCanal(c: CanvasRenderingContext2D) {
+  // 0a. Northern Mossy Peat Headwater Spring & Winding Feeder Brook (y=152..394 -> feeds North Check-Dam!)
+  drawPixelBlob(c, 1372, 154, 28, 15, '#425934');
+  drawPixelBlob(c, 1372, 154, 22, 11, '#26474a');
+  drawPixelBlob(c, 1372, 154, 14, 7, '#1b3538');
+  for (const [rx, ry, rw] of [[1350, 146, 9], [1366, 141, 11], [1386, 145, 10], [1392, 155, 8], [1352, 160, 8]] as [number, number, number][]) {
+    R(c, rx, ry, rw, 6, '#5c6358'); R(c, rx + 1, ry, rw - 2, 2, '#8f9989');
+    if (rw >= 10) R(c, rx + 2, ry + 3, 4, 2, '#4c753b');
+  }
+  for (let sy = 162; sy < 394; sy += 4) {
+    const sx = Math.round(1378 + Math.sin(sy * 0.036) * 9);
+    R(c, sx - 13, sy, 26, 5, '#445732');
+    R(c, sx - 9, sy, 18, 5, '#5e4b31');
+    R(c, sx - 6, sy, 12, 5, '#294b4e');
+    R(c, sx - 3, sy, 6, 5, '#1e393c');
+    if (sy % 20 === 0) R(c, sx - 2, sy + 1, 4, 2, '#7bc2c299');
+  }
+  R(c, 1362, 264, 34, 8, '#4f3722'); R(c, 1362, 264, 34, 2, '#8c6640');
+  R(c, 1368, 266, 8, 3, '#4c753b'); R(c, 1384, 265, 6, 2, '#638f49');
+
+  // 0b. Southern Spillway Brook & Lotus Peat Marsh Lagoon (y=620..816 -> receives South Check-Dam outflow!)
+  for (let sy = 622; sy < 786; sy += 4) {
+    const sx = Math.round(1382 + Math.sin((sy - 620) * 0.038) * 10);
+    R(c, sx - 13, sy, 26, 5, '#445732');
+    R(c, sx - 9, sy, 18, 5, '#5e4b31');
+    R(c, sx - 6, sy, 12, 5, '#294b4e');
+    R(c, sx - 3, sy, 6, 5, '#1e393c');
+    if (sy % 24 === 0) R(c, sx - 2, sy + 1, 5, 2, '#7bc2c299');
+  }
+  drawPixelBlob(c, 1388, 796, 38, 18, '#425934');
+  drawPixelBlob(c, 1388, 796, 31, 14, '#5e4b31');
+  drawPixelBlob(c, 1388, 796, 25, 11, '#26474a');
+  drawPixelBlob(c, 1388, 796, 16, 7, '#1b3538');
+  for (const [lx, ly, bl] of [[1374, 794, true], [1396, 791, false], [1402, 800, true]] as [number, number, boolean][]) {
+    R(c, lx - 4, ly - 2, 9, 5, '#477842'); R(c, lx - 2, ly - 1, 5, 3, '#6ca358');
+    if (bl) R(c, lx - 1, ly - 4, 3, 3, '#f2aec2');
+  }
+  drawPitcherPlant(c, 1354, 798);
+  drawPitcherPlant(c, 1420, 792);
+
   // Authentic Kalimantan Peat Re-Wetting Canal (Kanal Sekat Bakar) at x=1348..1416, y=392..622
   // 1. Grassy/mossy peat embankment & damp sandy-peat slope
   poly(c, [
@@ -1034,6 +1072,12 @@ function drawSekatBakarCanal(c: CanvasRenderingContext2D) {
   }
   drawPitcherPlant(c, 1336, 442);
   drawPitcherPlant(c, 1428, 566);
+  // Official BRGM Peat Water-Table Gauge Staff (Mistar Duga Air Gambut: red/yellow/green hydrological scale)
+  R(c, 1355, 452, 4, 18, '#e8e4d5');
+  R(c, 1356, 453, 2, 5, '#d64535');
+  R(c, 1356, 458, 2, 5, '#edb83e');
+  R(c, 1356, 463, 2, 6, '#3ea35d');
+  R(c, 1353, 469, 8, 2, '#7cd4d4aa');
 
   // 4. Sturdy Kayu Ulin Ranger Footbridge & Water-Scooping Bay (walkable y=476..524, x=1338..1426!)
   // Stone/timber bridge abutments
@@ -1183,45 +1227,20 @@ function drawSanctuaryGroundProps(c: CanvasRenderingContext2D) {
 
 /** Ranger fire tower, river lookout deck and the carved sanctuary boundary post. */
 function drawSanctuaryLandmarks(c: CanvasRenderingContext2D) {
-  // 1. Ranger fire tower at the head of the lookout spur: squat, wide roof, clear silhouette
+  // 1. Compacted stone-and-laterite Ranger Outpost Clearing + Fire-Break Cairns beneath the 3D Y-sorted Pos Pantau Tower (2484, 184)
   {
-    const bx = 2484, by = 198;
-    R(c, bx - 32, by + 2, 64, 8, '#141a1488');
-    // four legs with knee bracing
-    R(c, bx - 24, by - 56, 6, 58, '#4a3320');
-    R(c, bx + 18, by - 56, 6, 58, '#4a3320');
-    R(c, bx - 24, by - 56, 2, 58, '#7a5531');
-    R(c, bx + 18, by - 56, 2, 58, '#7a5531');
-    R(c, bx - 12, by - 56, 4, 56, '#573d26');
-    R(c, bx + 8, by - 56, 4, 56, '#573d26');
-    for (let i = 0; i < 4; i++) {
-      const yy = by - 10 - i * 12;
-      R(c, bx - 20, yy, 40, 2, '#573d26');
-      R(c, bx - 20, yy + 2, 40, 1, '#8f6a42');
+    const bx = 2484, by = 186;
+    drawPixelBlob(c, bx, by, 48, 22, '#445932');
+    drawPixelBlob(c, bx, by, 40, 17, '#6e5839');
+    drawPixelBlob(c, bx, by + 2, 30, 12, '#8f744d');
+    for (const [cx, cy] of [[bx - 42, by + 4], [bx + 40, by + 4]] as [number, number][]) {
+      R(c, cx - 4, cy, 9, 5, '#596157'); R(c, cx - 3, cy - 3, 7, 4, '#7d877a');
+      R(c, cx - 2, cy - 5, 5, 3, '#a8b3a3'); R(c, cx - 1, cy - 6, 3, 2, '#d95826');
     }
-    // deck slab with a dark underside so it does not read as a floating ladder
-    R(c, bx - 32, by - 66, 64, 12, '#2f2115');
-    R(c, bx - 30, by - 64, 60, 8, '#3f2c1b');
-    for (let px = bx - 29; px < bx + 30; px += 6) {
-      R(c, px, by - 64, 5, 6, px % 12 === 0 ? '#a67f4b' : '#b58d57');
-      R(c, px, by - 64, 2, 6, '#d1af7a');
-    }
-    // guard rail
-    R(c, bx - 30, by - 72, 60, 2, '#8a663c');
-    R(c, bx - 30, by - 72, 60, 1, '#dcbc86');
-    for (let px = bx - 28; px <= bx + 26; px += 9) R(c, px, by - 76, 3, 6, '#543b24');
-    // wide shingled roof
-    R(c, bx - 38, by - 78, 76, 6, '#3b2414');
-    R(c, bx - 34, by - 83, 68, 6, '#7d5232');
-    R(c, bx - 30, by - 88, 60, 6, '#a36e43');
-    R(c, bx - 30, by - 88, 60, 2, '#cfa06b');
-    R(c, bx - 24, by - 92, 48, 4, '#b98551');
-    for (let sx = bx - 30; sx < bx + 30; sx += 6) R(c, sx, by - 84, 1, 6, '#4a2f1a');
-    R(c, bx - 1, by - 97, 3, 5, '#c94838');
-    // ladder down the near face
-    R(c, bx - 6, by - 60, 2, 56, '#6b4a2b');
-    R(c, bx + 4, by - 60, 2, 56, '#6b4a2b');
-    for (let yy = by - 56; yy < by - 4; yy += 7) R(c, bx - 6, yy, 12, 2, '#b58d57');
+    // Compacted earth pad & split-log camp bench beside the Ranger Supply Depot (2440, 620)
+    drawPixelBlob(c, 2482, 658, 56, 24, '#445932');
+    drawPixelBlob(c, 2482, 658, 46, 19, '#6e5839');
+    R(c, 2448, 686, 30, 6, '#7d5934'); R(c, 2448, 686, 30, 2, '#cfa76e');
   }
 
   // 2. Small river lookout at the southern branch terminus, facing the stream
@@ -1291,6 +1310,21 @@ function drawSuakaGambutStream(c: CanvasRenderingContext2D) {
       R(c, gxr, y + 1, 2, 5 + Math.round(jr * 4), '#6f8a45');
       R(c, gxr + 3, y + 3, 2, 4, '#5b7840');
     }
+  }
+
+  // 1b. Natural Northern Headwater Spring Pool (y=108..134) & Southern Lotus Reed Delta (y=886..924) so the channel never terminates as a flat rectangle!
+  drawPixelBlob(c, 2300, 124, 42, 20, '#475d35');
+  drawPixelBlob(c, 2300, 124, 34, 15, '#203c3b');
+  drawPixelBlob(c, 2300, 124, 22, 10, '#162c2e');
+  for (const [rx, ry, rw] of [[2268, 108, 12], [2288, 104, 15], [2310, 106, 13], [2326, 114, 10]] as [number, number, number][]) {
+    R(c, rx, ry, rw, 7, '#4c5950'); R(c, rx + 1, ry, rw - 2, 2, '#869486'); R(c, rx + 3, ry + 4, 5, 2, '#537a3b');
+  }
+  drawPixelBlob(c, 2300, 898, 48, 22, '#475d35');
+  drawPixelBlob(c, 2300, 898, 39, 17, '#203c3b');
+  drawPixelBlob(c, 2300, 898, 27, 12, '#162c2e');
+  for (const [lx, ly] of [[2282, 896], [2306, 902], [2318, 893]] as [number, number][]) {
+    R(c, lx - 4, ly - 2, 9, 5, '#477842'); R(c, lx - 2, ly - 1, 5, 3, '#6ca358');
+    R(c, lx - 1, ly - 4, 3, 3, '#f2aec2');
   }
 
   // 2. Tea-dark water, darkening toward the middle of the channel
@@ -1536,143 +1570,20 @@ function forestBackdrop(c: CanvasRenderingContext2D) {
     drawPixelBlob(c, mx, my, rx, ry, col);
   }
 
-  // 5. Branching Kalimantan Ranger Trail Network (Village Road -> Canal Bridge -> North & South Deep Forest + South Meadow Link!)
-  const trailBranches: [number, number, number][][] = [
-    // Main West-to-Canal Trunk (from East Village Road 980,314 -> Canal Bridge 1340,500)
-    [
-      [980, 314, 34], [1002, 312, 28], [1026, 309, 24], [1052, 312, 22], [1078, 320, 21],
-      [1106, 330, 20], [1134, 340, 20], [1164, 346, 20], [1194, 356, 19], [1220, 374, 19],
-      [1244, 398, 19], [1268, 426, 19], [1290, 456, 20], [1312, 482, 21], [1334, 498, 24],
-    ],
-    // West Southward Spur toward southern hotspots & connecting to Southern Village Meadow!
-    [
-      [1054, 326, 18], [1062, 358, 17], [1068, 392, 16], [1072, 430, 16], [1078, 470, 16],
-      [1082, 514, 16], [1076, 560, 16], [1062, 608, 16], [1044, 656, 16], [1024, 704, 16],
-      [996, 752, 17], [962, 794, 18], [924, 824, 18],
-    ],
-    // East of Canal Bridge -> Northeast Dipterocarp Trail
-    [
-      [1428, 498, 24], [1454, 488, 21], [1478, 468, 19], [1502, 444, 19], [1528, 422, 19],
-      [1558, 412, 19], [1588, 404, 18], [1616, 386, 18], [1642, 362, 17], [1668, 336, 17],
-      [1696, 312, 16], [1724, 294, 16],
-    ],
-    // East of Canal Bridge -> Southeast Peat Hollow Trail
-    [
-      [1454, 504, 19], [1474, 534, 18], [1490, 568, 17], [1502, 606, 17], [1508, 646, 17],
-      [1524, 682, 17], [1556, 702, 16], [1594, 700, 16], [1634, 684, 16], [1674, 664, 16],
-      [1712, 648, 16],
-    ],
-    // Northeast Trail -> Suaka Gambut sanctuary long trail (over the stream footbridge)
-    [
-      [1752, 298, 17], [1796, 308, 17], [1840, 320, 18], [1888, 330, 18], [1936, 338, 18],
-      [1984, 344, 19], [2032, 348, 19], [2080, 350, 19], [2128, 352, 19], [2176, 352, 19],
-      [2222, 352, 19], [2260, 352, 20], [2340, 352, 20], [2382, 354, 18], [2424, 360, 18],
-      [2466, 368, 18], [2508, 378, 18], [2544, 388, 17], [2568, 396, 15],
-    ],
-    // Sanctuary lookout spur climbing north to the ranger fire tower
-    [
-      [2384, 340, 16], [2404, 308, 15], [2424, 276, 15], [2444, 246, 14], [2464, 216, 14],
-      [2484, 198, 13],
-    ],
-    // Southern branch: down past the fallen dipterocarp to the river lookout
-    [
-      [2030, 356, 17], [2046, 404, 16], [2062, 460, 16], [2080, 520, 16], [2098, 580, 15],
-      [2118, 642, 15], [2148, 690, 15], [2196, 722, 14], [2246, 740, 14],
-    ],
-  ];
-  const densify = (br: [number, number, number][]) => {
-    const out: [number, number, number][] = [];
-    for (let i = 1; i < br.length; i++) {
-      const [x0, y0, w0] = br[i - 1], [x1, y1, w1] = br[i];
-      const n = Math.max(1, Math.ceil(Math.hypot(x1 - x0, y1 - y0) / 8));
-      for (let k = 0; k < n; k++) {
-        const t = k / n;
-        out.push([x0 + (x1 - x0) * t, y0 + (y1 - y0) * t, w0 + (w1 - w0) * t]);
-      }
-    }
-    out.push(br[br.length - 1]);
-    return out;
-  };
-  const trailRuns = trailBranches.map(densify);
-  // Flat spans, not stamped blobs: overlapping rounded blobs every few pixels read as a
-  // corduroy plank road. A continuous span with soft edges reads as packed peat instead.
-  for (const run of trailRuns) {
-    for (let i = 0; i < run.length; i++) {
-      const [tx, ty, tw] = run[i];
-      const hw = Math.max(5, tw * 0.56 + Math.sin(i * 0.17 + tw * 0.6) * 1.2);
-      R(c, Math.round(tx - hw), Math.round(ty - 5), Math.round(hw * 2), 10, '#66523a');
-    }
-  }
-  for (const run of trailRuns) {
-    for (let i = 0; i < run.length; i++) {
-      const [tx, ty, tw] = run[i];
-      const hw = Math.max(3, tw * 0.38);
-      R(c, Math.round(tx - hw), Math.round(ty - 3), Math.round(hw * 2), 6, '#8a7048');
-    }
-  }
-  // worn centre patches, spaced far apart so they never line up into rungs
-  for (const run of trailRuns) {
-    for (let i = 3; i < run.length; i += 8) {
-      const [tx, ty] = run[i];
-      const w = 3 + Math.round(hash(i, 61) * 4);
-      R(c, Math.round(tx - w), Math.round(ty - 1 + (i % 3)), w * 2, 2, '#ae9166');
-    }
-  }
-  // grit, pebbles and root tips scattered along the edges
-  for (const run of trailRuns) {
-    for (let i = 2; i < run.length; i += 5) {
-      const [tx, ty, tw] = run[i];
-      const t = hash(i, 67);
-      if (t > 0.6) R(c, Math.round(tx + (t - 0.5) * tw), Math.round(ty + 3), 2, 1, '#463824');
-      if (t < 0.2) R(c, Math.round(tx - tw * 0.45), Math.round(ty - 3), 1, 2, '#b29663');
-    }
-  }
-  // soft junctions: a round worn patch where two runs meet, so forks never seam
-  for (const [fx, fy] of [[1054, 326], [1734, 295], [2384, 341], [2030, 356]] as [number, number][]) {
-    drawPixelBlob(c, fx, fy, 17, 9, '#66523a');
-    drawPixelBlob(c, fx, fy - 1, 12, 6, '#8a7048');
-    drawPixelBlob(c, fx, fy - 1, 6, 3, '#ae9166');
-  }
-  // trails are swept: keep leaf litter, ferns and kindling off the track
+  // Keep leaf litter, ferns and kindling swept off the unified spline trail network
   const trailCells = new Set<number>();
-  for (const run of trailRuns) {
-    for (const [tx, ty, tw] of run) {
-      const rx = Math.ceil(tw * 0.62) + 3;
+  for (const rib of UNIFIED_PATH_RIBBONS) {
+    if (!rib.forest) continue;
+    for (const [tx, ty] of sampleSplinePoints(rib.points, 5)) {
+      const rx = Math.ceil(rib.halfWidth) + 5;
       for (let dx = -rx; dx <= rx; dx += 6) {
-        for (let dy = -10; dy <= 10; dy += 6) {
+        for (let dy = -12; dy <= 12; dy += 6) {
           trailCells.add(((Math.round(tx) + dx) >> 3) * 8192 + ((Math.round(ty) + dy) >> 3));
         }
       }
     }
   }
   const onTrail = (x: number, y: number) => trailCells.has((Math.round(x) >> 3) * 8192 + (Math.round(y) >> 3));
-
-  // Timber Corduroy Peat Boardwalks (Titian Kayu Ulin) over damp forest trail sections!
-  for (const [bx0, by0, count] of [[1138, 337, 8], [1548, 405, 8]] as [number, number, number][]) {
-    R(c, bx0 - 2, by0 - 5, count * 7 + 2, 13, '#2b2116aa');
-    R(c, bx0, by0 - 4, count * 7 - 2, 2, '#5c4128');
-    R(c, bx0, by0 + 5, count * 7 - 2, 2, '#5c4128');
-    for (let k = 0; k < count; k++) {
-      const px = bx0 + k * 7;
-      R(c, px, by0 - 6, 5, 13, k % 2 ? '#a67f4b' : '#b58d57');
-      R(c, px, by0 - 6, 2, 13, '#d1af7a');
-      R(c, px + 2, by0 - 4, 1, 1, '#3b2919'); R(c, px + 2, by0 + 4, 1, 1, '#3b2919');
-    }
-  }
-
-  // Carved Wooden Trail KM Posts beside the boardwalks!
-  for (const [mx, my] of [[1132, 326], [1542, 394]] as [number, number][]) {
-    R(c, mx - 2, my + 2, 8, 3, '#1a150f88');
-    R(c, mx, my - 10, 5, 13, '#7d5b38'); R(c, mx, my - 10, 2, 13, '#b58b58');
-    R(c, mx - 1, my - 11, 7, 3, '#c94838'); // red ranger trail-blaze cap!
-    R(c, mx + 1, my - 6, 3, 3, '#f2e6c4');
-  }
-
-  // 5b. Sekat Bakar Peat Canal, Suaka Gambut stream and their timber crossings
-  drawSekatBakarCanal(c);
-  drawSuakaGambutStream(c);
-  drawSanctuaryGroundProps(c);
-  drawSanctuaryLandmarks(c);
 
   // 5c. Natural dry-peat depressions & sun-cracked kindling beds beneath every Karhutla hotspot
   INITIAL_FIRE_HOTSPOTS.forEach((fh, idx) => {
@@ -1803,11 +1714,16 @@ function forestBackdrop(c: CanvasRenderingContext2D) {
       drawRainforestCrown(c, cx, cy, r, (y + row * 3) % 38 < 19);
     }
   }
-  // Lush Southern rainforest rim along bottom of forest (x = 930..1960, y > 988)
-  R(c, 936, FH - 22, FW - 936, 22, '#1e3322');
-  for (let x = 944; x < FW; x += 30) {
-    const r = 16 + Math.floor(hash(x, 53) * 9);
-    drawRainforestCrown(c, x + 8, FH - 6, r, x % 60 < 30);
+  // Lush Full-Southern & Western Rainforest/Hedgerow Framing across the entire 2680x1020 map!
+  R(c, 0, FH - 22, FW, 22, '#1e3322');
+  for (let x = 14; x < FW; x += 30) {
+    const r = (x < 936 ? 14 : 16) + Math.floor(hash(x, 53) * 8);
+    drawRainforestCrown(c, x + 8, FH - 5, r, x % 60 < 30);
+  }
+  R(c, 0, 38, 20, FH - 56, '#1e3322');
+  for (let y = 52; y < FH - 24; y += 30) {
+    const r = 14 + Math.floor(hash(y, 71) * 7);
+    drawRainforestCrown(c, 6 + Math.floor(hash(y, 73) * 4), y + 6, r, y % 60 < 30);
   }
 }
 
@@ -2103,34 +2019,54 @@ function drawVillageMicroDetails(c: CanvasRenderingContext2D) {
     R(c, rx + 18, ry + 8, 12, 5, '#bfa97c');
   }
 
-  // 2. Kalimantan Rattan Weaving & Sun-Drying Yard (Jemuran Rotan & Tikar Anyaman) east of Danau Rantau (x=736, y=548)
+  // 2. East Lakeside Artisan Rattan & Saung Courtyard Terrace (Teras Pengrajin Rotan, x=712..786, y=526..678)
   {
-    const tx = 736, ty = 548;
-    // Woven Dayak geometric sun-mat (tikar rotan) flat on meadow grass (walkable!)
-    R(c, tx - 2, ty + 2, 56, 36, '#384a2866');
-    R(c, tx, ty, 52, 34, '#c7a467');
-    R(c, tx + 2, ty + 2, 48, 30, '#dfc084');
-    for (let yy = ty + 4; yy < ty + 30; yy += 6) {
-      for (let xx = tx + 4; xx < tx + 48; xx += 8) {
+    drawPixelBlob(c, 746, 566, 40, 24, '#566d3d');
+    drawPixelBlob(c, 746, 566, 34, 20, '#96825c');
+    drawPixelBlob(c, 742, 654, 46, 22, '#566d3d');
+    drawPixelBlob(c, 742, 654, 40, 18, '#9e8a64');
+    for (const [cx, cy] of [[714, 646], [728, 666], [756, 668], [774, 664], [768, 582], [722, 584]] as [number, number][]) {
+      R(c, cx, cy + 1, 8, 5, '#6b5a3e');
+      R(c, cx, cy, 8, 4, '#c2b08a');
+      R(c, cx + 1, cy, 5, 2, '#dfd2b4');
+    }
+    const tx = 716, ty = 550;
+    R(c, tx - 2, ty + 2, 54, 34, '#384a2866');
+    R(c, tx, ty, 50, 32, '#c7a467');
+    R(c, tx + 2, ty + 2, 46, 28, '#dfc084');
+    for (let yy = ty + 4; yy < ty + 28; yy += 6) {
+      for (let xx = tx + 4; xx < tx + 46; xx += 8) {
         R(c, xx, yy, 4, 3, ((xx + yy) % 12 === 0) ? '#9e3e2f' : '#8a6839');
       }
     }
-    // Coiled golden raw rattan bundles & woven basket beside mat
-    for (const [cx, cy] of [[tx + 60, ty + 8], [tx + 72, ty + 18]] as [number, number][]) {
-      R(c, cx - 6, cy + 5, 14, 3, '#00000028');
-      R(c, cx - 5, cy - 3, 12, 9, '#b89252'); R(c, cx - 3, cy - 1, 8, 5, '#647b49');
-      R(c, cx - 4, cy - 3, 10, 2, '#e3c483');
+    R(c, tx + 4, ty - 18, 3, 15, '#75542f'); R(c, tx + 42, ty - 18, 3, 15, '#75542f');
+    R(c, tx + 2, ty - 16, 45, 3, '#b89252'); R(c, tx + 2, ty - 16, 45, 1, '#e6c98a');
+    for (let rx = tx + 7; rx < tx + 41; rx += 5) {
+      R(c, rx, ty - 14, 3, 11, ((rx / 5) | 0) % 3 === 0 ? '#a84232' : '#d8b46c');
+    }
+    for (const [cx, cy, dye] of [[tx + 58, ty + 6, '#b89252'], [tx + 60, ty + 18, '#9e3e2f']] as [number, number, string][]) {
+      R(c, cx - 6, cy + 5, 13, 3, '#00000028');
+      R(c, cx - 5, cy - 3, 11, 8, dye); R(c, cx - 3, cy - 1, 7, 4, '#96825c');
+      R(c, cx - 4, cy - 3, 9, 2, '#e8cd92');
     }
   }
 
-  // 3. Southern Lakeside Meadow Footpath (wrapping east of lake x=698, y=476..836 & south of lake x=216..924, y=832)
-  const meadowStones: [number, number][] = [];
-  for (let y = 482; y <= 824; y += 26) meadowStones.push([704 + Math.round(Math.sin(y * 0.03) * 8), y]);
-  for (let x = 224; x <= 916; x += 28) meadowStones.push([x, 832 + Math.round(Math.sin(x * 0.025) * 7)]);
-  for (const [sx, sy] of meadowStones) {
-    drawPixelBlob(c, sx, sy, 9, 5, '#786847');
-    drawPixelBlob(c, sx, sy - 1, 7, 4, '#b5a480');
-    R(c, sx - 3, sy - 2, 5, 2, '#d8ccb0');
+  // 3. Southwest Homestead Lumbung Padi Threshing Courtyard (Halaman Jemur Gabah, x=134..242, y=854..922)
+  {
+    drawPixelBlob(c, 184, 888, 56, 30, '#556d3d');
+    drawPixelBlob(c, 184, 888, 48, 25, '#9c855c');
+    drawPixelBlob(c, 184, 888, 38, 19, '#bfa87c');
+    for (const [wx, wy, rad] of [[142, 870, 9], [154, 886, 8]] as [number, number, number][]) {
+      drawPixelBlob(c, wx, wy + 1, rad + 1, Math.round(rad * 0.62), '#594226');
+      drawPixelBlob(c, wx, wy, rad, Math.round(rad * 0.56), '#cfa968');
+      drawPixelBlob(c, wx, wy, rad - 2, Math.round(rad * 0.42), '#ebbf52');
+      R(c, wx - 2, wy - 1, 4, 2, '#fff099');
+    }
+    R(c, 214, 862, 22, 12, '#6e4e30');
+    for (const [sx, sy] of [[216, 858], [226, 859], [221, 853]] as [number, number][]) {
+      R(c, sx, sy, 9, 8, '#bfa473'); R(c, sx + 1, sy, 7, 2, '#dec798'); R(c, sx + 3, sy + 2, 3, 1, '#9e3e2f');
+    }
+    bambooFence(c, 128, 922, 88);
   }
 
   // 4. Compacted sandy-pebble footing pads beneath North & South Lakeside 3D Benches
@@ -2143,27 +2079,47 @@ function drawVillageMicroDetails(c: CanvasRenderingContext2D) {
     }
   }
 
-  // 5. Community Vegetable & Pandan Garden Beds (Kebun Warga) in Southern Meadow (x=492, y=866)
-  for (let b = 0; b < 3; b++) {
-    const gx = 492 + b * 66, gy = 866;
-    R(c, gx - 2, gy + 2, 54, 28, '#2b361e55');
-    R(c, gx, gy, 50, 26, '#6e4f32'); // timber raised-bed frame
-    R(c, gx + 2, gy + 2, 46, 22, '#4a3824'); // rich dark compost soil
-    for (let row = 0; row < 2; row++) {
-      for (let col = 0; col < 5; col++) {
-        const px = gx + 7 + col * 9, py = gy + 7 + row * 10;
-        R(c, px - 2, py - 2, 5, 4, '#477538');
-        R(c, px - 1, py - 4, 3, 4, '#6da14f');
-        if (b === 1 && (col + row) % 2 === 0) R(c, px, py - 5, 2, 2, '#f0784a'); // chili/marigold!
-        if (b === 2 && col % 2 === 0) R(c, px, py - 5, 2, 2, '#f5d76e');
+  // 5. Upgraded Kebun Warga Agroforestry Terrace (4 Kalimantan Crop Beds + Pancuran Bambu Irrigation, x=474..724, y=848..928)
+  drawPixelBlob(c, 594, 882, 134, 38, '#556e3d');
+  drawPixelBlob(c, 594, 882, 124, 32, '#8a7550');
+  for (let sx = 498; sx <= 686; sx += 46) {
+    R(c, sx, 846, 14, 8, '#7a6949'); R(c, sx + 1, 846, 12, 6, '#bfb08c'); R(c, sx + 3, 847, 8, 2, '#ded3b6');
+  }
+  for (let b = 0; b < 4; b++) {
+    const gx = 484 + b * 56, gy = 858;
+    R(c, gx - 2, gy + 2, 50, 50, '#2b361e55');
+    R(c, gx, gy, 46, 46, '#6e4f32'); R(c, gx, gy, 46, 2, '#9e744b');
+    R(c, gx + 2, gy + 2, 42, 42, '#473521');
+    for (let row = 0; row < 3; row++) {
+      R(c, gx + 4, gy + 8 + row * 12, 38, 5, '#3b2b1a');
+      for (let col = 0; col < 4; col++) {
+        const px = gx + 8 + col * 9, py = gy + 9 + row * 12;
+        if (b === 0) {
+          R(c, px - 2, py - 3, 6, 5, '#3f6e33'); R(c, px - 1, py - 5, 4, 4, '#639c49');
+          R(c, px - 1, py - 4, 2, 2, '#e84835'); R(c, px + 2, py - 2, 1, 2, '#f27d42');
+        } else if (b === 1) {
+          R(c, px - 3, py - 4, 7, 6, '#396b3a'); R(c, px - 2, py - 5, 5, 4, '#5fa158');
+          R(c, px, py - 4, 2, 2, '#8ed179');
+        } else if (b === 2) {
+          R(c, px, py - 9, 2, 10, '#ad8850');
+          R(c, px - 2, py - 6, 5, 5, '#487d3a'); R(c, px - 1, py - 8, 3, 3, '#73b359');
+          if ((col + row) % 2 === 0) R(c, px + 1, py - 7, 2, 2, '#f2d974');
+        } else {
+          R(c, px - 2, py - 5, 5, 6, '#4a7d39'); R(c, px - 1, py - 7, 3, 4, '#75ad55');
+          R(c, px, py - 8, 2, 3, row === 1 ? '#f5cf58' : '#f28c38');
+        }
       }
     }
+    if (b === 2) R(c, gx + 6, gy - 2, 34, 2, '#cfa96e');
   }
-  // Blue watering can, stacked split firewood & stone compost ring beside garden beds
-  R(c, 474, 878, 9, 8, '#467d91'); R(c, 474, 878, 9, 2, '#82b7c9'); R(c, 483, 879, 4, 2, '#699fb3');
+  R(c, 466, 892, 14, 15, '#3b6d80'); R(c, 466, 892, 14, 3, '#88c4d6'); R(c, 468, 893, 10, 2, '#285261');
+  R(c, 444, 888, 24, 3, '#9c7c46'); R(c, 444, 888, 24, 1, '#dfc082');
+  R(c, 448, 891, 2, 12, '#6e522e'); R(c, 460, 891, 2, 12, '#6e522e');
+  R(c, 467, 890, 3, 4, '#aee8eb');
+  R(c, 712, 896, 12, 9, '#ad8549'); R(c, 713, 895, 10, 3, '#e8be6b');
   for (let row = 0; row < 3; row++) {
     for (let col = 0; col < 4 - (row === 2 ? 1 : 0); col++) {
-      const fx = 720 + col * 8 + (row === 2 ? 4 : 0), fy = 882 - row * 5;
+      const fx = 738 + col * 8 + (row === 2 ? 4 : 0), fy = 900 - row * 5;
       R(c, fx, fy, 7, 5, '#6e4e30'); R(c, fx + 1, fy + 1, 3, 3, '#cfa972');
     }
   }
@@ -2219,10 +2175,7 @@ function drawVillageMicroDetails(c: CanvasRenderingContext2D) {
     R(c, nx, 499 + sag, 3, 1, '#d8d2be');
     for (let ny = 501 + sag; ny < 513; ny += 3) R(c, nx + ((ny % 2) * 1), ny, 1, 2, '#bfc7c2aa');
   }
-  // Stepping stones leading to Saung Tepi Danau pavilion (x=706..740, y=658)
-  for (const [sx, sy] of [[708, 658], [722, 662], [736, 664]] as [number, number][]) {
-    drawPixelBlob(c, sx, sy, 7, 4, '#aba086');
-  }
+
 }
 
 function villageBackground(c: CanvasRenderingContext2D) {
@@ -2240,24 +2193,25 @@ function villageBackground(c: CanvasRenderingContext2D) {
   }
   forestBackdrop(c);
   // Unified Concentric 5-Pass Kalimantan Road Network — ZERO internal cuts at 3-way T-junction, forecourts, or forest trail!
-  const roadLayers: [number, string][] = [
-    [-3, '#52683b'], // Pass 0: lush mossy grass-verge collar (outermost perimeter only)
-    [0,  '#75613e'], // Pass 1: damp earth shoulder
-    [4,  '#a38858'], // Pass 2: compacted sandy laterite
-    [9,  '#c4aa73'], // Pass 3: warm sun-baked roadbed
-    [16, '#d1b882'], // Pass 4: sunlit central road crown (merges seamlessly across all junctions!)
+  const roadLayers: [number, string, string, number][] = [
+    [-3, '#52683b', '#3f542d', -2.2], // Pass 0: mossy verge (village sunlit / forest canopy-shaded)
+    [0,  '#75613e', '#5c492f',  0.0], // Pass 1: damp earth shoulder
+    [4,  '#a38858', '#806743',  2.6], // Pass 2: compacted sandy laterite
+    [9,  '#c4aa73', '#9e8256',  5.4], // Pass 3: warm roadbed
+    [16, '#d1b882', '#b59869',  8.4], // Pass 4: sunlit central crown (fuses every junction seamlessly!)
   ];
   const forecourts: [number, number, number, number][] = [
     [168, 255, 88, 62],  // Rumah Wira apron -> merges straight into Main Road center (y=317)
     [512, 245, 108, 72], // Warung Budi apron -> merges straight into Main Road center (y=317)
     [780, 247, 88, 70],  // Posko Siaga apron -> merges straight into Main Road center (y=317)
   ];
-  const eastTrailJoin: [number, number, number][] = [
-    [976, 315, 38], [994, 312, 31], [1014, 307, 25], [1034, 302, 21], [1054, 299, 18],
-  ];
+  const sampledRibbons = UNIFIED_PATH_RIBBONS.map((r) => ({
+    ...r,
+    samples: sampleSplinePoints(r.points, 2.2),
+  }));
 
-  for (const [ins, col] of roadLayers) {
-    // 1. Forecourt entrance aprons (extending deep into Main Road center so top border never cuts them)
+  for (const [ins, col, forestCol, subIns] of roadLayers) {
+    // 1. Forecourt entrance aprons
     for (const [ax, ay, aw, ah] of forecourts) {
       const yStart = ay + Math.max(0, ins);
       const wSpan = aw - ins * 2;
@@ -2268,33 +2222,36 @@ function villageBackground(c: CanvasRenderingContext2D) {
       }
     }
 
-    // 2. East-West Main Village Road (x=162..986, y=279..352) flowing smoothly into Eastern Ranger Trail
+    // 2. East-West Main Village Road (x=162..986, y=279..352) flowing smoothly into Unified Forest Trunk
     const xStart = 162 + Math.max(0, ins);
     for (let rx = xStart; rx < 986; rx += 3) {
       const topWob = Math.round(Math.sin(rx * 0.052) * 2.2 + (hash(rx, 3) - 0.5) * 2.2);
       const botWob = Math.round(Math.cos(rx * 0.046 + 1.2) * 2.2 + (hash(rx, 7) - 0.5) * 2.2);
       const westRound = rx < 180 ? Math.round(Math.pow((180 - rx) / 18, 1.6) * 14) : 0;
-      // Gentle eastern transition to match the ranger trail width instead of pinching closed
-      const eastBlend = rx > 948 ? Math.round(((rx - 948) / 38) * 14) : 0;
+      const eastBlend = rx > 938 ? Math.round(((rx - 938) / 48) * 18) : 0;
       const y0 = 279 + topWob + westRound + eastBlend + ins;
       const y1 = 352 + botWob - westRound - eastBlend - ins;
       if (y1 > y0 + 2) R(c, rx, y0, 4, y1 - y0, col);
     }
 
-    // 3. Seamless Eastern Ranger Trail Mouth (bridges village road into forest trail with zero seam)
-    for (const [tx, ty, tw] of eastTrailJoin) {
-      const rx = Math.max(0, tw * 0.56 - ins * 0.85);
-      const ry = Math.max(0, 11 - ins * 0.58);
-      if (rx > 2 && ry > 1.5) drawPixelBlob(c, tx, ty, rx, ry, col);
+    // 3. Unified Continuous Village, Peat Forest & Suaka Gambut Path Network (ONE seamless path!)
+    for (const rib of sampledRibbons) {
+      for (let i = 0; i < rib.samples.length; i++) {
+        const [px, py] = rib.samples[i];
+        const wob = Math.sin(i * 0.19 + px * 0.03) * 0.8;
+        const radX = rib.halfWidth + wob - subIns;
+        const radY = (rib.halfWidth + wob) * 0.78 - subIns * 0.78;
+        if (radX <= 1.8 || radY <= 1.4) continue;
+        const useForestShade = rib.forest && px > 955;
+        drawPixelBlob(c, px, py, radX, radY, useForestShade ? forestCol : col);
+      }
     }
 
     // 4. South Lake Road (x=409..478, y=314..506) + True Circular 3-Way T-Junction Fillets!
-    // Starts at y=314 (center of Main Road) so every inner roadbed/crown pass overwrites earlier outer passes cleanly!
     const yEnd = 506 - Math.max(0, Math.min(2, ins));
     for (let ry = 314; ry < yEnd; ry += 3) {
       const lWob = ry > 360 ? Math.round(Math.sin(ry * 0.068) * 2 + (hash(ry, 13) - 0.5) * 2) : 0;
       const rWob = ry > 360 ? Math.round(Math.cos(ry * 0.062) * 2 + (hash(ry, 19) - 0.5) * 2) : 0;
-      // Smooth quarter-circle fillet (radius 30px) curving from Main Road bottom edge (y=350) into South Road (y=380)
       let fillet = 0;
       if (ry < 380) {
         const u = Math.max(0, Math.min(1, (380 - ry) / 30));
@@ -2305,6 +2262,42 @@ function villageBackground(c: CanvasRenderingContext2D) {
       if (x1 > x0 + 2) R(c, x0, ry, x1 - x0, 4, col);
     }
   }
+
+  // Subtle embedded river-stone pavers & gravel clusters along the unified path network
+  for (const rib of sampledRibbons) {
+    for (let i = 6; i < rib.samples.length - 6; i += 14) {
+      const [px, py] = rib.samples[i];
+      const off = ((i / 14) % 2 === 0 ? -1 : 1) * 3;
+      const isF = rib.forest && px > 955;
+      R(c, px + off - 2, py + 1, 5, 3, isF ? '#6b5638' : '#967e53');
+      R(c, px + off - 2, py, 5, 2, isF ? '#bca377' : '#dfd2b4');
+    }
+  }
+
+  // Timber Corduroy Peat Boardwalks (Titian Kayu Ulin) aligned cleanly onto the unified forest & sanctuary splines!
+  for (const [bx0, by0, count] of [[1138, 342, 8], [1552, 405, 8], [1956, 351, 8]] as [number, number, number][]) {
+    R(c, bx0 - 2, by0 - 6, count * 7 + 2, 14, '#2b2116aa');
+    R(c, bx0, by0 - 5, count * 7 - 2, 2, '#5c4128');
+    R(c, bx0, by0 + 5, count * 7 - 2, 2, '#5c4128');
+    for (let k = 0; k < count; k++) {
+      const px = bx0 + k * 7;
+      R(c, px, by0 - 7, 5, 14, k % 2 ? '#a67f4b' : '#b58d57');
+      R(c, px, by0 - 7, 2, 14, '#d1af7a');
+      R(c, px + 2, by0 - 5, 1, 1, '#3b2919'); R(c, px + 2, by0 + 4, 1, 1, '#3b2919');
+    }
+  }
+  for (const [mx, my] of [[1132, 329], [1546, 392], [1950, 338]] as [number, number][]) {
+    R(c, mx - 2, my + 2, 8, 3, '#1a150f88');
+    R(c, mx, my - 10, 5, 13, '#7d5b38'); R(c, mx, my - 10, 2, 13, '#b58b58');
+    R(c, mx - 1, my - 11, 7, 3, '#c94838');
+    R(c, mx + 1, my - 6, 3, 3, '#f2e6c4');
+  }
+
+  // Kanal Sekat Bakar watershed, Suaka Gambut stream & timber crossings + sanctuary props/landmarks drawn right over trail abutments!
+  drawSekatBakarCanal(c);
+  drawSuakaGambutStream(c);
+  drawSanctuaryGroundProps(c);
+  drawSanctuaryLandmarks(c);
 
   // Hand-laid rounded river cobblestones on each building entrance apron (above roadbed, zero grass seams)
   for (const [ax, ay, aw] of [
@@ -2418,7 +2411,7 @@ function villageBackground(c: CanvasRenderingContext2D) {
   weatherBuilding(c, 462, 113, 34, 16, 9);
   weatherBuilding(c, 760, 154, 126, 50, 17);
   bambooFence(c, 40, 300, 121);
-  bambooFence(c, 690, 452, 110);
+  bambooFence(c, 690, 444, 96);
   villageWell(c, 372, 430);
   laundryLine(c, 316, 424, 236);
   handCart(c, 706, 392);

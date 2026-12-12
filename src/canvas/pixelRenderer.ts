@@ -9,7 +9,7 @@ import {
 } from './sprites';
 import { canopyCenter, drawProp, drawTree } from './trees';
 import { FxSystem } from './fx';
-import { canStand, INITIAL_FIRE_HOTSPOTS } from './worldData';
+import { canStand, INITIAL_FIRE_HOTSPOTS, isOnUnifiedPath } from './worldData';
 import { DropletField, Pendulum, RippleField, Spring, windAt, type Wind } from './physics';
 import { drawPierFoam, drawPierReflections, fishJumpStaysInWater, isStreamWater, isWater, onPier, pierRippleSpots, PIER, STREAM, STREAM_BRIDGE } from './water';
 import { drawFireGround, drawFirePit, fireLightRadius } from './fire';
@@ -196,9 +196,10 @@ function getTufts() {
     const nearYard =
       (x > 308 && x < 434 && y > 218 && y < 258) ||
       (x > 350 && x < 398 && y > 336 && y < 446) ||
-      (x > 730 && x < 818 && y > 540 && y < 592) ||
-      (x > 468 && x < 696 && y > 858 && y < 902);
-    if (onRoad || nearLake || nearYard || !canStand('village', x, y) || (x > 450 && x < 690 && y < 280)) continue;
+      (x > 708 && x < 790 && y > 528 && y < 678) ||
+      (x > 130 && x < 246 && y > 850 && y < 928) ||
+      (x > 462 && x < 756 && y > 844 && y < 918);
+    if (onRoad || nearLake || nearYard || isOnUnifiedPath(x, y, 8) || !canStand('village', x, y) || (x > 450 && x < 690 && y < 280)) continue;
     tufts.push({ x: snap(x), y: snap(y), color: colors[i % 4], bloomAt: (i % 10) * 10 });
   }
   return tufts;
@@ -216,17 +217,18 @@ function getForestProps() {
   for (let i = 0; forestProps.length < 128 && i < 2200; i++) {
     const x = 954 + hash(i, 3.3) * 1706, y = 104 + hash(i, 7.7) * 844;
     if (INITIAL_FIRE_HOTSPOTS.some(f => Math.hypot(f.x - x, f.y - y) < 38)) continue;
-    if (x > 1324 && x < 1438 && y > 378 && y < 636) continue; // keep Sekat Bakar canal & bridge clear
-    if (x > 2244 && x < 2360 && y > 116 && y < 906) continue; // keep the Suaka stream, deck and bay clear
-    if (x > 2216 && x < 2384 && y > 292 && y < 392) continue; // keep the trail crossing clear
-    if (Math.hypot(x - 2484, y - 198) < 52) continue; // fire tower apron
-    if (Math.hypot(x - 2238, y - 742) < 38) continue; // river lookout deck
-    if (Math.hypot(x - 2572, y - 398) < 40) continue; // sanctuary boundary post
+    if (x > 1324 && x < 1438 && y > 140 && y < 824) continue; // keep full Sekat Bakar watershed & bridge clear
+    if (x > 2244 && x < 2360 && y > 96 && y < 924) continue; // keep the Suaka stream, headwater, delta & deck clear
+    if (Math.hypot(x - 2484, y - 186) < 56) continue; // 3D Pos Pantau fire tower clearing
+    if (Math.hypot(x - 2482, y - 658) < 56) continue; // ranger supply camp clearing
+    if (Math.hypot(x - 2238, y - 742) < 42) continue; // river lookout deck
+    if (Math.hypot(x - 2572, y - 398) < 42) continue; // sanctuary boundary post
+    if (isOnUnifiedPath(x, y, 11)) continue; // never spawn shrubs/saplings/bananas on the unified trail network!
     forestProps.push({ x: snap(x), y: snap(y), kind: kinds[i % kinds.length], scale: 0.85 + hash(i, 11) * 0.58 });
   }
   for (const [x, y] of [
     [196, 596], [662, 618], [242, 764], [612, 750], [176, 686],
-    [438, 864], [724, 862], [834, 868],
+    [438, 864], [768, 862], [858, 868],
   ] as [number, number][])
     forestProps.push({ x, y, kind: 'fern', scale: 0.95 });
   return forestProps;
@@ -297,9 +299,15 @@ function detectEvents(w: GameWorld, m: Mem, motion: boolean, dt: number) {
   const step = Math.floor(p.animFrame / STEP_DISTANCE);
   // Wood does not kick up soil. Only ordinary ground footsteps get a tiny dust mote.
   const nowOnPier = w.scene === 'village' && onPier(p.x, p.y);
+  const onWoodDeck = nowOnPier || (w.scene === 'village' && (
+    (p.x >= 1336 && p.x <= 1428 && p.y >= 474 && p.y <= 526) ||
+    (p.x >= 1136 && p.x <= 1196 && p.y >= 334 && p.y <= 352) ||
+    (p.x >= 1550 && p.x <= 1610 && p.y >= 397 && p.y <= 415) ||
+    (p.x >= 1954 && p.x <= 2014 && p.y >= 343 && p.y <= 361)
+  ));
   const pierSpots = nowOnPier ? pierRippleSpots(p.x, p.y) : [];
   const onPierWater = pierSpots.length > 0;
-  if (p.isMoving && step !== m.step && motion && !nowOnPier) {
+  if (p.isMoving && step !== m.step && motion && !onWoodDeck) {
     const col = w.scene === 'village' ? '#cdb88c' : '#b48c5e';
     fx.add({ kind: 'puff', x: p.x - Math.sign(m.vx) * 5, y: p.y + 2, vx: -m.vx * 0.08, vy: -12, drag: 4, size: 3, grow: 7, life: 0.34, color: col, alpha: 0.34 });
     if (p.hasNewShoes && step % 2 === 0) fx.add({ kind: 'spark', x: p.x + (p.dir === 'left' ? 10 : -10), y: p.y - 4, life: 0.22, color: '#f8d670' });
@@ -1261,8 +1269,8 @@ function drawVillageGround(c: CanvasRenderingContext2D, w: GameWorld, m: Mem, vi
     m.ripples.draw(c, snap, '#ccf9f0', isWater);
     drawPierFoam(c, t, wind.dir, snap);
   }
-  // Live shimmer & subsurface ripples on the Forest Sekat Bakar Peat Canal (x=1350..1414, y=394..620)
-  if (vRight > 1335 && vLeft < 1430 && vBot > 388 && vTop < 630) {
+  // Live shimmer, check-dam spillway foam & brook current across the full Sekat Bakar Peat Watershed (y=150..816)
+  if (vRight > 1335 && vLeft < 1435 && vBot > 145 && vTop < 820) {
     for (let i = 0; i < 14; i++) {
       const cy = 402 + ((i * 15 + Math.floor(t * 8)) % 210);
       if (cy > 474 && cy < 526) continue;
@@ -1270,8 +1278,27 @@ function drawVillageGround(c: CanvasRenderingContext2D, w: GameWorld, m: Mem, vi
       c.globalAlpha = 0.28 + 0.2 * Math.sin(t * 2.4 + i);
       R(c, snap(cx), snap(cy), 4, 6, i % 2 ? '#8ed4d0' : '#c6f2ec');
     }
+    const foamW = 8 + (Math.floor(t * 7) % 2) * 4;
+    c.globalAlpha = 0.72;
+    R(c, 1382 - (foamW >> 1), 399, foamW, 3, '#e6fffb');
+    R(c, 1382 - (foamW >> 1), 616, foamW, 3, '#e6fffb');
+    c.globalAlpha = 0.45;
+    for (let k = 0; k < 5; k++) {
+      const uy = 168 + ((k * 44 + Math.floor(t * 18)) % 218);
+      if (uy < 260 || uy > 274) R(c, snap(1378 + Math.sin(uy * 0.036) * 9) - 1, snap(uy), 2, 4, '#b8f0ec');
+      const ly = 626 + ((k * 32 + Math.floor(t * 16)) % 156);
+      R(c, snap(1382 + Math.sin((ly - 620) * 0.038) * 10) - 1, snap(ly), 2, 4, '#b8f0ec');
+    }
     c.globalAlpha = 1;
     m.ripples.draw(c, snap, '#bceee6', (rx, ry) => rx >= 1350 && rx <= 1414 && ry >= 394 && ry <= 620 && (ry < 476 || ry > 524));
+  }
+  // Sparkling water droplet trickle from Kebun Warga's Pancuran Bambu into rainwater barrel (467, 890)
+  if (vRight > 440 && vLeft < 490 && vBot > 880 && vTop < 915) {
+    const dropY = 889 + (Math.floor(t * 9) % 4);
+    c.globalAlpha = 0.85;
+    R(c, 467, dropY, 2, 2, '#e6fffb');
+    R(c, 469 + (Math.floor(t * 5) % 2) * 2, 893, 4, 1, '#a8e8ee');
+    c.globalAlpha = 1;
   }
   // Live shimmer, drifting foam and clipped ripples on the Suaka Gambut stream
   if (vRight > STREAM.x0 - 60 && vLeft < STREAM.x1 + 60 && vBot > STREAM.y0 && vTop < STREAM.y1) {

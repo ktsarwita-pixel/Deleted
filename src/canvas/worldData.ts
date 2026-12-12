@@ -72,7 +72,143 @@ const VILLAGE_OBSTACLES = [
   { x: 2158, y: 512, w: 34, h: 26 }, // carved patrol marker stones (solid)
   { x: 2594, y: 726, w: 52, h: 28 }, // mossy boulder on the far bank of the trail
   { x: 2452, y: 150, w: 64, h: 34 }, // ranger fire tower footprint
+  { x: 154, y: 876, w: 56, h: 30 },  // southern homestead lumbung padi granary
 ];
+
+export interface PathRibbon {
+  points: [number, number][];
+  halfWidth: number;
+  forest?: boolean;
+}
+
+// Single source of truth for the unified continuous path network across the full 2680x1020 world!
+export const UNIFIED_PATH_RIBBONS: PathRibbon[] = [
+  // 1) Continuous Village Lakeside, Saung Artisan Terrace & Kebun Warga Loop (West Main Road <-> South Shore <-> East Saung <-> Pier Road)
+  {
+    halfWidth: 13,
+    points: [
+      [212, 334], [196, 396], [164, 468], [144, 556], [142, 650],
+      [154, 748], [196, 816], [260, 834], [370, 836], [486, 834],
+      [596, 832], [696, 820], [776, 774], [806, 696], [806, 598],
+      [778, 512], [694, 480], [596, 474], [512, 472], [450, 470],
+    ],
+  },
+  // Courtyard branch into Saung Tepi Danau
+  {
+    halfWidth: 10,
+    points: [[806, 668], [774, 670], [742, 666]],
+  },
+  // Courtyard branch into Southern Lumbung Padi threshing yard
+  {
+    halfWidth: 10,
+    points: [[218, 824], [204, 858], [184, 868]],
+  },
+  // 2) Continuous South Kebun <-> West Peat Basin Connector (links Village Loop straight into the Forest Trunk!)
+  {
+    halfWidth: 12,
+    forest: true,
+    points: [
+      [696, 820], [792, 824], [878, 820], [952, 818], [1026, 796],
+      [1024, 704], [1046, 616], [1070, 540], [1076, 462], [1068, 382], [1062, 316],
+    ],
+  },
+  // 3) Main Kalimantan Ranger Trunk (East Village Road -> West Peat Basin -> Kanal Sekat Bakar Bridge)
+  {
+    halfWidth: 14,
+    forest: true,
+    points: [
+      [964, 315], [1012, 310], [1062, 316], [1120, 336], [1184, 352],
+      [1236, 386], [1284, 444], [1320, 492], [1346, 500],
+    ],
+  },
+  // 4) Continuous Central Dipterocarp -> Suaka Gambut Stream Bridge Main Trail (zero gap!)
+  {
+    halfWidth: 13,
+    forest: true,
+    points: [
+      [1418, 500], [1462, 490], [1506, 446], [1548, 410], [1614, 386],
+      [1668, 336], [1724, 302], [1788, 312], [1842, 348], [1912, 352],
+      [2030, 350], [2128, 352], [2206, 352], [2260, 352],
+    ],
+  },
+  // 5) Continuous East Suaka Gambut Main Trail (East Bridge Abutment -> Carved Sanctuary Boundary Glade)
+  {
+    halfWidth: 12.5,
+    forest: true,
+    points: [
+      [2340, 352], [2384, 354], [2438, 364], [2502, 378], [2566, 396],
+    ],
+  },
+  // 6) Continuous Southeast Peat Hollow Loop (rejoins Suaka Main Trail smoothly at 1842,348 — zero dead-end!)
+  {
+    halfWidth: 11.5,
+    forest: true,
+    points: [
+      [1454, 496], [1480, 552], [1502, 622], [1532, 684], [1596, 698],
+      [1672, 668], [1736, 608], [1804, 536], [1828, 438], [1842, 348],
+    ],
+  },
+  // 7) Suaka Gambut Stream Scooping-Bay Spur
+  {
+    halfWidth: 10.5,
+    forest: true,
+    points: [[2186, 352], [2194, 326], [2198, 304]],
+  },
+  // 8) Suaka Gambut Southern River-Lookout Branch
+  {
+    halfWidth: 11,
+    forest: true,
+    points: [
+      [2030, 350], [2068, 432], [2118, 512], [2134, 586],
+      [2152, 662], [2196, 710], [2238, 732],
+    ],
+  },
+  // 9) Suaka Gambut Northern Ranger Fire-Tower Spur
+  {
+    halfWidth: 11,
+    forest: true,
+    points: [
+      [2384, 354], [2406, 312], [2432, 268], [2460, 228], [2484, 198],
+    ],
+  },
+];
+
+export function sampleSplinePoints(pts: [number, number][], step = 2.2): [number, number][] {
+  if (pts.length < 2) return pts.slice();
+  const out: [number, number][] = [];
+  const ext: [number, number][] = [pts[0], ...pts, pts[pts.length - 1]];
+  for (let i = 1; i < ext.length - 2; i++) {
+    const p0 = ext[i - 1], p1 = ext[i], p2 = ext[i + 1], p3 = ext[i + 2];
+    const seg = Math.hypot(p2[0] - p1[0], p2[1] - p1[1]);
+    const n = Math.max(2, Math.ceil(seg / step));
+    for (let k = 0; k < n; k++) {
+      const t = k / n, t2 = t * t, t3 = t2 * t;
+      const x = 0.5 * ((2 * p1[0]) + (-p0[0] + p2[0]) * t + (2 * p0[0] - 5 * p1[0] + 4 * p2[0] - p3[0]) * t2 + (-p0[0] + 3 * p1[0] - 3 * p2[0] + p3[0]) * t3);
+      const y = 0.5 * ((2 * p1[1]) + (-p0[1] + p2[1]) * t + (2 * p0[1] - 5 * p1[1] + 4 * p2[1] - p3[1]) * t2 + (-p0[1] + 3 * p1[1] - 3 * p2[1] + p3[1]) * t3);
+      out.push([x, y]);
+    }
+  }
+  out.push(pts[pts.length - 1]);
+  return out;
+}
+
+let cachedTrailSamples: [number, number, number][] | null = null;
+export function isOnUnifiedPath(x: number, y: number, pad = 10): boolean {
+  if (!cachedTrailSamples) {
+    cachedTrailSamples = [];
+    for (const r of UNIFIED_PATH_RIBBONS) {
+      const pts = sampleSplinePoints(r.points, 6);
+      for (const [px, py] of pts) cachedTrailSamples.push([px, py, r.halfWidth]);
+    }
+  }
+  for (let i = 0; i < cachedTrailSamples.length; i++) {
+    const [px, py, hw] = cachedTrailSamples[i];
+    const lim = hw + pad;
+    const dx = x - px, dy = (y - py) * 1.25;
+    if (dx * dx + dy * dy < lim * lim) return true;
+  }
+  return false;
+}
 
 export function canStand(scene: SceneType, x: number, y: number): boolean {
   if (scene === 'house') {

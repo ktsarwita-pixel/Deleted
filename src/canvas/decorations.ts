@@ -23,7 +23,10 @@ export type StaticDecorKind =
   | 'hollow_snag'
   | 'stone_lantern'
   | 'lake_bench_front'
-  | 'lake_bench_back';
+  | 'lake_bench_back'
+  | 'lumbung_padi'
+  | 'pos_pantau'
+  | 'bamboo_arch';
 
 export interface WorldDecor {
   x: number;
@@ -348,6 +351,102 @@ function getStaticDecorSprite(kind: StaticDecorKind, variant = 0): { c: HTMLCanv
     P(35, 5, 1, 6, '#d9b874');
     P(36, 2, 1, 4, '#ebd298'); // fine rod tip
     res = { c: outline(c), ax: 18, ay: 23 };
+  } else if (kind === 'lumbung_padi') {
+    // Kalimantan Dayak Stilted Rice Granary (Jurung / Lumbung Padi) + Lesung Rice Mortar & Golden Sheaves
+    const { c, ctx } = makeCanvas(54, 58);
+    const P = (x: number, y: number, w: number, h: number, col: string) => { ctx.fillStyle = col; ctx.fillRect(x, y, w, h); };
+    // 4 sturdy ironwood stilt posts + circular wooden rat-baffle discs (jelejek)
+    for (const px of [11, 21, 30, 40]) {
+      P(px, 41, 3, 12, '#4a311c');
+      P(px, 41, 1, 12, '#8c6239');
+      P(px - 2, 43, 7, 2, '#6e4b2a'); // rat-baffle disc
+      P(px - 2, 43, 7, 1, '#cfa468');
+    }
+    P(11, 48, 32, 2, '#593b22'); // under-floor cross tie beam
+    // Raised floor sill + slightly flared ulin granary walls
+    P(8, 39, 38, 3, '#6e4b2a'); P(8, 39, 38, 1, '#d6ae72');
+    P(9, 23, 36, 16, '#8c6239');
+    P(9, 23, 2, 16, '#bd9258'); // upper-left sunlit edge
+    P(43, 23, 2, 16, '#593b22'); // cool-umber shaded edge
+    for (let y = 26; y <= 36; y += 3) P(10, y, 34, 1, '#664527');
+    // Carved Dayak crimson & gold geometric frieze + center timber hatch door
+    P(10, 24, 34, 3, '#9e3829');
+    for (let dx = 12; dx < 42; dx += 6) {
+      P(dx, 25, 3, 1, '#f2ca6b');
+      P(dx + 4, 25, 1, 1, '#f5ebd2');
+    }
+    P(23, 28, 8, 10, '#593b22'); P(24, 29, 6, 8, '#754e2d');
+    P(28, 33, 1, 2, '#f2ca6b'); // brass latch
+    // Slanted wooden access ladder leaning up to the hatch
+    for (let s = 0; s < 6; s++) {
+      P(23 - (s >> 1), 40 + s * 2, 1, 3, '#9e7346');
+      P(28 - (s >> 1), 40 + s * 2, 1, 3, '#9e7346');
+      P(24 - (s >> 1), 41 + s * 2, 4, 1, '#d6ae72');
+    }
+    // Steep layered sirap shingle gable roof with Dayak crossed ridge horns
+    P(4, 20, 46, 4, '#593724'); P(4, 20, 46, 1, '#8c593c');
+    P(7, 16, 40, 4, '#6e442c'); P(7, 16, 40, 1, '#a66b46');
+    P(11, 12, 32, 4, '#855336'); P(11, 12, 32, 1, '#bd8256');
+    P(16, 8, 22, 4, '#9c6442'); P(16, 8, 22, 1, '#d69c6b');
+    P(21, 5, 12, 3, '#b5784f');
+    P(19, 2, 3, 4, '#e6be78'); P(32, 2, 3, 4, '#e6be78'); // carved ridge horns
+    // Carved wooden rice mortar (lesung) & golden tied paddy sheaves beside right stilt!
+    P(43, 49, 9, 4, '#6e4b2a'); P(44, 48, 7, 2, '#ad824e'); P(45, 49, 5, 1, '#3b2615');
+    P(3, 46, 6, 7, '#d9ab48'); P(4, 44, 4, 3, '#f5d472'); P(3, 49, 6, 1, '#b54230'); // golden paddy sheaf!
+    res = { c: outline(c), ax: 27, ay: 54 };
+  } else if (kind === 'pos_pantau') {
+    // Manggala Agni Forest Fire-Watch Platform & Water Supply Cache (Pos Pantau Karhutla)
+    const { c, ctx } = makeCanvas(50, 56);
+    const P = (x: number, y: number, w: number, h: number, col: string) => { ctx.fillStyle = col; ctx.fillRect(x, y, w, h); };
+    // Cross-braced ulin stilt tower legs
+    for (const lx of [8, 38]) {
+      P(lx, 26, 4, 26, '#523720');
+      P(lx, 26, 1, 26, '#966b40');
+    }
+    for (let s = 0; s < 10; s++) {
+      P(12 + s * 2, 33 + Math.round(s * 1.4), 3, 2, '#6e4b2c');
+      P(35 - s * 2, 33 + Math.round(s * 1.4), 3, 2, '#6e4b2c');
+    }
+    // Twin emergency blue reserve water drums & coiled crimson fire hose under platform
+    for (const bx of [15, 24]) {
+      P(bx, 41, 7, 10, '#2d6d82');
+      P(bx, 41, 2, 10, '#6cb6c9');
+      P(bx, 41, 7, 2, '#9ee0eb');
+      P(bx, 45, 7, 1, '#1d4957');
+    }
+    P(32, 44, 5, 7, '#bf3d2c'); P(33, 45, 3, 5, '#eb6b52'); // coiled hose
+    // Raised ranger observation deck + safety railing + high-vis orange SIAGA API banner
+    P(6, 25, 38, 4, '#7d5632'); P(6, 25, 38, 1, '#cfa468');
+    P(7, 19, 36, 2, '#9c7244'); P(7, 19, 36, 1, '#dfb878');
+    P(14, 21, 22, 5, '#d95826'); P(14, 21, 22, 1, '#ff9a52'); // hi-vis ranger banner
+    for (let tx = 17; tx < 34; tx += 4) P(tx, 23, 2, 2, '#fff5dc');
+    // Upper corner roof posts + corrugated forest-green shelter roof
+    P(8, 11, 3, 14, '#5e4024'); P(39, 11, 3, 14, '#5e4024');
+    P(4, 9, 42, 4, '#2f523b'); P(7, 6, 36, 4, '#3e6b4c'); P(12, 4, 26, 3, '#588c64');
+    // Windsock mast on right roof peak (sock flutters live in drawWorldDecor!)
+    P(41, 1, 2, 9, '#aeb8b4');
+    res = { c: outline(c), ax: 25, ay: 52 };
+  } else if (kind === 'bamboo_arch') {
+    // Split-Bamboo Artisan Garden Archway (Gapura Kebun & Saung) framing the East Lakeside Path
+    const { c, ctx } = makeCanvas(46, 46);
+    const P = (x: number, y: number, w: number, h: number, col: string) => { ctx.fillStyle = col; ctx.fillRect(x, y, w, h); };
+    // River-stone post footings + twin bundled golden bamboo columns (wide 28px = 56 world px clear opening!)
+    for (const px of [5, 37]) {
+      P(px - 1, 39, 6, 5, '#686b63'); P(px, 38, 4, 2, '#9ba196');
+      P(px, 11, 4, 28, '#8f6c3b'); P(px, 11, 2, 28, '#cfa866');
+      for (let ny = 16; ny < 37; ny += 6) P(px, ny, 4, 1, '#5c4222');
+    }
+    // Overhead arched bamboo lintel, rattan lattice frieze & palm-thatch gable cap
+    P(3, 10, 40, 4, '#7d5b32'); P(3, 10, 40, 1, '#d6b06e');
+    P(7, 14, 32, 2, '#9c7642');
+    for (let lx = 9; lx < 36; lx += 5) P(lx, 12, 2, 2, '#f2d388');
+    P(2, 7, 42, 3, '#5e3d26'); P(6, 4, 34, 3, '#7d5233'); P(13, 2, 20, 2, '#a66f46');
+    // Hanging scarlet Kalimantan heliconia blossoms on each inner corner
+    for (const hx of [9, 34]) {
+      P(hx, 16, 2, 6, '#3f6e38');
+      P(hx, 18, 3, 2, '#d94836'); P(hx, 20, 2, 3, '#f28a4b');
+    }
+    res = { c: outline(c), ax: 23, ay: 44 };
   } else {
     // Carved Kalimantan River-Stone Garden Lantern (stone_lantern)
     const { c, ctx } = makeCanvas(18, 28);
@@ -417,25 +516,43 @@ export const VILLAGE_DECORS: WorldDecor[] = [
   { x: 638, y: 248, kind: 'pottery_rack' },
   { x: 772, y: 254, kind: 'hibiscus', variant: 1 },
 
-  // Lakeside Saung Pavilion, Kayu Ulin Benches, Stone Lanterns, Southern Kebun Scarecrow & Papayas
+  // Lakeside Saung Pavilion, Artisan Bamboo Arch, Kayu Ulin Benches & Stone Lanterns
   { x: 742, y: 654, kind: 'saung' },
+  { x: 806, y: 558, kind: 'bamboo_arch' },
   { x: 298, y: 500, kind: 'lake_bench_front' },
   { x: 392, y: 512, kind: 'stone_lantern' },
   { x: 494, y: 512, kind: 'stone_lantern' },
+  { x: 784, y: 694, kind: 'stone_lantern' },
+
+  // Southern Homestead Lumbung Padi, Kebun Warga Scarecrow, Lanterns & Fruiting Papayas
+  { x: 182, y: 904, kind: 'lumbung_padi' },
+  { x: 244, y: 912, kind: 'papaya' },
   { x: 218, y: 816, kind: 'hibiscus', variant: 0 },
   { x: 282, y: 814, kind: 'lake_bench_back' },
   { x: 348, y: 816, kind: 'bougainvillea', variant: 0 },
-  { x: 460, y: 868, kind: 'scarecrow' },
-  { x: 706, y: 882, kind: 'papaya' },
-  { x: 562, y: 924, kind: 'papaya' },
+  { x: 446, y: 820, kind: 'street_lamp' },
+  { x: 460, y: 874, kind: 'scarecrow' },
+  { x: 730, y: 886, kind: 'papaya' },
+  { x: 562, y: 938, kind: 'papaya' },
+  { x: 668, y: 812, kind: 'hibiscus', variant: 1 },
+  { x: 842, y: 810, kind: 'bougainvillea', variant: 1 },
 
-  // Deep Kalimantan Rainforest Hollow Buttress Snags & Giant Rafflesia Blooms!
+  // Deep Kalimantan Rainforest & Suaka Gambut Sanctuary Pos Pantau Watchtower, Lanterns, Snags & Rafflesia!
+  { x: 2484, y: 184, kind: 'pos_pantau' }, // 3D Y-sorted Ranger Fire-Watch Tower on obstacle (2452,150,64,34)!
+  { x: 1442, y: 472, kind: 'street_lamp', flip: true },
+  { x: 2008, y: 326, kind: 'street_lamp' },
+  { x: 2248, y: 326, kind: 'street_lamp' },
+  { x: 2216, y: 726, kind: 'stone_lantern' },
+  { x: 2548, y: 396, kind: 'totem' },
   { x: 1188, y: 312, kind: 'hollow_snag' },
   { x: 1516, y: 586, kind: 'hollow_snag' },
   { x: 1712, y: 416, kind: 'hollow_snag' },
+  { x: 2404, y: 468, kind: 'hollow_snag' },
   { x: 1618, y: 568, kind: 'rafflesia' },
-  { x: 1806, y: 404, kind: 'rafflesia' },
+  { x: 1882, y: 422, kind: 'rafflesia' },
   { x: 1468, y: 782, kind: 'rafflesia' },
+  { x: 2064, y: 246, kind: 'rafflesia' },
+  { x: 2518, y: 786, kind: 'rafflesia' },
 ];
 
 export function drawWorldDecor(
@@ -450,7 +567,7 @@ export function drawWorldDecor(
 
   // Soft ground contact shadow
   c.fillStyle = 'rgba(18, 24, 16, 0.24)';
-  const sw = d.kind === 'saung' ? 96 : (d.kind === 'lake_bench_front' || d.kind === 'lake_bench_back') ? 64 : d.kind === 'pottery_rack' ? 52 : 28;
+  const sw = d.kind === 'saung' ? 96 : d.kind === 'lumbung_padi' ? 88 : d.kind === 'pos_pantau' ? 80 : d.kind === 'bamboo_arch' ? 82 : (d.kind === 'lake_bench_front' || d.kind === 'lake_bench_back') ? 64 : d.kind === 'pottery_rack' ? 52 : 28;
   c.fillRect(dx - (sw >> 1), dy - 3, sw, 6);
 
   if (d.kind === 'street_lamp') {
@@ -554,6 +671,21 @@ export function drawWorldDecor(
     spr.c.width * SCALE,
     spr.c.height * SCALE,
   );
+  if (d.kind === 'pos_pantau') {
+    // Live fluttering orange-and-white Karhutla windsock (kantung angin) atop Pos Pantau!
+    const dir = wind.dir >= 0 ? 1 : -1;
+    const mx = dx + 34, my = dy - 100;
+    for (let seg = 0; seg < 4; seg++) {
+      const wave = motion ? Math.round(Math.sin(t * 6.2 - seg * 0.9) * (0.7 + seg * 0.35)) * 2 : 0;
+      const sx = mx + dir * (2 + seg * 4);
+      const sy = my + wave;
+      const h = Math.max(4, 7 - seg);
+      c.fillStyle = '#1f1814';
+      c.fillRect(sx - 1, sy - 1, 5, h + 2);
+      c.fillStyle = seg % 2 === 0 ? '#f06428' : '#f7f2e4';
+      c.fillRect(sx, sy, 4, h);
+    }
+  }
 }
 
 let warmed = false;
