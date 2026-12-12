@@ -471,48 +471,73 @@ function getArchipelagoAtlas(): HTMLCanvasElement {
   return c;
 }
 
-// Crisp high-detail Jukung Bali Sailboat spritesheet (48x42, fixed world size -> looks razor-sharp when camera zooms to 2.75x!)
+// Masterwork 60x52 Balinese Jukung Sailboat Spritesheet (Gajah-Mina prow, ukiran gold frieze, stayed rigging, stitched Layar Tanjak, twin bamboo cadik, stern lantern & waving Wira!)
 function getBoatFrames(): HTMLCanvasElement[] {
   if (cachedBoatFrames) return cachedBoatFrames;
   cachedBoatFrames = [0, 1, 2, 3].map(frame => {
     const cv = document.createElement('canvas');
-    cv.width = 48; cv.height = 42;
+    cv.width = 60; cv.height = 52;
     const g = cv.getContext('2d')!;
     g.imageSmoothingEnabled = false;
-    g.translate(24, 28);
+    g.translate(30, 35);
 
     const wv = frame & 1;
     const bl = (frame === 1 || frame === 2) ? 1 : 0;
 
-    // Upper bamboo outrigger (cadik) & crossbeams
-    g.fillStyle = '#dfc37d'; g.fillRect(-9, -6, 18, 2);
-    g.fillStyle = '#6e4c2e'; g.fillRect(-5, -4, 2, 4); g.fillRect(4, -4, 2, 4);
+    // 1. Port (upper) bamboo outrigger float (cadik) with painted crimson tips & rattan cross-spars
+    g.fillStyle = '#c9ad68'; g.fillRect(-11, -7, 22, 2);
+    g.fillStyle = '#f2dfa4'; g.fillRect(-10, -7, 20, 1);
+    g.fillStyle = '#cf3a27'; g.fillRect(-12, -7, 2, 2); g.fillStyle = '#cf3a27'; g.fillRect(10, -7, 2, 2);
+    g.fillStyle = '#634326'; g.fillRect(-6, -5, 2, 4); g.fillRect(5, -5, 2, 4);
 
-    // Hull shadow + carved Balinese Jukung hull
-    g.fillStyle = 'rgba(6, 22, 34, 0.52)'; g.fillRect(-12, 4, 25, 3);
-    g.fillStyle = '#3b2114'; g.fillRect(-10, 1, 21, 3);
-    g.fillStyle = '#faf4e6'; g.fillRect(-12, -2, 25, 3);
-    g.fillStyle = '#d9452b'; g.fillRect(-11, 0, 23, 2);
-    g.fillStyle = '#f7ce5e'; g.fillRect(-9, 2, 19, 1);
-    // Mata Perahu eye + curved Gajah-Mina bow/stern finials
-    g.fillStyle = '#ffffff'; g.fillRect(8, -1, 3, 2); g.fillStyle = '#181818'; g.fillRect(10, -1, 1, 2);
-    g.fillStyle = '#faf4e6'; g.fillRect(11, -6, 3, 6); g.fillRect(-13, -5, 2, 5);
-    g.fillStyle = '#ffd86b'; g.fillRect(12, -8, 3, 2);
-    // Lower bamboo outrigger float
-    g.fillStyle = '#f0d589'; g.fillRect(-9, 6, 18, 2);
+    // 2. Deep water shadow, rudder oar & multi-strake carved Balinese Jukung hull
+    g.fillStyle = 'rgba(6, 22, 34, 0.56)'; g.fillRect(-15, 4, 31, 3);
+    g.fillStyle = '#7d532d'; g.fillRect(-17, 1, 4, 4); // wooden steering paddle (kemudi)
+    g.fillStyle = '#1b4e69'; g.fillRect(-12, 2, 25, 3); // sapphire lower strake
+    g.fillStyle = '#faf4e6'; g.fillRect(-14, -2, 29, 3); // ivory gunwale sheer
+    g.fillStyle = '#cf3a27'; g.fillRect(-13, 0, 27, 2);  // Balinese crimson band
+    // Gold ukiran scrollwork dots along hull
+    g.fillStyle = '#f7ce5e';
+    for (let gx = -10; gx <= 10; gx += 4) g.fillRect(gx, 1, 2, 1);
 
-    // Wira waving in cockpit
-    g.fillStyle = '#348a57'; g.fillRect(-4, -6, 3, 4);
-    g.fillStyle = '#f2c297'; g.fillRect(-4, -9, 3, 3); g.fillRect(-1, -8 - wv, 2, 3);
-    g.fillStyle = '#e34830'; g.fillRect(-5, -10, 4, 1);
+    // 3. Soaring Gajah-Mina Dragon-Elephant Prow + Swallowtail Stern + Warm Stern Lantern + Mata Perahu Eye
+    g.fillStyle = '#faf4e6';
+    g.fillRect(13, -5, 3, 5); g.fillRect(15, -8, 3, 5); // curved prow neck
+    g.fillRect(-15, -6, 3, 6); // raised carved sternpost
+    g.fillStyle = '#ffd86b'; g.fillRect(16, -10, 3, 2); g.fillRect(-15, -8, 3, 2); // gold finials
+    g.fillStyle = '#ffcf54'; g.fillRect(-17, -5, 2, 2); // warm glowing stern lantern
+    g.fillStyle = '#ffffff'; g.fillRect(9, -1, 3, 2); g.fillStyle = '#141414'; g.fillRect(11, -1, 1, 2); // Mata Perahu eye
 
-    // Mast + Striped Layar Tanjak + Merah-Putih pennant
-    g.fillStyle = '#7a4f2a'; g.fillRect(1, -21, 2, 20);
-    g.fillStyle = '#fff8e6'; g.fillRect(3, -19, 9 + bl, 13); g.fillRect(11, -14, 4 + bl, 7);
-    g.fillStyle = '#f5ab29'; g.fillRect(3, -15, 11 + bl, 3);
-    g.fillStyle = '#cf3a27'; g.fillRect(3, -9, 9 + bl, 3);
-    g.fillStyle = '#e32b22'; g.fillRect(-5, -22, 6, 1);
-    g.fillStyle = '#ffffff'; g.fillRect(-5, -21 + (frame >> 1), 6, 1);
+    // 4. Starboard (lower) bamboo outrigger float & cross-spars
+    g.fillStyle = '#5c3d22'; g.fillRect(-6, 3, 2, 4); g.fillRect(5, 3, 2, 4);
+    g.fillStyle = '#b89a56'; g.fillRect(-11, 7, 22, 2);
+    g.fillStyle = '#f5e4ad'; g.fillRect(-10, 7, 20, 1);
+    g.fillStyle = '#cf3a27'; g.fillRect(-12, 7, 2, 2); g.fillRect(10, 7, 2, 2);
+
+    // 5. Wira standing in cockpit waving!
+    g.fillStyle = '#348a57'; g.fillRect(-5, -6, 3, 4);
+    g.fillStyle = '#f2c297'; g.fillRect(-5, -9, 3, 3); g.fillRect(-2, -8 - wv, 2, 3);
+    g.fillStyle = '#e34830'; g.fillRect(-6, -10, 4, 1);
+
+    // 6. Stayed rigging lines + Bamboo Mast + Stitched 3-Color Crab-Claw Sail (Layar Tanjak) + Merah-Putih Pennant!
+    g.fillStyle = 'rgba(232, 218, 186, 0.65)';
+    for (let ry = 0; ry < 16; ry += 2) g.fillRect(-10 + ((ry * 11) >> 4), -18 + ry, 1, 2); // forestay/backstay rope
+    g.fillStyle = '#6e4927'; g.fillRect(1, -24, 2, 23);
+    g.fillStyle = '#c4965a'; g.fillRect(1, -24, 1, 23);
+    // Diagonal upper yard & lower boom + billowing striped sail
+    g.fillStyle = '#fff9eb';
+    g.fillRect(3, -21, 10 + bl, 15);
+    g.fillRect(12, -16, 5 + bl, 9);
+    g.fillStyle = '#f5b32e'; g.fillRect(3, -17, 13 + bl, 3);
+    g.fillStyle = '#d43d28'; g.fillRect(3, -10, 11 + bl, 3);
+    g.fillStyle = '#7d5630'; // upper yardarm & boom spars framing sail
+    for (let k = 0; k < 14; k++) {
+      g.fillRect(2 + k, -22 + ((k * 4) >> 4), 2, 1);
+      g.fillRect(2 + k, -6 - ((k * 2) >> 4), 2, 1);
+    }
+    // Fluttering Merah-Putih masthead pennant
+    g.fillStyle = '#e32b22'; g.fillRect(-6, -25, 7, 1);
+    g.fillStyle = '#ffffff'; g.fillRect(-6, -24 + (frame >> 1), 7, 1);
     return cv;
   });
   return cachedBoatFrames;
@@ -652,7 +677,7 @@ export function renderNusantaraVoyageOverlay(
   c.translate(ship.x, ship.y + bob);
   if (facingLeft) c.scale(-1, 1);
   c.rotate(hullTilt);
-  c.drawImage(bFrame, -24, -28);
+  c.drawImage(bFrame, -30, -35);
   c.restore();
 
   c.restore();

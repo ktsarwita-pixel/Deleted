@@ -3,7 +3,7 @@ import type { ActiveEmote, EmoteId } from '../canvas/emotes';
 
 export interface Point { x: number; y: number }
 export type Panel = 'shop' | 'map' | 'help' | 'pause' | 'victory' | null;
-export type Destination = 'exit' | 'savings' | 'wallet' | 'radio' | 'window' | 'home' | 'shop' | 'lake' | 'canal' | 'stream' | 'fire' | 'chief' | 'boat';
+export type Destination = 'exit' | 'savings' | 'wallet' | 'radio' | 'window' | 'home' | 'shop' | 'lake' | 'canal' | 'stream' | 'fire' | 'chief' | 'boat' | 'bali_shop' | 'bali_road' | 'bali_boat';
 
 /**
  * One scoop of water, from first splash to full bucket back in Wira's hands.
@@ -50,6 +50,8 @@ export interface GameWorld {
   emote?: ActiveEmote | null;
   aboardBoat?: boolean;
   voyageAge?: number | null;
+  baliCutsceneAge?: number | null;
+  baliSignReplaced?: boolean;
 }
 export interface GameSnapshot {
   scene: SceneType;
@@ -68,6 +70,8 @@ export interface GameSnapshot {
   activeEmote?: EmoteId | null;
   aboardBoat?: boolean;
   voyageActive?: boolean;
+  baliCutsceneActive?: boolean;
+  baliSignReplaced?: boolean;
 }
 export interface Viewport { x: number; y: number; scale: number; width: number; height: number }
 

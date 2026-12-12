@@ -1,4 +1,4 @@
-export type SceneType = 'house' | 'village';
+export type SceneType = 'house' | 'village' | 'bali';
 
 export type GamePhase =
   | 'title'

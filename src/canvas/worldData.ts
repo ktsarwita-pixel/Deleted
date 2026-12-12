@@ -5,6 +5,7 @@ import type { Interaction, Point } from '../game/model';
 export const HOUSE_SIZE = { width: 880, height: 620 };
 /** Village + peat forest + the eastern Suaka Gambut sanctuary (widened 1960 -> 2680). */
 export const VILLAGE_SIZE = { width: 2680, height: 1360 };
+export const BALI_SIZE = { width: 1440, height: 760 };
 
 export const INITIAL_COLLECTIBLES: CollectibleItem[] = [
   { id: 'savings', scene: 'house', x: 660, y: 356, name: 'Tabungan di meja', rupiahValue: 12000, collected: false, description: 'Tabungan Wira', iconType: 'celengan' },
@@ -35,6 +36,20 @@ export const VILLAGE_INTERACTIONS: Interaction[] = [
   { id: 'stream', kind: 'lake', x: 2276, y: 298, stand: { x: 2272, y: 298 }, radius: 88, label: 'Timba air sungai gambut' },
   { id: 'boat', kind: 'boat', x: 512, y: 1204, stand: { x: 444, y: 1204 }, radius: 118, label: 'Perahu ke Pulau Bali' },
   { id: 'chief', kind: 'chief', x: 825, y: 269, stand: { x: 825, y: 312 }, radius: 68, label: 'Bicara dengan Pak RT' },
+];
+
+export const BALI_INTERACTIONS: Interaction[] = [
+  { id: 'bali_shop', kind: 'bali_shop', x: 880, y: 392, stand: { x: 880, y: 418 }, radius: 96, label: 'Posko Donasi Perbaikan Jalan' },
+  { id: 'bali_road', kind: 'bali_road', x: 560, y: 478, stand: { x: 560, y: 462 }, radius: 94, label: 'Periksa jalan kota yang rusak' },
+  { id: 'bali_boat', kind: 'bali_boat', x: 268, y: 176, stand: { x: 250, y: 196 }, radius: 98, label: 'Kembali berlayar ke Kalimantan' },
+];
+
+const BALI_OBSTACLES = [
+  { x: 166, y: 268, w: 44, h: 42 },  // West Candi Bentar tower
+  { x: 290, y: 268, w: 44, h: 42 },  // East Candi Bentar tower
+  { x: 424, y: 274, w: 170, h: 128 },// West Balinese Bale
+  { x: 798, y: 274, w: 164, h: 126 },// Posko Donasi Shop building
+  { x: 1052, y: 268, w: 178, h: 132 },// Pura Meru courtyard
 ];
 
 export const CUTSCENE: { camera: Point; zoom?: number; dialogue: DialogueMessage }[] = [
@@ -234,6 +249,16 @@ export function isOnUnifiedPath(x: number, y: number, pad = 10): boolean {
 }
 
 export function canStand(scene: SceneType, x: number, y: number): boolean {
+  if (scene === 'bali') {
+    if (x < 56 || x > BALI_SIZE.width - 56 || y < 126 || y > BALI_SIZE.height - 48) return false;
+    // Bali Sea northern water (only wooden Pelabuhan Singaraja pier x=220..280 is walkable north of beach y=214!)
+    if (y < 214 && !(x >= 222 && x <= 278 && y >= 132)) return false;
+    for (let i = 0; i < BALI_OBSTACLES.length; i++) {
+      const r = BALI_OBSTACLES[i];
+      if (x > r.x - 8 && x < r.x + r.w + 8 && y > r.y && y < r.y + r.h + 8) return false;
+    }
+    return true;
+  }
   if (scene === 'house') {
     if (x < 129 || x > 751 || y < 194 || y > 523) return false;
     for (let i = 0; i < HOUSE_OBSTACLES.length; i++) {

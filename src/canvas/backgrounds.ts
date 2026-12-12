@@ -1,5 +1,6 @@
 import type { SceneType } from '../types/gameTypes';
-import { INITIAL_FIRE_HOTSPOTS, UNIFIED_PATH_RIBBONS, sampleSplinePoints, VILLAGE_SIZE } from './worldData';
+import { BALI_SIZE, INITIAL_FIRE_HOTSPOTS, UNIFIED_PATH_RIBBONS, sampleSplinePoints, VILLAGE_SIZE } from './worldData';
+import { getBaliBackground } from './baliKota';
 import { suakaStreamSpan } from './water';
 import { drawTree } from './trees';
 
@@ -2863,6 +2864,7 @@ function villageBackground(c: CanvasRenderingContext2D) {
 }
 
 export function getBackground(scene: SceneType) {
+  if (scene === 'bali') return getBaliBackground(BALI_SIZE.width, BALI_SIZE.height);
   const previous=cache.get(scene); if(previous) return previous;
   const canvas=document.createElement('canvas'); canvas.width=scene==='house'?1280:VILLAGE_SIZE.width; canvas.height=scene==='house'?620:VILLAGE_SIZE.height;
   const c=canvas.getContext('2d')!; c.imageSmoothingEnabled=false;

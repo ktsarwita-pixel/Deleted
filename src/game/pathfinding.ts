@@ -1,6 +1,6 @@
 import type { SceneType } from '../types/gameTypes';
 import type { Point } from './model';
-import { canStand, HOUSE_SIZE, VILLAGE_SIZE } from '../canvas/worldData';
+import { BALI_SIZE, canStand, HOUSE_SIZE, VILLAGE_SIZE } from '../canvas/worldData';
 
 const CELL = 16;
 const MAX_W = Math.ceil(VILLAGE_SIZE.width / CELL) + 2;   // 170
@@ -13,7 +13,7 @@ function getWalkGrid(scene: SceneType): Uint8Array {
   let g = gridCache[scene];
   if (g) return g;
   g = new Uint8Array(GRID_N);
-  const size = scene === 'house' ? HOUSE_SIZE : VILLAGE_SIZE;
+  const size = scene === 'house' ? HOUSE_SIZE : scene === 'bali' ? BALI_SIZE : VILLAGE_SIZE;
   const maxX = Math.floor(size.width / CELL);
   const maxY = Math.floor(size.height / CELL);
   for (let y = 0; y <= maxY; y++) {

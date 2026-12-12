@@ -1,0 +1,364 @@
+import { R, poly, hash } from './backgrounds';
+import type { Wind } from './physics';
+
+export const BALI_CUTSCENE_DURATION = 9.2;
+
+let cachedBaliBg: HTMLCanvasElement | null = null;
+
+function drawFrangipaniTree(c: CanvasRenderingContext2D, x: number, y: number, scale = 1) {
+  c.save();
+  c.translate(x, y);
+  c.scale(scale, scale);
+  // Soft shadow + fallen white-gold jepun blossoms
+  R(c, -26, -4, 52, 10, 'rgba(12, 22, 16, 0.28)');
+  for (let i = 0; i < 5; i++) {
+    const fx = -20 + i * 9, fy = 2 + ((i * 7) % 5);
+    R(c, fx, fy, 3, 3, '#fffdf5');
+    R(c, fx + 1, fy + 1, 1, 1, '#f5b82e');
+  }
+  // Sculpted grey-brown Balinese kemboja trunk & forked branches
+  R(c, -4, -36, 8, 36, '#6e5c4f');
+  R(c, -2, -36, 3, 36, '#8f7a6a');
+  poly(c, [[-3, -32], [-18, -48], [-14, -51], [0, -35]], '#6e5c4f');
+  poly(c, [[2, -34], [18, -50], [14, -53], [-1, -36]], '#6e5c4f');
+  // Lush layered tropical crown + white-gold jepun flower clusters
+  const blobs: [number, number, number, number, string][] = [
+    [-30, -64, 28, 18, '#2b6b3a'], [4, -66, 28, 18, '#2b6b3a'], [-16, -76, 32, 20, '#368247'],
+    [-26, -60, 22, 12, '#479c56'], [6, -62, 22, 12, '#479c56'], [-12, -72, 24, 13, '#58b366'],
+  ];
+  for (const [bx, by, bw, bh, col] of blobs) R(c, bx, by, bw, bh, col);
+  for (const [fx, fy] of [[-20, -62], [-8, -70], [8, -66], [16, -58], [-4, -58]]) {
+    R(c, fx, fy, 4, 4, '#ffffff');
+    R(c, fx + 1, fy + 1, 2, 2, '#f7be38');
+  }
+  c.restore();
+}
+
+function drawCandiBentar(c: CanvasRenderingContext2D, cx: number, baseY: number) {
+  // Iconic Balinese Red-Brick Majapahit Split Gateway (Gapura Candi Bentar) flanking harbor avenue!
+  for (const side of [-1, 1]) {
+    const gx = side < 0 ? cx - 78 : cx + 44;
+    // Ground shadow
+    R(c, gx - 4, baseY - 4, 42, 10, 'rgba(12, 18, 15, 0.34)');
+    // Stepped sandstone & carved red-terracotta tower tiers
+    R(c, gx, baseY - 16, 34, 16, '#8c3322');
+    R(c, gx + 2, baseY - 14, 30, 3, '#d9a84e');
+    for (let tier = 0; tier < 6; tier++) {
+      const tw = 30 - tier * 4;
+      const tx = side < 0 ? gx + (30 - tw) : gx + 4;
+      const ty = baseY - 28 - tier * 12;
+      R(c, tx, ty, tw, 12, tier % 2 === 0 ? '#b84028' : '#9e341f');
+      R(c, tx, ty, tw, 2, '#e06346');
+      R(c, tx + 2, ty + 4, Math.max(4, tw - 4), 2, '#eab95b'); // Balinese gold sandstone trim
+    }
+    // Poleng black-and-white sacred guardian cloth wrapped at base!
+    for (let py = 0; py < 3; py++) {
+      for (let px = 0; px < 8; px++) {
+        R(c, gx + 3 + px * 3, baseY - 12 + py * 3, 3, 3, (px + py) % 2 === 0 ? '#f5f2eb' : '#1f2124');
+      }
+    }
+  }
+}
+
+function drawPuraMeru(c: CanvasRenderingContext2D, x: number, y: number) {
+  // Traditional 3-tier thatched ijuk Balinese Pura Meru courtyard shrine
+  R(c, x - 38, y - 6, 76, 12, 'rgba(10, 18, 14, 0.30)');
+  R(c, x - 32, y - 24, 64, 24, '#9c3a27');
+  R(c, x - 34, y - 26, 68, 4, '#d9a74a');
+  R(c, x - 18, y - 44, 36, 20, '#593b28');
+  for (const [w, ty] of [[72, y - 52], [54, y - 70], [36, y - 86]] as [number, number][]) {
+    poly(c, [[x - w * 0.5, ty + 12], [x - w * 0.32, ty], [x + w * 0.32, ty], [x + w * 0.5, ty + 12]], '#26211f');
+    R(c, x - w * 0.5, ty + 11, w, 2, '#c99b42');
+  }
+  R(c, x - 2, y - 94, 4, 8, '#f5c84c');
+}
+
+function drawBrokenRoadPothole(c: CanvasRenderingContext2D, x: number, y: number, w: number, h: number, puddle: boolean) {
+  // Jagged asphalt fracture lines
+  R(c, x - 14, y + 2, 16, 2, '#242220');
+  R(c, x + w - 2, y + h - 4, 18, 2, '#242220');
+  R(c, x + 6, y - 8, 2, 10, '#242220');
+  R(c, x + w * 0.5, y + h - 1, 2, 11, '#242220');
+  // Outer crumbled asphalt rim
+  R(c, x - 3, y - 2, w + 6, h + 4, '#363330');
+  // Exposed brown-ochre sub-grade dirt & gravel crater
+  R(c, x, y, w, h, '#594433');
+  R(c, x + 3, y + 3, w - 6, h - 5, '#423124');
+  if (puddle) {
+    R(c, x + 5, y + 4, w - 10, h - 7, '#4d7a82');
+    R(c, x + 8, y + 5, Math.max(4, w - 20), 2, '#8ec2cc');
+  }
+  // Loose broken asphalt chunks around crater
+  R(c, x - 7, y + h, 4, 3, '#45423e');
+  R(c, x + w + 4, y + 2, 5, 3, '#45423e');
+  R(c, x + 6, y + h + 3, 3, 2, '#78614c');
+}
+
+function drawSawhorseBarrier(c: CanvasRenderingContext2D, x: number, y: number) {
+  R(c, x - 2, y + 10, 36, 4, 'rgba(0,0,0,0.28)');
+  R(c, x + 2, y - 4, 3, 16, '#7a5230');
+  R(c, x + 27, y - 4, 3, 16, '#7a5230');
+  R(c, x, y - 6, 32, 6, '#f2efe6');
+  for (let sx = 0; sx < 32; sx += 8) R(c, x + sx, y - 6, 4, 6, '#e0482d');
+}
+
+function drawTrafficCone(c: CanvasRenderingContext2D, x: number, y: number) {
+  R(c, x - 5, y + 2, 10, 3, 'rgba(0,0,0,0.28)');
+  R(c, x - 5, y, 10, 3, '#d94e28');
+  R(c, x - 3, y - 7, 6, 7, '#f26430');
+  R(c, x - 3, y - 4, 6, 2, '#faf6eb');
+  R(c, x - 2, y - 11, 4, 4, '#f26430');
+}
+
+export function getBaliBackground(width: number, height: number): HTMLCanvasElement {
+  if (cachedBaliBg) return cachedBaliBg;
+  const cv = document.createElement('canvas');
+  cv.width = width; cv.height = height;
+  const c = cv.getContext('2d')!;
+  c.imageSmoothingEnabled = false;
+
+  // 1. Bali Sea Northern Horizon & Coral Lagoon (y = 0..192)
+  R(c, 0, 0, width, 74, '#13547a');
+  R(c, 0, 74, width, 56, '#1f7c9e');
+  R(c, 0, 130, width, 44, '#36aebf');
+  R(c, 0, 174, width, 20, '#8ce8eb');
+  R(c, 0, 190, width, 5, '#ebfeff'); // surf foam line
+
+  // Golden North Bali Beach Sand (y = 195..248)
+  R(c, 0, 195, width, 54, '#ebd094');
+  R(c, 0, 240, width, 12, '#cfb276');
+
+  // Kayu Ulin & Carved Stone Pelabuhan Buleleng Harbor Pier (x = 216..284, y = 96..252)
+  for (let py = 104; py <= 236; py += 22) {
+    R(c, 212, py, 6, 18, '#3b2818');
+    R(c, 282, py, 6, 18, '#3b2818');
+  }
+  R(c, 216, 96, 68, 158, '#6e4f32');
+  for (let py = 100; py < 252; py += 6) {
+    R(c, 218, py, 64, 4, ((py / 6) | 0) % 2 === 0 ? '#a87e4f' : '#966e42');
+  }
+  R(c, 216, 96, 4, 158, '#cfa56e');
+  R(c, 280, 96, 4, 158, '#cfa56e');
+
+  // 2. Kota Singaraja Lush Courtyard Grass, Stone Pavements & Terracotta Sidewalks (y = 248..height)
+  R(c, 0, 248, width, height - 248, '#5ea154');
+  for (let i = 0; i < 240; i++) {
+    const gx = Math.round(hash(i, 1) * (width - 16)) + 8;
+    const gy = 256 + Math.round(hash(i, 2) * (height - 270));
+    R(c, gx, gy, 6, 3, i % 2 === 0 ? '#4f8f46' : '#70b562');
+  }
+
+  // Harbor Avenue Paving leading from Pier through Candi Bentar to Main Street (x = 212..288, y = 248..430)
+  R(c, 208, 248, 84, 186, '#9c9284');
+  for (let py = 252; py < 430; py += 14) {
+    for (let px = 214; px < 284; px += 18) {
+      R(c, px, py, 16, 12, ((px + py) % 4 === 0) ? '#b5aa9a' : '#aba090');
+    }
+  }
+
+  // 3. KOTA SINGARAJA MAIN ROAD (`y = 426..542`) — VISIBLY BROKEN, CRACKED & FULL OF POTHOLES!
+  // Terracotta Balinese brick sidewalks north & south of the road
+  R(c, 74, 404, 1320, 22, '#b86c4f');
+  R(c, 74, 422, 1320, 4, '#d9cbb8');
+  R(c, 74, 542, 1320, 22, '#b86c4f');
+  R(c, 74, 542, 1320, 4, '#d9cbb8');
+  // Weathered grey-charcoal city asphalt
+  R(c, 74, 426, 1320, 116, '#4f4d4a');
+  // Faded broken center lane dashes
+  for (let rx = 96; rx < 1360; rx += 46) {
+    if (rx > 410 && rx < 470) continue; // wiped out by huge pothole!
+    if (rx > 690 && rx < 755) continue;
+    R(c, rx, 482, 24, 4, '#cfc49b');
+  }
+
+  // Major Broken Road Craters, Cracks, Flooded Potholes, Barriers & Cones!
+  drawBrokenRoadPothole(c, 298, 456, 46, 26, true);
+  drawBrokenRoadPothole(c, 412, 472, 62, 34, true);
+  drawBrokenRoadPothole(c, 536, 440, 44, 24, false);
+  drawBrokenRoadPothole(c, 618, 494, 52, 28, true);
+  drawBrokenRoadPothole(c, 712, 454, 66, 36, true);
+  drawBrokenRoadPothole(c, 846, 488, 48, 26, false);
+  drawBrokenRoadPothole(c, 988, 456, 56, 30, true);
+  drawSawhorseBarrier(c, 382, 438);
+  drawSawhorseBarrier(c, 688, 512);
+  drawTrafficCone(c, 288, 452);
+  drawTrafficCone(c, 482, 502);
+  drawTrafficCone(c, 608, 492);
+  drawTrafficCone(c, 786, 482);
+  drawTrafficCone(c, 904, 510);
+
+  // 4. Traditional Balinese Bale Shophouse Row & Courtyard Walls along North Boulevard
+  // West Balinese Bale Warung Kopi (decorative)
+  R(c, 430, 294, 156, 108, '#38291e');
+  R(c, 436, 306, 144, 96, '#dfd3be');
+  poly(c, [[418, 312], [456, 268], [560, 268], [598, 312]], '#b5462b');
+  R(c, 418, 310, 180, 5, '#e3b454');
+  R(c, 456, 344, 42, 58, '#5c3f28');
+  R(c, 516, 344, 44, 34, '#6e8c96');
+
+  // THE EMPTY SHOP (Ruko Tua Kosong -> Posko Donasi Perbaikan Jalan!) at x = 804..956, y = 278..404
+  R(c, 796, 394, 168, 14, 'rgba(12, 18, 14, 0.32)');
+  // Stone plinth + weathered cream plaster walls
+  R(c, 804, 304, 152, 98, '#cfc3ae');
+  R(c, 804, 388, 152, 14, '#7d6f61');
+  // Traditional Balinese terracotta tile roof with carved ridge finials
+  poly(c, [[790, 312], [830, 264], [930, 264], [970, 312]], '#a63e26');
+  poly(c, [[798, 310], [834, 270], [926, 270], [962, 310]], '#c24d31');
+  R(c, 830, 262, 100, 4, '#e6b856');
+  R(c, 790, 310, 180, 5, '#e6b856');
+  // Shuttered wooden shopfront & open counter alcove
+  R(c, 824, 336, 52, 54, '#543b26');
+  for (let sy = 340; sy < 388; sy += 6) R(c, 827, sy, 46, 4, '#6e4e34');
+  R(c, 890, 336, 46, 64, '#422e1e');
+  R(c, 894, 340, 38, 58, '#5e422b');
+  // Empty wooden crates beside the shop
+  R(c, 774, 376, 24, 22, '#9e7848'); R(c, 774, 376, 24, 3, '#cfa870');
+
+  // Eastern Pura Meru Courtyard
+  R(c, 1054, 268, 174, 128, '#8c3b28');
+  R(c, 1060, 274, 162, 116, '#6ca85e');
+  drawPuraMeru(c, 1140, 366);
+
+  // Candi Bentar Harbor Gateway & Frangipani Trees
+  drawCandiBentar(c, 250, 304);
+  drawFrangipaniTree(c, 138, 358, 1.05);
+  drawFrangipaniTree(c, 362, 356, 1.0);
+  drawFrangipaniTree(c, 678, 362, 1.08);
+  drawFrangipaniTree(c, 1012, 360, 1.0);
+  drawFrangipaniTree(c, 214, 624, 1.12);
+  drawFrangipaniTree(c, 642, 636, 1.06);
+  drawFrangipaniTree(c, 964, 628, 1.1);
+
+  cachedBaliBg = cv;
+  return cv;
+}
+
+/**
+ * Dynamic Shop Sign + Donation Table on the Kota Singaraja Shopfront (`x=880, y=322`)!
+ * Before replacement: crooked faded plank `"TOKO KOSONG"`.
+ * After replacement (`replaced === true`): gleaming emerald-and-gold Balinese carved board
+ * `"POSKO DONASI JALAN"` + red-white bunting + active wooden `KOTAK DONASI` table!
+ */
+export function drawBaliShopSignAndBooth(
+  c: CanvasRenderingContext2D,
+  replaced: boolean,
+  t: number,
+  wind: Wind,
+  motion: boolean,
+) {
+  const cx = 880, sy = 318;
+  if (!replaced) {
+    // Crooked, dusty, weathered old sign hanging askew!
+    c.save();
+    c.translate(cx, sy);
+    c.rotate(-0.075);
+    R(c, -56, -12, 112, 22, '#3b2c20');
+    R(c, -54, -10, 108, 18, '#7d6954');
+    R(c, -54, -10, 108, 2, '#9c866e');
+    c.font = '700 9px "IBM Plex Mono", monospace';
+    c.textAlign = 'center';
+    c.fillStyle = '#dcd2c0';
+    c.fillText('TOKO KOSONG · TUTUP', 0, 2);
+    c.restore();
+    return;
+  }
+
+  // REPLACED STATE: Gleaming Emerald & Balinese Gold Carved Signboard + Festive Bunting + Donation Box!
+  const sway = motion ? Math.sin(t * 2.6) * 0.6 : 0;
+  // Festive Merah-Putih & Gold triangular bunting strung across the shop eaves!
+  for (let i = 0; i < 9; i++) {
+    const bx = 802 + i * 18;
+    const sag = Math.round(Math.sin((i / 8) * Math.PI) * 5 + sway);
+    poly(c, [[bx, 313 + sag], [bx + 12, 313 + sag], [bx + 6, 322 + sag]], i % 2 === 0 ? '#e03c28' : '#ffd859');
+  }
+
+  // Grand carved signboard: "DONASI PERBAIKAN JALAN"
+  R(c, cx - 72, sy - 16, 144, 28, '#1a2e22');
+  R(c, cx - 70, sy - 14, 140, 24, '#246b43');
+  R(c, cx - 70, sy - 14, 140, 3, '#f5c84c');
+  R(c, cx - 70, sy + 7, 140, 3, '#f5c84c');
+  // Gold corner Balinese lotus ornaments
+  R(c, cx - 68, sy - 12, 5, 5, '#ffe28a');
+  R(c, cx + 63, sy - 12, 5, 5, '#ffe28a');
+  c.font = '800 9.5px "IBM Plex Mono", monospace';
+  c.textAlign = 'center';
+  c.fillStyle = '#102419';
+  c.fillText('BUKA DONASI PERBAIKAN JALAN', cx + 1, sy + 2);
+  c.fillStyle = '#ffe999';
+  c.fillText('BUKA DONASI PERBAIKAN JALAN', cx, sy + 1);
+
+  // Wooden Community Donation Table & Glass-Front Kotak Donasi in front of shop (`x=926, y=396`)
+  R(c, 904, 404, 46, 6, 'rgba(0,0,0,0.28)');
+  R(c, 906, 386, 42, 18, '#8c6239');
+  R(c, 904, 384, 46, 5, '#cfa16b');
+  // Poleng cloth runner on donation table
+  R(c, 916, 386, 22, 14, '#f5f2eb');
+  R(c, 916, 386, 7, 7, '#1f2124'); R(c, 930, 386, 8, 7, '#1f2124'); R(c, 923, 393, 7, 7, '#1f2124');
+  // Kotak Donasi box with golden coin slot & warm glow!
+  R(c, 915, 370, 24, 15, '#2b5e3b');
+  R(c, 916, 371, 22, 13, '#3c8554');
+  R(c, 915, 370, 24, 2, '#ffd859');
+  R(c, 923, 371, 8, 1, '#1a1a1a'); // coin slot
+  R(c, 919, 376, 16, 6, '#aef0d2'); // donation notes visible inside!
+  if (motion) {
+    c.globalAlpha = 0.25 + 0.12 * Math.sin(t * 3.8 + wind.gust);
+    R(c, cx - 74, sy - 18, 148, 32, '#ffe891');
+    c.globalAlpha = 1;
+  }
+}
+
+/**
+ * Moored Masterwork Balinese Jukung Boat at Pelabuhan Singaraja (`x=296, y=154`)
+ */
+export function drawBaliPierBoat(c: CanvasRenderingContext2D, t: number, _wind: Wind, motion: boolean) {
+  const bob = motion ? Math.round(Math.sin(t * 2.2) * 2) : 0;
+  const bx = 294, by = 156 + bob;
+
+  // Water shadow & turquoise hull ripples
+  c.globalAlpha = 0.36; R(c, bx - 4, by + 7, 118, 12, '#0b2633');
+  c.globalAlpha = 0.56;
+  const lap = motion ? Math.round(Math.sin(t * 2.8) * 2) : 0;
+  R(c, bx + 6 + lap, by + 14, 34, 2, '#d8fcf9');
+  R(c, bx + 64 - lap, by + 14, 34, 2, '#d8fcf9');
+  c.globalAlpha = 1;
+
+  // Northern cadik outrigger + rattan lashings
+  R(c, bx + 14, by - 25, 82, 4, '#d9bf7a');
+  R(c, bx + 16, by - 24, 78, 2, '#f5e4b0');
+  R(c, bx + 12, by - 24, 4, 3, '#cf3a27'); R(c, bx + 94, by - 24, 4, 3, '#cf3a27');
+  for (const sx of [bx + 28, bx + 72]) {
+    R(c, sx, by - 23, 3, 28, '#6e4c2e');
+    R(c, sx - 1, by - 24, 5, 2, '#3b2414'); // rattan lashing knot
+  }
+
+  // Carved hull & Gajah-Mina dragon-elephant prow
+  R(c, bx + 2, by - 9, 102, 16, '#47311e');
+  poly(c, [[bx - 2, by - 3], [bx + 108, by - 3], [bx + 98, by + 11], [bx + 6, by + 11]], '#faf4e6');
+  R(c, bx + 4, by, 98, 3, '#cf3a27');
+  for (let gx = bx + 8; gx < bx + 96; gx += 8) R(c, gx, by + 3, 5, 2, '#f5c84c'); // gold ukiran Bali frieze!
+  R(c, bx + 7, by + 5, 92, 4, '#1f6482');
+  // Carved Gajah-Mina bow + Mata Perahu eye + stern lantern
+  poly(c, [[bx + 100, by - 9], [bx + 116, by - 24], [bx + 120, by - 21], [bx + 106, by - 3]], '#faf4e6');
+  R(c, bx + 115, by - 27, 6, 4, '#f5c84c');
+  R(c, bx + 92, by - 1, 6, 4, '#ffffff'); R(c, bx + 94, by, 3, 2, '#181818');
+  R(c, bx - 3, by - 18, 6, 15, '#faf4e6'); R(c, bx - 4, by - 21, 6, 3, '#f5c84c');
+  R(c, bx - 7, by - 14, 4, 5, '#ffcf5c'); // warm harbor stern lantern
+
+  // Mast + neatly furled striped Layar Tanjak + fluttering Merah-Putih pennant
+  const mx = bx + 58;
+  R(c, mx - 2, by - 76, 4, 72, '#785330'); R(c, mx - 2, by - 76, 2, 72, '#c79a5e');
+  for (let s = 0; s < 5; s++) {
+    const wv = motion ? Math.round(Math.sin(t * 5.6 - s * 0.8) * (0.6 + s * 0.25)) : 0;
+    R(c, mx + 2 + s * 3, by - 76 + wv, 3, 3, s < 3 ? '#e03826' : '#ffffff');
+  }
+  for (let k = 0; k < 16; k++) {
+    const sx = mx - 18 + k * 3, sy = by - 34 - Math.round(k * 1.45);
+    R(c, sx, sy, 4, 2, '#7d5934');
+    R(c, sx, sy + 2, 4, 4, k % 3 === 0 ? '#f5c34b' : k % 3 === 1 ? '#faf4e2' : '#cf3a27');
+  }
+
+  // Southern cadik outrigger
+  R(c, bx + 14, by + 19, 82, 5, '#b89b58');
+  R(c, bx + 16, by + 18, 78, 3, '#f0daa0');
+  R(c, bx + 12, by + 19, 4, 3, '#cf3a27'); R(c, bx + 94, by + 19, 4, 3, '#cf3a27');
+}

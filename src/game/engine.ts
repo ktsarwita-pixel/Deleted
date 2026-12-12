@@ -1,8 +1,9 @@
 import { soundEngine } from '../audio/soundEngine';
 import { createActiveEmote, stepActiveEmote, type EmoteId } from '../canvas/emotes';
-import { canStand, CUTSCENE, HOUSE_INTERACTIONS, HOUSE_SIZE, INITIAL_COLLECTIBLES, INITIAL_FIRE_HOTSPOTS, VILLAGE_INTERACTIONS, VILLAGE_SIZE } from '../canvas/worldData';
+import { BALI_INTERACTIONS, BALI_SIZE, canStand, CUTSCENE, HOUSE_INTERACTIONS, HOUSE_SIZE, INITIAL_COLLECTIBLES, INITIAL_FIRE_HOTSPOTS, VILLAGE_INTERACTIONS, VILLAGE_SIZE } from '../canvas/worldData';
 import { renderGameWorld, warmupWorldAssets } from '../canvas/pixelRenderer';
 import { VOYAGE_DURATION, voyageDepartureOffset } from '../canvas/nusantaraVoyage';
+import { BALI_CUTSCENE_DURATION } from '../canvas/baliKota';
 import { warmupSprites } from '../canvas/sprites';
 import { warmupTrees } from '../canvas/trees';
 import { warmupDecorations } from '../canvas/decorations';
@@ -19,7 +20,7 @@ const freshWorld = (): GameWorld => ({
   scene: 'house', player: initialPlayer(), fires: INITIAL_FIRE_HOTSPOTS.map(f => ({ ...f })),
   collectibles: INITIAL_COLLECTIBLES.map(c => ({ ...c })), discovered: false, cutscene: -1,
   dialogue: null, panel: null, prompt: null, path: [], destination: null, effects: [], action: null,
-  time: 0, transition: 0, muted: false, reducedMotion: false, notice: null, emote: null, aboardBoat: false, voyageAge: null,
+  time: 0, transition: 0, muted: false, reducedMotion: false, notice: null, emote: null, aboardBoat: false, voyageAge: null, baliCutsceneAge: null, baliSignReplaced: false,
 });
 
 export class GameEngine {
@@ -50,14 +51,14 @@ export class GameEngine {
   subscribe = (listener: () => void) => { this.listeners.add(listener); return () => { this.listeners.delete(listener); }; };
   getSnapshot = () => this.snapshot;
   get progress() { let n = 0; const fs = this.world.fires; for (let i = 0; i < fs.length; i++) if (fs[i].intensity === 0) n++; return n * 10; }
-  get blocked() { return !!this.world.panel || !!this.world.dialogue || !!this.world.action || this.world.voyageAge != null; }
+  get blocked() { return !!this.world.panel || !!this.world.dialogue || !!this.world.action || this.world.voyageAge != null || this.world.baliCutsceneAge != null; }
 
   private makeSnapshot(): GameSnapshot {
     const w = this.world;
     return { scene: w.scene, player: { ...w.player }, progress: this.progress, discovered: w.discovered, cutscene: w.cutscene,
       dialogue: w.dialogue, panel: w.panel, prompt: w.prompt ? { id: w.prompt.id, label: w.prompt.label } : null,
       walking: w.path.length > 0, muted: w.muted, reducedMotion: w.reducedMotion, notice: w.notice, saved: this.saved,
-      activeEmote: w.emote?.id ?? null, aboardBoat: !!w.aboardBoat, voyageActive: w.voyageAge != null };
+      activeEmote: w.emote?.id ?? null, aboardBoat: !!w.aboardBoat, voyageActive: w.voyageAge != null, baliCutsceneActive: w.baliCutsceneAge != null, baliSignReplaced: !!w.baliSignReplaced };
   }
   private publish(save = false) {
     if (save) this.save();
@@ -71,7 +72,7 @@ export class GameEngine {
         version: 3, scene: this.world.scene, player: this.world.player, discovered: this.world.discovered,
         cutscene: this.world.cutscene, extinguished: this.world.fires.filter(f => f.intensity === 0).map(f => f.id),
         collected: this.world.collectibles.filter(c => c.collected).map(c => c.id), muted: this.world.muted,
-        reducedMotion: this.world.reducedMotion,
+        reducedMotion: this.world.reducedMotion, baliSignReplaced: !!this.world.baliSignReplaced,
       }));
       this.saved = true;
     } catch { this.saved = false; }
@@ -79,17 +80,18 @@ export class GameEngine {
   private restore() {
     try {
       const data = JSON.parse(localStorage.getItem(SAVE_KEY) ?? 'null');
-      if (data?.version !== 3 || !data.player || !['house', 'village'].includes(data.scene) || !Number.isFinite(data.player.rupiah)) return;
+      if (data?.version !== 3 || !data.player || !['house', 'village', 'bali'].includes(data.scene) || !Number.isFinite(data.player.rupiah)) return;
       const p = { ...initialPlayer(), ...data.player, isMoving: false } as PlayerState;
       if (!['none', 'normal', 'big'].includes(p.bucketType)) return;
       p.maxWaterUnits = p.bucketType === 'big' ? 2 : p.bucketType === 'normal' ? 1 : 0;
       p.waterUnits = Math.max(0, Math.min(p.maxWaterUnits, Number(p.waterUnits) || 0));
       p.rupiah = Math.max(0, Math.floor(p.rupiah));
       if (!Number.isFinite(p.x) || !Number.isFinite(p.y) || !canStand(data.scene, p.x, p.y)) {
-        p.x = data.scene === 'house' ? 435 : 210; p.y = data.scene === 'house' ? 365 : 310;
+        p.x = data.scene === 'house' ? 435 : data.scene === 'bali' ? 880 : 210; p.y = data.scene === 'house' ? 365 : data.scene === 'bali' ? 418 : 310;
       }
       this.world.scene = data.scene; this.world.player = p;
       this.world.discovered = !!data.discovered;
+      this.world.baliSignReplaced = !!data.baliSignReplaced;
       this.world.cutscene = Number.isInteger(data.cutscene) && data.cutscene >= 0 && data.cutscene < CUTSCENE.length ? data.cutscene : -1;
       this.world.dialogue = this.world.cutscene >= 0 ? CUTSCENE[this.world.cutscene].dialogue : null;
       this.world.fires.forEach(f => { if (Array.isArray(data.extinguished) && data.extinguished.includes(f.id)) f.intensity = 0; });
@@ -141,13 +143,17 @@ export class GameEngine {
   private updateCamera(dt: number, snap = false) {
     const { width, height } = this.view;
     const isHouse = this.world.scene === 'house';
-    const size = isHouse ? HOUSE_SIZE : VILLAGE_SIZE;
+    const isBali = this.world.scene === 'bali';
+    const size = isHouse ? HOUSE_SIZE : isBali ? BALI_SIZE : VILLAGE_SIZE;
     const fit = Math.min(width / 840, height / 570);
-    const inVoyage = !isHouse && this.world.voyageAge != null;
+    const inVoyage = !isHouse && !isBali && this.world.voyageAge != null;
     const voyageZoom = inVoyage ? Math.max(0.35, 1 - Math.min(1, (this.world.voyageAge ?? 0) / 1.7) * 0.65) : 1;
-    const inCut = !isHouse && this.world.cutscene >= 0;
+    const inBaliCut = isBali && this.world.baliCutsceneAge != null;
+    const bAge = this.world.baliCutsceneAge ?? 0;
+    const baliZoom = !inBaliCut ? 1 : bAge < 2.6 ? 1.04 : bAge < 6.0 ? 0.96 : 1.18;
+    const inCut = !isHouse && !isBali && this.world.cutscene >= 0;
     const baseScale = isHouse ? Math.max(width >= 600 ? .65 : .72, fit) : width < 600 ? .9 : 1.08;
-    const targetScale = inVoyage ? baseScale * voyageZoom : inCut ? baseScale * (CUTSCENE[this.world.cutscene].zoom ?? 1) : baseScale;
+    const targetScale = inVoyage ? baseScale * voyageZoom : inBaliCut ? baseScale * baliZoom : inCut ? baseScale * (CUTSCENE[this.world.cutscene].zoom ?? 1) : baseScale;
     const scaleLerp = snap ? 1 : (this.world.reducedMotion && !inVoyage) ? 1 : 1 - Math.exp(-dt * (inVoyage ? 3.4 : 4.2));
     this.view.scale = snap ? targetScale : this.view.scale + (targetScale - this.view.scale) * scaleLerp;
     const halfW = width / this.view.scale / 2, halfH = height / this.view.scale / 2;
@@ -155,8 +161,10 @@ export class GameEngine {
     const driftX = beat && !this.world.reducedMotion ? Math.sin(this.world.time * 0.65) * 14 : 0;
     const driftY = beat && !this.world.reducedMotion ? Math.cos(this.world.time * 0.5) * 6 : 0;
     const vDep = inVoyage ? voyageDepartureOffset(this.world.voyageAge) : { dx: 0, dy: 0 };
-    const rawX = (beat ? beat.camera.x : this.world.player.x + vDep.dx) + driftX;
-    const rawY = (beat ? beat.camera.y : this.world.player.y + vDep.dy) - (isHouse ? 25 : 0) + driftY;
+    const baliLookX = inBaliCut && bAge >= 2.2 && bAge < 4.6 ? 60 : 0;
+    const baliLookY = inBaliCut && bAge >= 6.0 ? -48 : 0;
+    const rawX = (beat ? beat.camera.x : this.world.player.x + vDep.dx + baliLookX) + driftX;
+    const rawY = (beat ? beat.camera.y : this.world.player.y + vDep.dy + baliLookY) - (isHouse ? 25 : 0) + driftY;
     const clamp = (v: number, half: number, total: number) => total <= half * 2 ? total / 2 : Math.max(half, Math.min(total - half, v));
     const tx = clamp(rawX, halfW, size.width), ty = clamp(rawY, halfH, size.height);
     const lerp = snap || this.world.reducedMotion ? 1 : 1 - Math.exp(-dt * (inCut ? 4.4 : 13.5));
@@ -174,6 +182,10 @@ export class GameEngine {
       if (w.voyageAge >= VOYAGE_DURATION) {
         this.finishVoyage();
       }
+      return;
+    }
+    if (w.baliCutsceneAge != null) {
+      this.stepBaliCutscene(dt);
       return;
     }
     if (w.emote) {
@@ -267,7 +279,7 @@ export class GameEngine {
 
   interactions(): Interaction[] {
     const w = this.world;
-    const base = w.scene === 'house' ? HOUSE_INTERACTIONS : VILLAGE_INTERACTIONS;
+    const base = w.scene === 'house' ? HOUSE_INTERACTIONS : w.scene === 'bali' ? BALI_INTERACTIONS : VILLAGE_INTERACTIONS;
     const list = base.filter(i => i.kind !== 'collect' || !w.collectibles.find(c => c.id === i.id)?.collected);
     if (w.scene === 'village') {
       const boatIdx = list.findIndex(i => i.id === 'boat');
@@ -311,7 +323,9 @@ export class GameEngine {
     // Signs live on walls or beside paths, away from the interaction's feet position.
     const signAnchors = this.world.scene === 'house'
       ? [{ id: 'exit', x: 351, y: 511 }, { id: 'radio', x: 640, y: 250 }]
-      : [{ id: 'home', x: 210, y: 144 }, { id: 'shop', x: 565, y: 111 },
+      : this.world.scene === 'bali'
+        ? [{ id: 'bali_shop', x: 880, y: 318 }, { id: 'bali_road', x: 440, y: 486 }, { id: 'bali_boat', x: 340, y: 156 }]
+        : [{ id: 'home', x: 210, y: 144 }, { id: 'shop', x: 565, y: 111 },
         { id: 'shop', x: 491, y: 174 }, { id: 'chief', x: 825, y: 171 },
         { id: 'lake', x: 522, y: 454 }, { id: 'boat', x: 492, y: 1062 }, { id: 'canal', x: 1252, y: 452 }, { id: 'stream', x: 2234, y: 268 }, { id: 'menara', x: 2088, y: 486 },
         { id: 'fire', x: 884, y: 362 }];
@@ -358,30 +372,113 @@ export class GameEngine {
   };
   skipCutscene = () => {
     if (this.world.voyageAge != null) { this.finishVoyage(); return; }
+    if (this.world.baliCutsceneAge != null) { this.finishBaliCutscene(); return; }
     this.world.cutscene = -1; this.world.dialogue = null; this.clearKeys(); this.publish(true);
   };
   replayVoyage = () => {
     const w = this.world, p = w.player;
-    if (w.scene !== 'village') return;
     this.clearKeys(); w.path = []; w.destination = null; this.queued = null; w.action = null; w.emote = null;
-    w.panel = null; w.dialogue = null; w.aboardBoat = true;
+    w.panel = null; w.dialogue = null;
+    if (w.scene === 'bali') {
+      w.baliSignReplaced = false;
+      p.x = 250; p.y = 192; p.dir = 'down'; p.isMoving = false; p.animFrame = 0;
+      w.baliCutsceneAge = 0;
+      this.updateCamera(1, true);
+      this.publish(true);
+      return;
+    }
+    if (w.scene !== 'village') return;
+    w.aboardBoat = true;
     p.x = 516; p.y = 1204; p.dir = 'right'; p.isMoving = false; p.animFrame = 0;
     w.voyageAge = 0;
     soundEngine.playBoatVoyage();
     this.publish(true);
   };
   private finishVoyage() {
-    const w = this.world;
+    const w = this.world, p = w.player;
     w.voyageAge = null;
-    w.player.x = 516; w.player.y = 1204; w.player.dir = 'right'; w.player.isMoving = false;
+    w.aboardBoat = false;
+    w.scene = 'bali';
+    w.transition = w.reducedMotion ? 0 : 0.36;
+    w.baliSignReplaced = false;
+    w.baliCutsceneAge = 0;
+    w.dialogue = null;
+    p.x = 250; p.y = 192; p.dir = 'down'; p.isMoving = true; p.animFrame = 0;
+    getBackground('bali');
     this.updateCamera(1, true);
+    this.refreshPrompt();
+    this.publish(true);
+  }
+  private stepBaliCutscene(dt: number) {
+    const w = this.world, p = w.player;
+    const prev = w.baliCutsceneAge ?? 0;
+    const age = prev + dt;
+    w.baliCutsceneAge = age;
+
+    if (w.effects.length) {
+      let ew = 0;
+      for (let i = 0; i < w.effects.length; i++) {
+        const e = w.effects[i];
+        e.age += dt; e.x += e.vx * dt; e.y += e.vy * dt; e.vy += e.gravity * dt;
+        if (e.age < e.duration) w.effects[ew++] = e;
+      }
+      w.effects.length = ew;
+    }
+
+    const lerp = (a: number, b: number, u: number) => a + (b - a) * Math.max(0, Math.min(1, u));
+    if (age < 2.5) {
+      const u = age / 2.5;
+      p.x = 250; p.y = lerp(192, 456, u);
+      p.dir = 'down'; p.isMoving = true; p.animFrame += dt * 9;
+      if (prev < 0.25 && age >= 0.25) {
+        this.notify('Tiba di Kota Singaraja, Bali!', 'info');
+      }
+    } else if (age < 3.5) {
+      p.x = 250; p.y = 456; p.dir = 'right'; p.isMoving = false;
+      if (prev < 2.55 && age >= 2.55) {
+        soundEngine.playBlip(340);
+        this.notify('Wira: "Astaga, jalanan kota ini rusak parah dan penuh lubang!"', 'info');
+      }
+    } else if (age < 6.1) {
+      const u = (age - 3.5) / 2.6;
+      if (u < 0.82) {
+        const k = u / 0.82;
+        p.x = lerp(250, 880, k);
+        p.y = 456 + Math.sin(k * Math.PI * 2) * 10;
+        p.dir = 'right';
+      } else {
+        const k = (u - 0.82) / 0.18;
+        p.x = 880; p.y = lerp(456, 408, k);
+        p.dir = 'up';
+      }
+      p.isMoving = true; p.animFrame += dt * 9.5;
+      if (prev < 4.2 && age >= 4.2) {
+        this.notify('Wira menuju ruko kosong di tepi jalan rusak...', 'info');
+      }
+    } else if (age < BALI_CUTSCENE_DURATION) {
+      p.x = 880; p.y = 408; p.dir = 'up'; p.isMoving = false;
+      if (!w.baliSignReplaced && age >= 6.85) {
+        w.baliSignReplaced = true;
+        this.burst(880, 322, 26, '#ffe07d');
+        this.burst(880, 328, 16, '#62db95');
+        soundEngine.playMilestone();
+        this.notify('Papan toko diganti: Posko Donasi Perbaikan Jalan resmi dibuka!', 'success');
+        this.publish(true);
+      }
+    } else {
+      this.finishBaliCutscene();
+    }
+  }
+  private finishBaliCutscene() {
+    const w = this.world, p = w.player;
+    w.baliCutsceneAge = null;
+    w.baliSignReplaced = true;
+    p.x = 880; p.y = 418; p.dir = 'down'; p.isMoving = false;
     w.dialogue = {
       speaker: 'Wira',
-      role: 'Pelayaran Kalimantan — Bali',
+      role: 'Posko Donasi · Kota Singaraja, Bali',
       portrait: 'wira',
-      text: this.progress === 100
-        ? 'Luar biasa! Dari pesisir Kalimantan Selatan menyeberangi Laut Jawa hingga berlabuh di Pulau Bali di bawah Gunung Agung. Tekan E kapan saja untuk turun kembali ke dermaga.'
-        : 'Indah sekali jalur pelayaran Nusantara dari Kalimantan menuju Pulau Bali! Sekarang aku kembali ke Dermaga Rantau untuk menuntaskan sisa titik api.',
+      text: 'Jalanan di kota Bali ini banyak yang retak dan berlubang! Ruko kosong ini sudah kuganti papannya menjadi Posko Donasi Perbaikan Jalan supaya warga & pendatang bisa bergotong royong memperbaiki jalan.',
     };
     this.refreshPrompt();
     this.publish(true);
@@ -440,6 +537,29 @@ export class GameEngine {
       w.dialogue={speaker:'Wira',role:'Warga Desa Rantau',portrait:'wira',text:w.discovered?'Dari sini aku bisa melihat desa. Aku harus tetap menjaga hutan kita.':'Langitnya tidak seperti biasanya. Ada kabut asap di luar. Aku harus keluar dan memeriksanya.'};
     } else if (target.kind === 'chief') {
       w.dialogue={speaker:'Pak RT Daman',role:'Ketua RT',portrait:'pak_rt',text:`Sudah ${this.progress}% titik api padam. Semangat, Wira! Setiap titik api yang kamu padamkan mendapat bantuan Rp 6.000,00 untuk perlengkapan.`};
+    } else if (target.kind === 'bali_shop') {
+      w.baliSignReplaced = true;
+      w.dialogue = {
+        speaker: 'Wira',
+        role: 'Posko Donasi · Kota Singaraja, Bali',
+        portrait: 'wira',
+        text: 'Posko Donasi Perbaikan Jalan sudah aktif! Kotak donasi di depan ruko ini siap menampung dukungan untuk menambal seluruh jalan kota yang berlubang.',
+      };
+    } else if (target.kind === 'bali_road') {
+      w.dialogue = {
+        speaker: 'Wira',
+        role: 'Jalan Raya Kota Singaraja',
+        portrait: 'wira',
+        text: 'Aspalnya pecah dan tergenang air, berbahaya bagi warga yang lewat. Untung Posko Donasi Perbaikan Jalan di ruko seberang sudah kita buka!',
+      };
+    } else if (target.kind === 'bali_boat') {
+      w.scene = 'village';
+      w.aboardBoat = false;
+      w.transition = w.reducedMotion ? 0 : 0.36;
+      p.x = 434; p.y = 1204; p.dir = 'up'; p.isMoving = false;
+      soundEngine.playDoorOpen();
+      this.updateCamera(1, true);
+      this.notify('Berlayar kembali ke Dermaga Desa Rantau, Kalimantan.', 'info');
     } else if (target.kind === 'boat') {
       if (w.aboardBoat) {
         w.aboardBoat = false;

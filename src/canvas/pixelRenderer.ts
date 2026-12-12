@@ -12,6 +12,7 @@ import { FxSystem } from './fx';
 import { canStand, CUTSCENE, INITIAL_FIRE_HOTSPOTS, isOnUnifiedPath } from './worldData';
 import { DropletField, Pendulum, RippleField, Spring, windAt, windAtFast, type Wind } from './physics';
 import { renderNusantaraVoyageOverlay, voyageDepartureOffset, warmupNusantaraAtlas } from './nusantaraVoyage';
+import { drawBaliPierBoat, drawBaliShopSignAndBooth } from './baliKota';
 import { drawPierFoam, drawPierReflections, fishJumpStaysInWater, isOceanWater, isStreamWater, isWater, OCEAN, OCEAN_DOCK, onPier, pierRippleSpots, PIER, STREAM, STREAM_BRIDGE, suakaStreamSpan } from './water';
 import { drawFireGround, drawFirePit, fireLightRadius } from './fire';
 import { drawScreenAtmosphere, drawWorldCanopySmoke, drawWorldGroundFog } from './fog';
@@ -311,7 +312,7 @@ function fillTarget(p: PlayerState, a?: GameWorld['action']) {
   }
   return { x: Math.max(230, Math.min(620, p.x)), y: Math.max(564, p.y + 34) };
 }
-function signsFor(scene: SceneType) { return scene === 'house' ? HOUSE_SIGNS : VILLAGE_SIGNS; }
+function signsFor(scene: SceneType) { return scene === 'house' ? HOUSE_SIGNS : scene === 'bali' ? [] : VILLAGE_SIGNS; }
 
 /** Wira brushing past a sign, or a fire going out, sets it swinging. */
 function bumpNearby(w: GameWorld, m: Mem, x: number, y: number, force: number, cooldown = 1.1) {
@@ -812,6 +813,8 @@ function drawPlayer(c: CanvasRenderingContext2D, w: GameWorld, spec: FrameSpec, 
   const vDep = w.aboardBoat ? voyageDepartureOffset(w.voyageAge) : { dx: 0, dy: 0, phase: 0 };
   if (w.voyageAge != null && w.aboardBoat) {
     spec = { ...spec, dir: 'right', pose: 'wave' };
+  } else if (w.scene === 'bali' && w.baliCutsceneAge != null && w.baliCutsceneAge >= 6.0 && w.baliCutsceneAge < 7.9) {
+    spec = { ...spec, dir: 'up', pose: 'wave' };
   }
   c.save();
   if (vDep.dx || vDep.dy) c.translate(vDep.dx, vDep.dy);
@@ -1755,12 +1758,21 @@ function drawBaliHarborBoat(
     // Upper (north) gunwale rail in ivory, crimson & gold
     R(c, bx + 2, by - 11, 100, 3, '#f5efe2');
     R(c, bx + 4, by - 9, 96, 2, '#c93f2c');
-    // Stern post (west, near pier) + soaring carved Gajah-Mina Balinese Prow (east, pointing toward Bali!)
-    R(c, bx - 2, by - 16, 6, 12, '#f5efe2');
-    R(c, bx - 2, by - 18, 5, 3, '#e6b84c');
-    poly(c, [[bx + 98, by - 10], [bx + 112, by - 22], [bx + 116, by - 20], [bx + 104, by - 4]], '#f5efe2');
-    poly(c, [[bx + 102, by - 10], [bx + 113, by - 20], [bx + 115, by - 18], [bx + 105, by - 6]], '#c93f2c');
-    R(c, bx + 112, by - 25, 5, 4, '#f2c757'); // golden crown finial on bow!
+    // Carved Swallowtail Sternpost + Brass Harbor Lantern + Wooden Steering Rudder (Kemudi) + Rattan Supply Basket!
+    R(c, bx - 10, by + 2, 10, 5, '#6e4726'); // steering paddle blade
+    R(c, bx - 5, by - 6, 8, 3, '#9c6e3e');   // tiller handle
+    R(c, bx - 3, by - 20, 6, 16, '#faf4e6');
+    R(c, bx - 4, by - 23, 7, 3, '#f2c757');
+    R(c, bx - 8, by - 16, 4, 6, '#ffd25a');  // warm glowing stern lantern
+    R(c, bx - 8, by - 17, 4, 2, '#5c3c22');
+    R(c, bx + 10, by - 8, 12, 7, '#b58d52'); // woven rattan voyage basket
+    R(c, bx + 10, by - 8, 12, 2, '#dfc084');
+    // Soaring Carved Gajah-Mina Dragon-Elephant Balinese Prow with Ivory Tusk, Gold Crown & Jepun Flower!
+    poly(c, [[bx + 96, by - 10], [bx + 114, by - 26], [bx + 120, by - 22], [bx + 105, by - 3]], '#faf4e6');
+    poly(c, [[bx + 100, by - 9], [bx + 115, by - 23], [bx + 118, by - 20], [bx + 106, by - 5]], '#cf3a27');
+    R(c, bx + 113, by - 30, 7, 5, '#f5c84c'); // golden Majapahit crown finial
+    R(c, bx + 119, by - 21, 5, 2, '#fffdf5'); // carved ivory tusk
+    R(c, bx + 111, by - 25, 3, 3, '#ffffff'); R(c, bx + 112, by - 24, 1, 1, '#f5b82e'); // sacred jepun blossom
 
     // 4. Sturdy Cleated Kayu Ulin Boarding Gangplank & Mooring Hawser (cast off cleanly during departure!)
     if (!sailingOut) {
@@ -1794,11 +1806,15 @@ function drawBaliHarborBoat(
       }
     }
 
-    // 5. Tall Bamboo Mast & Traditional Nusantara-Bali Triangular Sail (Layar Tanjak)
+    // 5. Stayed Halyard Rigging, Tall Bamboo Mast & Traditional Nusantara-Bali Triangular Sail (Layar Tanjak)
     const mx = bx + 58; // x=530 (just east of Wira at 516 so Wira's face is 100% unobstructed!)
-    R(c, mx - 2, by - 78, 4, 74, '#6e4e2e');
-    R(c, mx - 2, by - 78, 2, 74, '#bd9258');
-    R(c, mx - 3, by - 81, 6, 3, '#f0c456'); // masthead gold cap
+    for (let ry = 0; ry < 64; ry += 3) {
+      R(c, Math.round(mx - 2 - (ry * 0.62)), by - 74 + ry, 1, 2, '#d8c598'); // backstay rope
+      R(c, Math.round(mx + 2 + (ry * 0.68)), by - 74 + ry, 1, 2, '#d8c598'); // forestay rope
+    }
+    R(c, mx - 2, by - 80, 5, 76, '#6e4e2e');
+    R(c, mx - 2, by - 80, 2, 76, '#cfa063');
+    R(c, mx - 3, by - 83, 7, 3, '#f5c84c'); // masthead gold cap
 
     // Fluttering Merah-Putih / Gold masthead pennant
     const pDir = wind.dir >= 0 ? 1 : -1;
@@ -1850,11 +1866,14 @@ function drawBaliHarborBoat(
   } else {
     // FRONT LAYER (sorted at y=1212, in front of Wira's boots when aboard at y=1204!)
     // 1. Starboard (south) carved hull freeboard in Ivory, Balinese Crimson, Sapphire & Gold
-    poly(c, [[bx - 1, by - 2], [bx + 104, by - 2], [bx + 96, by + 11], [bx + 6, by + 11]], '#f5efe2');
-    R(c, bx + 4, by, 96, 3, '#c93f2c');      // crimson sheer band
-    R(c, bx + 6, by + 3, 92, 2, '#f0c456');  // gold leaf pinstripe
-    R(c, bx + 7, by + 5, 90, 4, '#246685');  // deep Nusantara sea-blue lower strake
-    R(c, bx + 9, by + 9, 86, 2, '#174359');  // dark keel shadow
+    poly(c, [[bx - 2, by - 3], [bx + 106, by - 3], [bx + 97, by + 12], [bx + 6, by + 12]], '#faf4e6');
+    R(c, bx + 3, by - 1, 98, 4, '#cf3a27');  // rich Balinese crimson sheer band
+    for (let gx = bx + 6; gx < bx + 96; gx += 6) {
+      R(c, gx, by + 2, 4, 2, '#f7ce5e');     // carved gold ukiran Bali scrollwork!
+      R(c, gx + 1, by + 1, 2, 1, '#fff0a8');
+    }
+    R(c, bx + 7, by + 5, 91, 4, '#1f6482');  // deep Nusantara sapphire lower strake
+    R(c, bx + 9, by + 9, 87, 3, '#133b50');  // dark keel shadow
     // Traditional Balinese protective boat eye (Mata Perahu) near the bow!
     R(c, bx + 90, by - 1, 6, 4, '#ffffff');
     R(c, bx + 92, by, 3, 2, '#1c1c1c');
@@ -1878,6 +1897,7 @@ export function renderGameWorld(c: CanvasRenderingContext2D, world: GameWorld, v
   const t = world.reducedMotion ? 0 : world.time;
   const motion = !world.reducedMotion && !preview;
   const village = world.scene === 'village';
+  const isBali = world.scene === 'bali';
   let m: Mem | null = null;
   let wind: Wind = windAt(x, y, t);
 
@@ -2043,7 +2063,7 @@ export function renderGameWorld(c: CanvasRenderingContext2D, world: GameWorld, v
 
   // Viewport-cropped 9-arg background blit (cuts 60-75% pixel transfer vs blitting full 1960x1020 canvas!)
   const bg = getBackground(world.scene);
-  const bgOffX = village ? 0 : -200;
+  const bgOffX = (village || isBali) ? 0 : -200;
   const halfW = width / scale / 2 + 16, halfH = height / scale / 2 + 16;
   const srcX0 = Math.max(0, Math.floor(x - halfW - bgOffX));
   const srcY0 = Math.max(0, Math.floor(y - halfH));
@@ -2058,7 +2078,21 @@ export function renderGameWorld(c: CanvasRenderingContext2D, world: GameWorld, v
   const cTop = y - height / scale / 2 - 150, cBot = y + height / scale / 2 + 170;
 
   const doorRig = m ? m.doors : createDoorRig(world.scene);
-  if (village && m) drawVillageGround(c, world, m, view, t); else if (!village) drawHouseLife(c, world, doorRig, t, motion);
+  if (village && m) drawVillageGround(c, world, m, view, t);
+  else if (isBali) {
+    // Sparkling Bali Sea surf ripples + moored Masterwork Jukung + Dynamic Kota Shop Sign ("TOKO KOSONG" -> "BUKA DONASI PERBAIKAN JALAN")!
+    if (motion) {
+      c.globalAlpha = 0.62;
+      for (let rx = 32; rx < 1400; rx += 56) {
+        if (rx > 198 && rx < 296) continue;
+        const o = Math.round(Math.sin(t * 2.2 + rx * 0.04) * 4);
+        R(c, rx + o, 184, 22, 2, '#ffffff');
+      }
+      c.globalAlpha = 1;
+    }
+    drawBaliPierBoat(c, t, wind, motion);
+    drawBaliShopSignAndBooth(c, !!world.baliSignReplaced, t, wind, motion);
+  } else drawHouseLife(c, world, doorRig, t, motion);
   if (!preview) fx.draw(c, true, cLeft, cRight, cTop, cBot);
   if (world.destination) {
     const d = world.destination;
@@ -2100,10 +2134,10 @@ export function renderGameWorld(c: CanvasRenderingContext2D, world: GameWorld, v
   let rakaData: ReturnType<typeof patrolNpc> | null = null;
   const npcMotion: MotionInfo = { dt: m?.dt ?? 0, vx: 0, vy: 0, speed: 0, lean: 0, wind, reduced: !motion };
 
-  if (!village) {
+  if (!village && !isBali) {
     pushSort(312, 3);
     pushSort(534, 4);
-  } else {
+  } else if (village) {
     if (preview || (cLeft < 900 && cBot > 160 && cTop < 270)) pushSort(208, 5);
     activeFiresBuf.length = 0;
     for (let fi = 0; fi < world.fires.length; fi++) {
@@ -2555,7 +2589,7 @@ export function renderGameWorld(c: CanvasRenderingContext2D, world: GameWorld, v
     c.drawImage(getVignette(width, height), 0, 0);
     if (cutsceneBarsBlend > 0.02) { c.globalAlpha = cutsceneBarsBlend * 0.28; c.drawImage(getVignette(width, height), 0, 0); }
     c.globalAlpha = 1;
-    const targetBars = world.cutscene >= 0 ? 1 : 0;
+    const targetBars = (world.cutscene >= 0 || world.baliCutsceneAge != null) ? 1 : 0;
     cutsceneBarsBlend = !motion ? targetBars : cutsceneBarsBlend + (targetBars - cutsceneBarsBlend) * Math.min(1, (m?.dt ?? 0.016) * 8);
     if (cutsceneBarsBlend > 0.01) {
       const barH = Math.round(Math.min(38, height * 0.06) * cutsceneBarsBlend);
