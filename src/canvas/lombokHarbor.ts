@@ -278,6 +278,8 @@ export function renderModernVoyage(c:CanvasRenderingContext2D,w:number,h:number,
     const bx=departing ? 174+smooth((local-3.4)/2.6)*500 : -120+smooth(local/2.65)*470;
     const movement=departing?smooth((local-3.4)/.7):1-smooth((local-1.7)/.95);
     const bob=reduced?0:Math.round(Math.sin(age*2.1)*movement);
+    // Water and vessel must not overpaint the pier face at the berth edge.
+    c.save();c.beginPath();c.rect(departing?180:0,0,departing?520:520,390);c.clip();
     harborWake(c,bx,age,movement,reduced);
     // Long soft reflection and broken foam sit under the hull, not the pier.
     for(let i=0;i<12;i++) {const q=i/12, jitter=reduced?0:Math.sin(age*2+i)*3;
@@ -288,19 +290,20 @@ export function renderModernVoyage(c:CanvasRenderingContext2D,w:number,h:number,
       for(let i=0;i<5;i++){
       const q=(age*.8+i/5)%1;
       R(c,Math.round(bx+161+q*12),Math.round(243+q*5+(i%2)*3),Math.max(2,Math.round(7*(1-q))),2,'#c5e8d8');}}
+    c.restore();
 
     if(departing) {
       if(local<3.4) {
         const retract=smooth((local-2.65)/.65);
         // Hinged at the ferry: lift the gangway rather than shrinking it.
         const angle=retract*Math.PI*.46;
-        gangway(c,204-54*Math.cos(angle),217-54*Math.sin(angle),204,217);
+        gangway(c,207-57*Math.cos(angle),217-57*Math.sin(angle),207,217);
         if(local<3.25) mooring(c,182,221,158,211);
       }
-      if(local>=3.4 && local<3.7) gangway(c,bx+40,217+bob,bx+40-7,163+bob);
+      if(local>=3.4 && local<3.7) gangway(c,bx+33,217+bob,bx+33-7,160+bob);
       const u=smooth((local-.15)/2.05);
-      if(local<2.3) voyagePlayer(c,92+u*122,216+u,Math.floor(local*8),!reduced && local>.15 && local<2.2);
-      else voyagePlayer(c,bx+40,217+bob,0,false);
+      if(local<2.3) voyagePlayer(c,92+u*94,216+u,Math.floor(local*8),!reduced && local>.15 && local<2.2);
+      else voyagePlayer(c,bx+12,217+bob,0,false);
     } else {
       if(local>=2.65) {
         mooring(c,510,221,540,211);
@@ -309,8 +312,8 @@ export function renderModernVoyage(c:CanvasRenderingContext2D,w:number,h:number,
         gangway(c,505,217,505+40*Math.cos(angle),217-40*Math.sin(angle));
       }
       const u=smooth((local-3.8)/2.05);
-      if(local<3.8) voyagePlayer(c,bx+138,217+bob,0,false);
-      else voyagePlayer(c,488+u*83,217-u,Math.floor(local*8),!reduced && local<5.85);
+      if(local<3.8) voyagePlayer(c,bx+151,217+bob,0,false);
+      else voyagePlayer(c,501+u*70,217-u,Math.floor(local*8),!reduced && local<5.85);
     }
     c.restore();
   } else if(age>=8 && age<11) {
