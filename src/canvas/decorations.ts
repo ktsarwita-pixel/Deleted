@@ -397,37 +397,101 @@ function getStaticDecorSprite(kind: StaticDecorKind, variant = 0): { c: HTMLCanv
     P(3, 46, 6, 7, '#d9ab48'); P(4, 44, 4, 3, '#f5d472'); P(3, 49, 6, 1, '#b54230'); // golden paddy sheaf!
     res = { c: outline(c), ax: 27, ay: 54 };
   } else if (kind === 'pos_pantau') {
-    // Manggala Agni Forest Fire-Watch Platform & Water Supply Cache (Pos Pantau Karhutla)
-    const { c, ctx } = makeCanvas(50, 56);
+    // Architectural Kalimantan Kayu Ulin Fire-Watch Tower Building (Menara Pantau Suaka Gambut)
+    const { c, ctx } = makeCanvas(76, 96);
     const P = (x: number, y: number, w: number, h: number, col: string) => { ctx.fillStyle = col; ctx.fillRect(x, y, w, h); };
-    // Cross-braced ulin stilt tower legs
-    for (const lx of [8, 38]) {
-      P(lx, 26, 4, 26, '#523720');
-      P(lx, 26, 1, 26, '#966b40');
+
+    // 1. Stone pier shoes + 4 heavy battered Kayu Ulin corner columns (ground y=90 up to lookout deck y=38)
+    for (const [bx, tx] of [[10, 14], [24, 26], [48, 46], [62, 58]] as [number, number][]) {
+      P(bx - 1, 87, 6, 4, '#6e6859'); P(bx, 86, 4, 2, '#aba391'); // dressed stone footing
+      for (let seg = 0; seg < 13; seg++) {
+        const py = 86 - seg * 4;
+        const px = Math.round(bx + ((tx - bx) * seg) / 12);
+        P(px, py - 3, 4, 4, '#4a311d');
+        P(px, py - 3, 1, 4, '#9c6e42'); // sunlit upper-left bevel
+        P(px + 3, py - 3, 1, 4, '#332012');
+      }
     }
+
+    // Horizontal structural ulin tie-girders + X-bracing trusses (lower & upper bays)
+    P(11, 64, 54, 3, '#593b22'); P(11, 64, 54, 1, '#b88954');
+    P(13, 48, 50, 3, '#593b22'); P(13, 48, 50, 1, '#b88954');
     for (let s = 0; s < 10; s++) {
-      P(12 + s * 2, 33 + Math.round(s * 1.4), 3, 2, '#6e4b2c');
-      P(35 - s * 2, 33 + Math.round(s * 1.4), 3, 2, '#6e4b2c');
+      // Lower truss X-bracing
+      P(15 + s * 4, 67 + Math.round(s * 1.8), 3, 2, '#6e4a2b');
+      P(57 - s * 4, 67 + Math.round(s * 1.8), 3, 2, '#6e4a2b');
+      // Upper truss X-bracing
+      P(17 + s * 4, 50 + Math.round(s * 1.3), 3, 2, '#785231');
+      P(55 - s * 4, 50 + Math.round(s * 1.3), 3, 2, '#785231');
     }
-    // Twin emergency blue reserve water drums & coiled crimson fire hose under platform
-    for (const bx of [15, 24]) {
-      P(bx, 41, 7, 10, '#2d6d82');
-      P(bx, 41, 2, 10, '#6cb6c9');
-      P(bx, 41, 7, 2, '#9ee0eb');
-      P(bx, 45, 7, 1, '#1d4957');
+
+    // 2. Ground-level Manggala Agni Emergency Cache Bay (water drums, crimson fire-hose reel & brass alarm bell)
+    P(16, 74, 44, 14, '#2b1e14aa');
+    for (const dx of [18, 27]) {
+      P(dx, 77, 7, 11, '#2b6b80'); P(dx, 77, 2, 11, '#6cb8cc');
+      P(dx, 77, 7, 2, '#a3e5f0'); P(dx, 82, 7, 1, '#1b4757');
     }
-    P(32, 44, 5, 7, '#bf3d2c'); P(33, 45, 3, 5, '#eb6b52'); // coiled hose
-    // Raised ranger observation deck + safety railing + high-vis orange SIAGA API banner
-    P(6, 25, 38, 4, '#7d5632'); P(6, 25, 38, 1, '#cfa468');
-    P(7, 19, 36, 2, '#9c7244'); P(7, 19, 36, 1, '#dfb878');
-    P(14, 21, 22, 5, '#d95826'); P(14, 21, 22, 1, '#ff9a52'); // hi-vis ranger banner
-    for (let tx = 17; tx < 34; tx += 4) P(tx, 23, 2, 2, '#fff5dc');
-    // Upper corner roof posts + corrugated forest-green shelter roof
-    P(8, 11, 3, 14, '#5e4024'); P(39, 11, 3, 14, '#5e4024');
-    P(4, 9, 42, 4, '#2f523b'); P(7, 6, 36, 4, '#3e6b4c'); P(12, 4, 26, 3, '#588c64');
-    // Windsock mast on right roof peak (sock flutters live in drawWorldDecor!)
-    P(41, 1, 2, 9, '#aeb8b4');
-    res = { c: outline(c), ax: 25, ay: 52 };
+    // Coiled crimson karhutla hose reel on timber stand
+    P(48, 79, 8, 8, '#b83828'); P(49, 80, 6, 6, '#eb664d'); P(51, 82, 2, 2, '#ffd996');
+    P(47, 86, 10, 2, '#5c3d22');
+
+    // 3. Switchback Wooden Staircase with Handrails climbing from Front Entrance up to Lookout Cabin!
+    // Flight 1: center-left ground (34,88) -> mid-landing (52,65)
+    for (let st = 0; st < 8; st++) {
+      const sx = 35 + st * 2, sy = 86 - st * 3;
+      P(sx, sy, 6, 2, '#bd9158'); P(sx, sy + 2, 6, 1, '#5e3e23');
+      P(sx + 1, sy - 4, 1, 4, '#8c633b'); // handrail baluster
+      P(sx, sy - 5, 3, 1, '#e0ba7e');     // sunlit handrail
+    }
+    // Flight 2: mid-landing (50,64) -> upper lookout deck hatch (28,40)
+    for (let st = 0; st < 8; st++) {
+      const sx = 47 - st * 2, sy = 61 - st * 3;
+      P(sx, sy, 6, 2, '#c99c62'); P(sx, sy + 2, 6, 1, '#5e3e23');
+      P(sx + 4, sy - 4, 1, 4, '#8c633b');
+      P(sx + 3, sy - 5, 3, 1, '#e3be84');
+    }
+
+    // 4. Dayak Carved Frieze & Cantilevered Wraparound Observation Catwalk Deck (y=36..43)
+    P(8, 38, 60, 4, '#5e3e23'); P(8, 38, 60, 1, '#e0ba7e');
+    P(10, 42, 56, 3, '#2b5942'); // conservation emerald fascia matching Balai Jaga & Stasiun Riset!
+    for (let fx = 13; fx < 62; fx += 6) {
+      P(fx, 43, 3, 1, '#f2ca6b'); P(fx + 4, 43, 1, 1, '#f5efe0');
+    }
+    // High-vis Manggala Agni 'SIAGA API' emblem plaque centered on mid-girder
+    P(26, 62, 24, 6, '#c94924'); P(26, 62, 24, 1, '#ff9f59');
+    for (let tx = 29; tx < 48; tx += 4) P(tx, 64, 2, 2, '#fff6de');
+
+    // 5. Enclosed Sunlit Ranger Observation Cabin (y=19..38) + Panoramic Windows & Brass Spotting Scope!
+    P(15, 20, 46, 18, '#6e4c2e');
+    P(15, 20, 2, 18, '#ad7e4e'); P(59, 20, 2, 18, '#47301c');
+    // Warm lit cabin interior + panoramic 3-bay lookout windows
+    for (const [wx, ww] of [[19, 10], [31, 14], [47, 10]] as [number, number][]) {
+      P(wx - 1, 22, ww + 2, 10, '#3d2817');
+      P(wx, 23, ww, 8, '#325d69');      // sky/canopy tinted glass
+      P(wx, 23, ww, 2, '#7ecbd4');      // upper sky reflection
+      P(wx + 2, 26, Math.max(3, ww - 4), 4, '#ffdf8c'); // warm ranger lantern glow inside!
+      P(wx + 1, 24, 2, 5, '#d9f7fa');   // crisp window glint
+    }
+    // Brass fire-finder alidade / spotting binoculars on tripod in center bay + hanging brass bell on catwalk
+    P(36, 27, 5, 2, '#e8be66'); P(38, 29, 1, 3, '#5c4228');
+    P(11, 26, 3, 3, '#f0c456'); P(12, 24, 1, 2, '#4a321d');
+
+    // Wraparound kayu ulin safety balustrade in front of cabin & catwalk
+    P(9, 32, 58, 2, '#b88b54'); P(9, 32, 58, 1, '#ebd6a0');
+    for (let rx = 10; rx <= 65; rx += 5) P(rx, 34, 2, 4, '#7d5632');
+
+    // 6. Steep Kalimantan Hipped Ironwood Sirap Roof + Dayak Hornbill Ridge Finials + VHF Mast & Windsock Pole
+    P(5, 17, 66, 4, '#472c1d'); P(5, 17, 66, 1, '#7d5036');
+    P(9, 13, 58, 4, '#593724'); P(9, 13, 58, 1, '#946142');
+    P(14, 9, 48, 4, '#6e452e'); P(14, 9, 48, 1, '#ad734e');
+    P(20, 6, 36, 3, '#825338'); P(20, 6, 36, 1, '#c4875e');
+    // Emerald conservation gable pediment centered over front window!
+    P(31, 13, 14, 5, '#24523e'); P(33, 11, 10, 3, '#316e54'); P(30, 17, 16, 2, '#e6c478');
+    // Carved golden ulin ridge finials + left VHF repeater antenna + right windsock mast
+    P(20, 3, 3, 4, '#ebd28d'); P(53, 3, 3, 4, '#ebd28d');
+    P(16, 1, 2, 10, '#9aa8a4'); P(13, 3, 8, 1, '#d2deda'); P(16, 0, 2, 2, '#e84830'); // VHF mast + beacon
+    P(61, 1, 2, 11, '#aebab6'); // windsock mast (live cloth flutters in drawWorldDecor!)
+    res = { c: outline(c), ax: 38, ay: 91 };
   } else if (kind === 'bamboo_arch') {
     // Split-Bamboo Artisan Garden Archway (Gapura Kebun & Saung) framing the East Lakeside Path
     const { c, ctx } = makeCanvas(46, 46);
@@ -617,7 +681,9 @@ export const VILLAGE_DECORS: WorldDecor[] = [
   { x: 2244, y: 274, kind: 'umbul', variant: 2 },
   { x: 2402, y: 666, kind: 'umbul', variant: 1 },
   { x: 2556, y: 662, kind: 'street_lamp', flip: true },
-  { x: 2484, y: 184, kind: 'pos_pantau' }, // 3D Y-sorted Ranger Fire-Watch Tower on obstacle (2452,150,64,34)!
+  { x: 2484, y: 196, kind: 'pos_pantau' }, // 3D Y-sorted Menara Pantau Suaka on raised stone plinth (2438,142,92,54)!
+  { x: 2426, y: 214, kind: 'street_lamp' },
+  { x: 2544, y: 216, kind: 'umbul', variant: 1 },
   { x: 1442, y: 472, kind: 'street_lamp', flip: true },
   { x: 1966, y: 324, kind: 'street_lamp' },
   { x: 2248, y: 322, kind: 'street_lamp' },
@@ -647,7 +713,7 @@ export function drawWorldDecor(
 
   // Soft ground contact shadow
   c.fillStyle = 'rgba(18, 24, 16, 0.24)';
-  const sw = d.kind === 'saung' ? 96 : d.kind === 'lumbung_padi' ? 88 : d.kind === 'pos_pantau' ? 80 : d.kind === 'bamboo_arch' ? 82 : (d.kind === 'lake_bench_front' || d.kind === 'lake_bench_back') ? 64 : d.kind === 'pottery_rack' ? 52 : 28;
+  const sw = d.kind === 'saung' ? 96 : d.kind === 'lumbung_padi' ? 88 : d.kind === 'pos_pantau' ? 116 : d.kind === 'bamboo_arch' ? 82 : (d.kind === 'lake_bench_front' || d.kind === 'lake_bench_back') ? 64 : d.kind === 'pottery_rack' ? 52 : 28;
   c.fillRect(dx - (sw >> 1), dy - 3, sw, 6);
 
   if (d.kind === 'street_lamp') {
@@ -763,9 +829,9 @@ export function drawWorldDecor(
     spr.c.height * SCALE,
   );
   if (d.kind === 'pos_pantau') {
-    // Live fluttering orange-and-white Karhutla windsock (kantung angin) atop Pos Pantau!
+    // Live fluttering Karhutla windsock + pulsing red VHF safety beacon atop Menara Pantau Suaka!
     const dir = wind.dir >= 0 ? 1 : -1;
-    const mx = dx + 34, my = dy - 100;
+    const mx = dx + 48, my = dy - 178;
     for (let seg = 0; seg < 4; seg++) {
       const wave = motion ? Math.round(Math.sin(t * 6.2 - seg * 0.9) * (0.7 + seg * 0.35)) * 2 : 0;
       const sx = mx + dir * (2 + seg * 4);
@@ -775,6 +841,12 @@ export function drawWorldDecor(
       c.fillRect(sx - 1, sy - 1, 5, h + 2);
       c.fillStyle = seg % 2 === 0 ? '#f06428' : '#f7f2e4';
       c.fillRect(sx, sy, 4, h);
+    }
+    if (!motion || Math.sin(t * 4.6) > 0) {
+      c.fillStyle = '#ff6b4a';
+      c.fillRect(dx - 44, dy - 182, 4, 4);
+      c.fillStyle = '#ffd9c2';
+      c.fillRect(dx - 43, dy - 181, 2, 2);
     }
   }
 }

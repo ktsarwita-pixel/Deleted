@@ -32,9 +32,9 @@ const VILLAGE_TREES: [number, number, number][] = [
   [1586, 148, 1.26], [1718, 152, 1.34], [1874, 178, 1.28], [1564, 318, 1.12], [1868, 328, 1.32],
   [1546, 518, 1.22], [1748, 488, 1.28], [1882, 496, 1.35], [1638, 648, 1.16], [1884, 686, 1.3],
   [1594, 846, 1.26], [1738, 858, 1.32], [1872, 892, 1.36],
-  // Suaka Gambut sanctuary: walkable clearings framing Balai Jaga, Stasiun Riset & river bridges
+  // Suaka Gambut sanctuary: walkable clearings framing Balai Jaga, Menara Pantau, Stasiun Riset & river bridges
   [1922, 214, 1.24], [2088, 116, 1.28], [2154, 208, 1.16], [2238, 136, 1.28],
-  [2356, 150, 1.26], [2612, 112, 1.34], [2586, 208, 1.22], [2644, 304, 1.3],
+  [2356, 150, 1.26], [2612, 112, 1.34], [2602, 196, 1.22], [2648, 256, 1.28],
   [1992, 464, 1.2], [2062, 584, 1.24], [2216, 616, 1.16], [2384, 514, 1.2],
   [2474, 464, 1.22], [2646, 528, 1.34],
   [2008, 706, 1.28], [2104, 884, 1.3], [2200, 900, 1.2], [2362, 852, 1.28],
@@ -73,6 +73,7 @@ const VILLAGE_SIGNS: SignDef[] = [
   { id: 'forest', x: 884, y: 410, depth: 410, style: { label: 'HUTAN', sub: 'AWAS API', kind: 'post', posts: 1, icon: 'flame', dirArrow: 'right', warn: true, w: 78, h: 29, paint: '#523822', ink: '#fff2c7', scale: 1.42 } },
   { id: 'canal', x: 1252, y: 452, depth: 452, style: { label: 'KANAL', sub: 'ISI AIR', kind: 'post', posts: 1, icon: 'drop', dirArrow: 'right', w: 78, h: 29, paint: '#274f57', ink: '#effcf5', scale: 1.36 } },
   { id: 'suaka', x: 2036, y: 196, depth: 294, style: { label: 'BALAI SUAKA', kind: 'board', icon: 'shield', w: 88, h: 19, paint: '#2d593c', ink: '#f5f9de', scale: 1.38 } },
+  { id: 'pantau', x: 2484, y: 108, depth: 197, style: { label: 'MENARA PANTAU', kind: 'board', icon: 'flame', w: 98, h: 18, paint: '#2b573e', ink: '#fff4d6', scale: 1.3 } },
   { id: 'riset', x: 2480, y: 552, depth: 648, style: { label: 'STASIUN RISET', kind: 'board', icon: 'shield', w: 96, h: 19, paint: '#2c5445', ink: '#f4f9e2', scale: 1.36 } },
   { id: 'loket', x: 312, y: 932, depth: 1008, style: { label: 'SYAHBANDAR', kind: 'board', icon: 'shop', w: 86, h: 19, paint: '#264d63', ink: '#fff5d8', scale: 1.34 } },
   { id: 'stream', x: 2234, y: 268, depth: 268, style: { label: 'SUNGAI', sub: 'ISI AIR', kind: 'post', posts: 1, icon: 'drop', dirArrow: 'right', w: 68, h: 29, paint: '#27515a', ink: '#eefcf5', scale: 1.34 } },
@@ -278,7 +279,7 @@ function getForestProps() {
     if (x > 1324 && x < 1438 && y > 140 && y < 824) continue; // keep full Sekat Bakar watershed & bridge clear
     if (x > 2236 && x < 2368 && y > 96 && y < 1120) continue; // keep full Suaka river & estuary clear
     if (x > 1958 && x < 2116 && y > 170 && y < 362) continue; // Balai Jaga Suaka Gambut & forecourt clearing
-    if (Math.hypot(x - 2484, y - 186) < 62) continue; // 3D Pos Pantau fire tower clearing
+    if (x > 2412 && x < 2562 && y > 110 && y < 252) continue; // Menara Pantau Suaka plinth & cobblestone forecourt clearing
     if (x > 2402 && x < 2566 && y > 520 && y < 720) continue; // Stasiun Riset Gambut & forecourt clearing
     if (x > 2208 && x < 2296 && y > 268 && y < 354) continue; // repaired Suaka scooping dock & ramp
     if (x > 2228 && x < 2362 && y > 714 && y < 770) continue; // southern Suaka conservation footbridge
@@ -376,6 +377,7 @@ function detectEvents(w: GameWorld, m: Mem, motion: boolean, dt: number) {
     (p.x >= 1894 && p.x <= 1962 && p.y >= 341 && p.y <= 360) ||
     (p.x >= 2122 && p.x <= 2196 && p.y >= 343 && p.y <= 362) ||
     (p.x >= 2416 && p.x <= 2484 && p.y >= 353 && p.y <= 372) ||
+    (p.x >= 2544 && p.x <= 2568 && p.y >= 284 && p.y <= 336) ||
     (p.x >= 2112 && p.x <= 2148 && p.y >= 518 && p.y <= 580) ||
     (p.x >= 2576 && p.x <= 2600 && p.y >= 504 && p.y <= 572)
   ));
@@ -1417,6 +1419,7 @@ function drawVillageGround(c: CanvasRenderingContext2D, w: GameWorld, m: Mem, vi
       [566, 250, 62, 22],  // Warung Budi counter apron
       [825, 248, 52, 20],  // Posko RT command steps
       [2036, 294, 52, 22], // Balai Jaga Suaka veranda steps
+      [2484, 202, 52, 20], // Menara Pantau Suaka veranda steps
       [2480, 648, 54, 22], // Stasiun Riset Gambut veranda steps
       [312, 1004, 46, 18], // Paviliun Syahbandar steps
     ] as [number, number, number, number][]) {

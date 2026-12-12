@@ -1144,9 +1144,9 @@ function drawSanctuaryGroundProps(c: CanvasRenderingContext2D) {
     R(c, x0 + len - 8, y0 + 12, 3, 4, '#c9ab7d');
   }
 
-  // 2. Granite outcrop at the eastern rim (obstacle 2538,298 58x30 — cleanly north of East Loop road)
+  // 2. Granite outcrop at the far eastern rim (obstacle 2592,298 58x30 — clear of Menara Pantau loop)
   {
-    const bx = 2538, by = 328;
+    const bx = 2592, by = 328;
     R(c, bx - 2, by - 4, 64, 10, '#1d221a88');
     poly(c, [[bx, by], [bx + 6, by - 18], [bx + 24, by - 26], [bx + 44, by - 20], [bx + 56, by - 8], [bx + 58, by]], '#4a544a');
     poly(c, [[bx + 6, by - 2], [bx + 12, by - 16], [bx + 26, by - 22], [bx + 42, by - 17], [bx + 50, by - 6], [bx + 50, by - 2]], '#6b7568');
@@ -1189,8 +1189,32 @@ function drawSanctuaryGroundProps(c: CanvasRenderingContext2D) {
 
 /** Southern Conservation Bridge, Fire-Tower Cairns & TMA Gambut Piezometers (ZERO flat blobs cutting roads!). */
 function drawSanctuaryLandmarks(c: CanvasRenderingContext2D) {
-  // 1. Stone boundary cairns flanking the Pos Pantau Fire-Tower clearing (2484, 184)
-  for (const [cx, cy] of [[2440, 190], [2528, 190]] as [number, number][]) {
+  // 1. Dressed River-Stone Foundation Plinth, Kayu Ulin Veranda Steps & Boundary Cairns for Menara Pantau Suaka (2438..2530, 142..196)
+  {
+    const x0 = 2438, x1 = 2530;
+    R(c, x0 - 8, 192, x1 - x0 + 16, 12, '#0f191158');
+    // Paved quarry-stone tower pad (y=146..196) + front dressed masonry retaining wall
+    R(c, x0 - 2, 146, x1 - x0 + 4, 50, '#5d5749');
+    R(c, x0, 148, x1 - x0, 40, '#787160');
+    for (let py = 152; py < 186; py += 9) {
+      for (let px = x0 + 3 + ((py % 18 === 0) ? 0 : 6); px < x1 - 10; px += 14) {
+        R(c, px, py, 11, 6, (px + py) % 2 ? '#8f8774' : '#9e9580');
+        R(c, px + 1, py, 9, 2, '#beb59f');
+      }
+    }
+    R(c, x0 - 4, 186, x1 - x0 + 8, 11, '#6b6555');
+    for (let sx = x0 - 2; sx < x1 + 2; sx += 15) {
+      R(c, sx, 187, 13, 8, ((sx / 15) | 0) % 2 ? '#948c79' : '#a89f8b');
+      R(c, sx + 1, 187, 11, 2, '#cbc2ac');
+    }
+    // Central 3-tier kayu ulin & river-stone steps descending smoothly onto the cobblestone forecourt (y=196..244)
+    R(c, 2464, 190, 40, 13, '#5c5547');
+    R(c, 2466, 189, 36, 4, '#b8925b'); R(c, 2466, 189, 36, 1, '#e3c48e');
+    R(c, 2465, 194, 38, 4, '#a67f4b'); R(c, 2465, 194, 38, 1, '#d6b27a');
+    R(c, 2464, 199, 40, 4, '#9a917d'); R(c, 2466, 199, 36, 1, '#c9c0ac');
+    plant(c, x0 - 8, 194); plant(c, x1 + 4, 194);
+  }
+  for (const [cx, cy] of [[2416, 202], [2552, 202]] as [number, number][]) {
     R(c, cx - 4, cy, 9, 5, '#596157'); R(c, cx - 3, cy - 3, 7, 4, '#7d877a');
     R(c, cx - 2, cy - 5, 5, 3, '#a8b3a3'); R(c, cx - 1, cy - 6, 3, 2, '#d95826');
   }
@@ -2561,7 +2585,7 @@ function villageBackground(c: CanvasRenderingContext2D) {
     [292, 996, 134, 56],        // Paviliun Syahbandar Dermaga courtyard -> merges straight into Harbor Road (x=420)
     [1992, 290, 88, 64, true],  // Balai Jaga Suaka Gambut forecourt -> merges straight into Suaka Main Road (y=350)
     [2436, 644, 88, 68, true],  // Stasiun Riset Gambut forecourt -> merges straight into East Suaka Loop (y=708)
-    [2452, 174, 64, 30, true],  // Pos Pantau Fire-Tower terrace -> merges straight into Northern Spur (2484,196)
+    [2436, 192, 96, 54, true],  // Menara Pantau Suaka cobblestone forecourt -> merges seamlessly into Northern Scenic Loop (y=232)
   ];
   const sampledRibbons = UNIFIED_PATH_RIBBONS.map((r) => ({
     ...r,
@@ -2645,8 +2669,8 @@ function villageBackground(c: CanvasRenderingContext2D) {
       R(c, px + 2, by0 - 6, 1, 1, '#3b2919'); R(c, px + 2, by0 + 5, 1, 1, '#3b2919');
     }
   }
-  // North-south Kayu Ulin Peat Boardwalk sleepers along West-Bank (2126, 520..576) & East-Bank (2588, 504..568) Suaka Loop!
-  for (const [cx, y0, count, dxStep] of [[2124, 520, 8, 3], [2588, 506, 9, 0]] as [number, number, number, number][]) {
+  // North-south Kayu Ulin Peat Boardwalk sleepers along West-Bank (2126, 520..576), East-Bank (2588, 504..568) & Menara Pantau East Ridge (2556, 286..335)!
+  for (const [cx, y0, count, dxStep] of [[2124, 520, 8, 3], [2588, 506, 9, 0], [2556, 286, 7, 0]] as [number, number, number, number][]) {
     for (let k = 0; k < count; k++) {
       const py = y0 + k * 7;
       const px = cx + Math.round((k * dxStep) / 2);
@@ -2677,6 +2701,7 @@ function villageBackground(c: CanvasRenderingContext2D) {
     [292, 1002, 118],
     [1992, 296, 88],
     [2436, 650, 88],
+    [2438, 198, 92],
   ] as [number, number, number][]) {
     for (let cy = ay + 4; cy < ay + 25; cy += 7) {
       for (let cx = ax + 8 + ((cy % 14 === 0) ? 0 : 5); cx < ax + aw - 12; cx += 11) {

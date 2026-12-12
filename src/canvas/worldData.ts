@@ -71,10 +71,10 @@ const VILLAGE_OBSTACLES = [
   { x: 2044, y: 794, w: 138, h: 28 }, // fallen dipterocarp nurse giant south of the sanctuary loop
   { x: 1974, y: 204, w: 124, h: 90 }, // Balai Jaga Suaka Gambut (left sanctuary entrance station)
   { x: 2416, y: 560, w: 126, h: 88 }, // Stasiun Riset & Konservasi Gambut (east sanctuary research lodge)
-  { x: 2538, y: 298, w: 58, h: 30 },  // granite outcrop at the eastern rim (clear of road)
+  { x: 2592, y: 298, w: 58, h: 30 },  // granite outcrop at the far eastern rim (clear of watchtower loop)
   { x: 2178, y: 512, w: 34, h: 26 },  // carved patrol marker stones beside west-bank boardwalk
   { x: 2598, y: 726, w: 52, h: 28 },  // mossy boulder on the far bank of the trail
-  { x: 2452, y: 150, w: 64, h: 34 },  // ranger fire tower footprint
+  { x: 2438, y: 142, w: 92, h: 54 },  // Menara Pantau Suaka (architectural Kalimantan fire-watch tower)
   { x: 256, y: 938, w: 112, h: 68 },  // Paviliun Dermaga Nusantara (harbor ticket house)
   { x: 154, y: 876, w: 56, h: 30 },   // southern homestead lumbung padi granary
 ];
@@ -168,12 +168,13 @@ export const UNIFIED_PATH_RIBBONS: PathRibbon[] = [
       [2162, 668], [2208, 724], [2264, 742],
     ],
   },
-  // 9) Suaka Gambut Northern Ranger Fire-Tower Road (smooth approach into Pos Pantau plaza!)
+  // 9) Suaka Gambut Northern Menara Pantau Scenic Loop (sweeps smoothly up from East Bridge, across the cobblestone watchtower plaza, and back down the eastern ridge — zero dead-end!)
   {
-    halfWidth: 12.5,
+    halfWidth: 14,
     forest: true,
     points: [
-      [2388, 354], [2412, 310], [2440, 264], [2468, 224], [2484, 196],
+      [2382, 354], [2390, 308], [2412, 262], [2446, 236], [2484, 232],
+      [2522, 238], [2550, 268], [2558, 318], [2546, 364], [2526, 388],
     ],
   },
   // 10) Southern Harbor Road (branches off South Lakeside Loop -> Paviliun Dermaga -> Ocean Harbor Pier!)
