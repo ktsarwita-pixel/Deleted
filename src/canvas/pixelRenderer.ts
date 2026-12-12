@@ -2301,7 +2301,7 @@ export function renderGameWorld(c: CanvasRenderingContext2D, world: GameWorld, v
         drawShadow(c, wx, wy); drawRoadTools(c, wx, wy, slot.idx, spec.frame);
         drawCharacter(c, wx, wy, spec, npcMotion); break;
       }
-      case 21: drawRoadRoller(c, 590 + (motion ? Math.sin(t*.65)*15 : 0), slot.y, t, motion); break;
+      case 21: drawRoadRoller(c, 590, slot.y, t, motion); break;
       case 22: {
         const reverse = slot.idx % 2 === 1;
         const distance = motion ? t * (reverse ? 43 : 51) : 0;
