@@ -157,20 +157,31 @@ function drawRoadDrain(c: CanvasRenderingContext2D, x: number, y: number) {
 }
 
 function drawCourtyardWall(c: CanvasRenderingContext2D, x: number, y: number, width: number) {
-  R(c, x, y + 21, width, 4, '#3d5036');
-  R(c, x, y, width, 22, '#a64c34');
-  R(c, x, y, width, 4, '#d0875d'); R(c, x, y + 19, width, 3, '#7a3d2c');
-  for (let row = 0; row < 3; row++) for (let dx = 3 + (row % 2) * 8; dx < width - 4; dx += 16) {
-    R(c, x + dx, y + 6 + row * 5, 12, 1, '#c16c49');
-    R(c, x + dx + 12, y + 7 + row * 5, 1, 3, '#833e2c');
+  // A single continuous body prevents gaps at joins; terminal piers always sit on both ends.
+  R(c,x,y+21,width,4,'#3d5036'); R(c,x,y,width,22,'#93452f');
+  R(c,x,y+2,width,16,'#a95538'); R(c,x,y,width,3,'#d48b61');
+  R(c,x,y+3,width,2,'#773828'); R(c,x,y+18,width,3,'#713627');
+  R(c,x,y+21,width,1,'#c47450');
+  for(let row=0;row<3;row++) {
+    const yy=y+6+row*4;
+    R(c,x+2,yy,width-4,1,'#c7714b');
+    for(let dx=4+(row%2)*8;dx<width-4;dx+=16) {
+      R(c,x+dx,yy+1,1,3,'#783b2a');
+      if(dx+3<width-3) R(c,x+dx+2,yy+1,3,1,'#d18257');
+    }
   }
-  for (let dx = 0; dx < width; dx += 44) {
-    R(c, x + dx, y - 5, 7, 28, '#86412e'); R(c, x + dx - 2, y - 7, 11, 4, '#d29a61');
-    R(c, x + dx + 2, y - 10, 3, 3, '#e9c37a');
-    R(c,x+dx+1,y-3,2,22,'#c16e49'); R(c,x+dx+4,y-3,2,22,'#6f392b');
-    R(c,x+dx-1,y+1,9,2,'#edb679'); R(c,x+dx-1,y+16,9,2,'#6d392c');
-    R(c,x+dx+2,y+6,3,3,'#e3aa70'); R(c,x+dx+3,y+7,1,1,'#7a402e');
-  }
+  const post=(px:number) => {
+    R(c,px,y-5,7,28,'#773b2b'); R(c,px+1,y-4,4,24,'#ac5739');
+    R(c,px+1,y-3,2,22,'#cf7950'); R(c,px+5,y-3,1,22,'#5e3428');
+    R(c,px-1,y+1,9,2,'#edb679'); R(c,px-1,y+16,9,2,'#6d392c');
+    R(c,px-2,y-8,11,4,'#9a603f'); R(c,px-2,y-9,11,2,'#e4b579');
+    R(c,px+1,y-12,5,4,'#9c603e'); R(c,px+2,y-13,3,2,'#f1ca83');
+    R(c,px+2,y+7,3,3,'#e5ae73'); R(c,px+3,y+8,1,1,'#79402e');
+    R(c,px-1,y+20,9,2,'#573a2b');
+  };
+  post(x);
+  for(let dx=44;dx<width-12;dx+=44) post(x+dx);
+  post(x+width-7);
 }
 
 function drawSawhorseBarrier(c: CanvasRenderingContext2D, x: number, y: number) {
@@ -227,6 +238,13 @@ export function getBaliBackground(width: number, height: number): HTMLCanvasElem
     R(c, x, 240 + wave, 20, 8, '#c2ae80');
   }
 
+  // Fine sand grains and wind-shaped ridges, beneath the pier and shoreline props.
+  for(let i=0;i<520;i++) {
+    const sx=Math.floor(hash(i,913)*width), sy=202+Math.floor(hash(i,914)*39);
+    R(c,sx,sy,1+i%3,1,i%4===0?'#f0dfb9':i%4===1?'#c5ac7e':'#ddc99f');
+    if(i%29===0){ R(c,sx+3,sy+1,6,1,'#e9d8b2'); R(c,sx+1,sy+2,4,1,'#cbb589'); }
+  }
+
   // Kayu Ulin & Carved Stone Pelabuhan Buleleng Harbor Pier (x = 216..284, y = 96..252)
   for (let py = 104; py <= 236; py += 22) {
     R(c, 212, py, 6, 18, '#3b2818');
@@ -250,19 +268,33 @@ export function getBaliBackground(width: number, height: number): HTMLCanvasElem
 
   // 2. Kota Singaraja Lush Courtyard Grass, Stone Pavements & Terracotta Sidewalks (y = 248..height)
   R(c, 0, 248, width, height - 248, '#648b55');
-  // Subtle short grass tufts: no large rectangular patches or noisy repeated stippling.
-  for (let i = 0; i < 420; i++) {
-    const gx = Math.floor(hash(i, 211) * width), gy = 250 + Math.floor(hash(i, 212) * (height - 250));
-    const color = i % 2 ? '#72935e' : '#5a7e4d';
-    R(c, gx, gy, 3, 1, color);
-    if (i % 3 === 0) R(c, gx + 1, gy - 2, 1, 2, color);
+  // Low-contrast layered grass like Kalimantan: irregular clover, blades and tiny blossoms.
+  // Sparse clusters avoid the former oversized rectangular patches.
+  for (let gy=252; gy<height-4; gy+=9) for(let gx=2; gx<width-5; gx+=9) {
+    const n=hash(gx*.57,gy*.61);
+    if(n<.48) continue;
+    const xx=gx+Math.floor(hash(gy,gx)*5), yy=gy+Math.floor(hash(gx,gy)*4);
+    R(c,xx,yy,n>.83?4:3,2,n>.83?'#78985f':n>.65?'#587d4a':'#6e9158');
+    if(n>.73) { R(c,xx+1,yy-2,1,2,'#72965a'); R(c,xx+3,yy-1,1,2,'#4e7546'); }
+  }
+  for(let i=0;i<130;i++) {
+    const gx=Math.floor(hash(i,611)*width), gy=253+Math.floor(hash(i,612)*(height-258));
+    const shade=i%2?'#5b804c':'#71945a';
+    R(c,gx+2,gy,7,1,shade); R(c,gx,gy+1,11,2,shade); R(c,gx+2,gy+3,7,1,shade);
+    R(c,gx+3,gy,2,1,'#85a66d');
+    if(i%7===0) { R(c,gx+4,gy-2,2,2,i%14?'#f1e8c9':'#e6c56d'); }
   }
 
   // Harbor Avenue Paving leading from Pier through Candi Bentar to Main Street (x = 212..288, y = 248..430)
   R(c, 208, 248, 84, 186, '#9c9284');
-  for (let py = 252; py < 430; py += 14) {
-    for (let px = 214; px < 284; px += 18) {
-      R(c, px, py, 16, 12, ((px + py) % 4 === 0) ? '#b5aa9a' : '#aba090');
+  for (let py=250;py<430;py+=12) {
+    const row=Math.floor((py-250)/12), offset=row%2?8:0;
+    for(let px=210-offset;px<290;px+=16) {
+      const left=Math.max(px,210), right=Math.min(px+15,290);
+      if(right<=left)continue;
+      const tone=hash(px,row)>.53?'#bcb19f':'#aaa08e';
+      R(c,left,py,right-left,10,tone); R(c,left+1,py+1,Math.max(1,right-left-3),1,'#d3c9b5');
+      if(right-left>8 && hash(row,px)>.6)R(c,left+3,py+6,4,1,'#918978');
     }
   }
 
@@ -272,6 +304,16 @@ export function getBaliBackground(width: number, height: number): HTMLCanvasElem
   R(c, 0, 422, width, 4, '#d9cbb8');
   R(c, 0, 542, width, 22, '#b86c4f');
   R(c, 0, 542, width, 4, '#d9cbb8');
+  // Running-bond terracotta paving and individual weathered brick highlights.
+  for (const sy of [404,546]) for(let row=0;row<2;row++) {
+    const yy=sy+row*8, offset=row%2?9:0;
+    R(c,0,yy+7,width,1,'#9b503a');
+    for(let xx=-offset;xx<width;xx+=18) {
+      if(xx>=0) R(c,xx,yy,1,7,'#985039');
+      if(xx+3>=0) R(c,xx+3,yy+1,10,1,'#d18b65');
+      if(hash(xx,sy+row)>.75 && xx+7>=0) R(c,xx+7,yy+4,4,1,'#ad5e43');
+    }
+  }
   // Weathered grey-charcoal city asphalt
   R(c, 0, 426, width, 116, '#4f4d4a');
   for (let i = 0; i < 520; i++) {
@@ -368,9 +410,10 @@ export function getBaliBackground(width: number, height: number): HTMLCanvasElem
     R(c, px - 20, 562, 40, 146, '#867f6d');
     R(c, px - 20, 690, door - px + 42, 18, '#867f6d');
     for (let yy = 564; yy < 708; yy += 10) for (let xx = px - 18; xx < px + 18; xx += 12)
-      R(c, xx, yy, 10, Math.min(8,708-yy), (xx + yy) % 3 ? '#b0a992' : '#c5bba0');
+      { const col=hash(xx,yy)>.5?'#b9af98':'#a9a18d'; R(c,xx,yy,10,Math.min(8,708-yy),col); R(c,xx+1,yy+1,6,1,'#d0c4aa'); if(hash(yy,xx)>.7)R(c,xx+6,yy+5,2,1,'#8d8878'); }
     for (let xx = px + 18; xx < door + 20; xx += 12) {
-      R(c, xx, 692, 10, 7, '#b7ad95'); R(c, xx, 701, 10, 6, '#c5bba0');
+      R(c, xx, 692, 10, 7, hash(xx,692)>.5?'#b7ad95':'#c1b69d'); R(c, xx, 701, 10, 6, '#b9af98');
+      R(c,xx+1,693,7,1,'#d2c8ad'); R(c,xx+1,702,7,1,'#d2c8ad');
     }
     R(c, door - 18, 682, 36, 11, '#b9ae95');
   }
