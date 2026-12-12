@@ -266,7 +266,7 @@ export class GameEngine {
     }
     if (w.action) {
       w.action.age += dt;
-      const dur = w.action.type === 'fill' ? FILL_DURATION : .60;
+      const dur = w.action.type === 'fill' ? FILL_DURATION : w.action.type === 'pick_strawberry' ? 1.15 : .60;
       if (w.action.age >= dur) {
         const doneType = w.action.type;
         w.action = null;
@@ -676,6 +676,7 @@ export class GameEngine {
       const picked=w.strawberryPicked ?? (w.strawberryPicked=[]);
       if (picked.includes(target.id)) { this.notify('Kebun ini sudah dipetik. Jual stroberi untuk panen lagi.', 'info'); return; }
       picked.push(target.id);w.strawberryInventory=(w.strawberryInventory ?? 0)+5;
+      p.dir='down'; p.isMoving=false; if (!w.reducedMotion) w.action={type:'pick_strawberry',age:0,target:{x:p.x,y:p.y}};
       this.burst(target.x,target.y-18,12,'#e75c58');soundEngine.playCoinCollect();
       this.notify(`Memetik 5 stroberi! Dibawa: ${w.strawberryInventory}.`, 'success');
     } else if (target.kind === 'lombok_shop') {

@@ -28,7 +28,7 @@ export interface Effect extends Point {
   size: number;
   gravity: number;
 }
-export interface PlayerAction { type: 'pour' | 'fill'; age: number; target: Point }
+export interface PlayerAction { type: 'pour' | 'fill' | 'pick_strawberry'; age: number; target: Point }
 export interface GameWorld {
   scene: SceneType;
   player: PlayerState;

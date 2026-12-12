@@ -146,7 +146,8 @@ test('Lombok first arrival, strawberry harvest, sale and persistence', () => {
   assert.equal(game.world.lombokCutsceneAge,0);assert.equal(game.blocked,true);
   game.update(15.5);assert.equal(game.world.lombokShopOpened,true);assert.equal(game.world.lombokCutsceneAge,null);
   game.advanceDialogue();game.world.player.x=180;game.world.player.y=625;game.interact('strawberry_0');
-  assert.equal(game.world.strawberryInventory,5);game.interact('strawberry_0');assert.equal(game.world.strawberryInventory,5);
+  assert.equal(game.world.strawberryInventory,5);assert.equal(game.world.action?.type,'pick_strawberry');assert.equal(game.blocked,true);game.interact('strawberry_0');assert.equal(game.world.strawberryInventory,5);
+  game.update(.6);assert.equal(game.world.action?.type,'pick_strawberry');game.update(.56);assert.equal(game.world.action,null);
   const restored=new GameEngine();assert.equal(restored.world.strawberryInventory,5);assert.deepEqual(restored.world.strawberryPicked,['strawberry_0']);
   const old=game.world.player.rupiah;game.world.player.x=770;game.world.player.y=393;game.interact('lombok_shop');
   assert.equal(game.world.player.rupiah,old+5000);assert.equal(game.world.strawberryInventory,0);assert.deepEqual(game.world.strawberryPicked,[]);

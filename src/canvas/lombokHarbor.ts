@@ -3,6 +3,25 @@ import { getFrame } from './sprites';
 import { getArchipelagoAtlas } from './nusantaraVoyage';
 import type { GameWorld, Viewport } from '../game/model';
 
+// Small integer-pixel lettering avoids antialiased canvas fonts at game zoom.
+const PIXEL_LETTERS: Record<string,string[]> = {
+  A:['010','101','111','101','101'], B:['110','101','110','101','110'], C:['011','100','100','100','011'],
+  D:['110','101','101','101','110'], E:['111','100','110','100','111'], F:['111','100','110','100','100'],
+  G:['011','100','101','101','011'], H:['101','101','111','101','101'], I:['111','010','010','010','111'],
+  J:['001','001','001','101','010'], K:['101','101','110','101','101'], L:['100','100','100','100','111'],
+  M:['101','111','111','101','101'], N:['101','111','111','111','101'], O:['010','101','101','101','010'],
+  P:['110','101','110','100','100'], Q:['010','101','101','111','011'], R:['110','101','110','101','101'],
+  S:['011','100','010','001','110'], T:['111','010','010','010','010'], U:['101','101','101','101','111'],
+  V:['101','101','101','101','010'], W:['101','101','111','111','101'], X:['101','101','010','101','101'],
+  Y:['101','101','010','010','010'], Z:['111','001','010','100','111'], ' ':['000','000','000','000','000'],
+};
+function pixelLabel(c:CanvasRenderingContext2D,label:string,x:number,y:number,color:string,unit=1){
+  const letters=label.toUpperCase(), left=Math.round(x-(letters.length*4-1)*unit/2), top=Math.round(y-2.5*unit);
+  for(let i=0;i<letters.length;i++){const glyph=PIXEL_LETTERS[letters[i]] ?? PIXEL_LETTERS[' '];
+    for(let row=0;row<5;row++)for(let col=0;col<3;col++)if(glyph[row][col]==='1')R(c,left+(i*4+col)*unit,top+row*unit,unit,unit,color);
+  }
+}
+
 /** Modern passenger ferry and its own concrete boarding pier. */
 export function drawModernFerry(c: CanvasRenderingContext2D, x:number, y:number, t:number, motion:boolean) {
   const bob=motion?Math.round(Math.sin(t*1.8)):0; y+=bob;
@@ -50,7 +69,7 @@ export function drawLombokDock(c:CanvasRenderingContext2D,t:number,motion:boolea
   for(let y=142;y<212;y+=20){R(c,1061,y,5,8,'#536566');R(c,1137,y,5,8,'#536566');}
   R(c,1060,215,84,4,'#d4c9a3');
   drawModernFerry(c,1145,156,t,motion);
-  R(c,1067,207,68,14,'#2c4a49'); text(c,'LOMBOK',1101,214,'#f8e6a9',9);
+  R(c,1067,207,68,14,'#2c4a49'); pixelLabel(c,'LOMBOK',1101,214,'#f8e6a9',1);
 }
 // Pixel-stepped cast shadow: diffuse penumbra, firmer contact at the feet.
 function lombokShadow(c:CanvasRenderingContext2D,x:number,y:number,width:number,length:number) {
@@ -89,7 +108,7 @@ export function renderLombok(c:CanvasRenderingContext2D,w:GameWorld,v:Viewport) 
   R(c,235,126,3,99,'#e7ddbe');R(c,301,126,3,99,'#74877e');
   for(let yy=136;yy<220;yy+=18){R(c,240,yy,3,3,'#f4e7c7');R(c,296,yy,3,3,'#f4e7c7');}
   drawModernFerry(c,307,158,w.time,!w.reducedMotion);
-  R(c,228,220,82,16,'#264d4d');text(c,'BALI',269,228,'#f7e7b1',10);
+  R(c,228,220,82,16,'#264d4d');pixelLabel(c,'BALI',269,228,'#f7e7b1',1);
   type Layer = {y:number; draw:()=>void}; const layers:Layer[]=[];
   const add=(y:number,draw:()=>void)=>layers.push({y,draw});
   // Each house has its own roof, woven facade, windows and grounded steps.
@@ -149,8 +168,8 @@ export function renderLombok(c:CanvasRenderingContext2D,w:GameWorld,v:Viewport) 
     R(c,702,292,136,16,open?'#fff0cf':'#c4b396');R(c,703,293,134,1,'#fff6dc');R(c,703,307,134,1,'#c7936c');
     if(open){
       for(const bx of [708,830]){R(c,bx-3,297,7,7,'#ad3034');R(c,bx-2,296,5,6,'#e9544a');R(c,bx-1,294,3,2,'#538549');R(c,bx-1,299,1,1,'#ffe3a1');}
-      text(c,'STRAWBERRY WIRA',769,300,'#983435',7);
-    } else {text(c,'RUKO KOSONG',770,300,'#665545',8);R(c,706,294,1,13,'#aa9378');R(c,829,294,1,13,'#aa9378');}
+      pixelLabel(c,'STRAWBERRY WIRA',769,300,'#983435',1);
+    } else {pixelLabel(c,'RUKO KOSONG',770,300,'#665545',1);R(c,706,294,1,13,'#aa9378');R(c,829,294,1,13,'#aa9378');}
     // Deep striped canvas awning: scallops, rods and cast shadow.
     R(c,702,314,136,3,'#6b4031');
     for(let k=0;k<10;k++){
@@ -178,7 +197,7 @@ export function renderLombok(c:CanvasRenderingContext2D,w:GameWorld,v:Viewport) 
       // Fruit crates, woven baskets and flower planters at the storefront.
       for(const bx of [706,814]){R(c,bx,357,20,8,'#68432e');R(c,bx+1,358,18,6,'#b58355');R(c,bx+2,360,16,1,'#775033');for(let j=0;j<3;j++){R(c,bx+2+j*6,354,5,5,'#bd3637');R(c,bx+3+j*6,355,3,3,'#ef5b4d');R(c,bx+3+j*6,353,3,2,'#568747');}}
       for(const fx of [704,832]){R(c,fx,361,5,4,'#a65d3e');R(c,fx-2,358,9,3,'#548447');R(c,fx,356,2,2,'#f4c4b3');R(c,fx+4,357,2,2,'#fff0c4');}
-      R(c,760,357,9,5,'#ede4c5');text(c,'OPEN',764,359,'#863b35',3);
+      R(c,756,356,17,7,'#ede4c5');pixelLabel(c,'OPEN',764,360,'#863b35');
     }else{
       // Keep the abandoned-shop state distinct until Wira claims it.
       R(c,713,341,26,3,'#8d775a');R(c,788,344,26,3,'#8d775a');R(c,790,347,1,6,'#6e6252');
@@ -228,7 +247,7 @@ export function renderLombok(c:CanvasRenderingContext2D,w:GameWorld,v:Viewport) 
     // Short red fence sections have their own depths instead of overlaying the player.
     for(let yy=570;yy<700;yy+=26)add(yy+13,()=>{for(const side of [left,left+231]){R(c,side,yy,5,17,'#963b30');R(c,side-2,yy,9,4,'#ea7560');R(c,side-1,yy+4,7,9,'#c54e40');R(c,side+1,yy+5,2,7,'#e16a54');}});
     add(710,()=>{for(let xx=left;xx<left+236;xx+=24){R(c,xx,699,5,12,'#963a30');R(c,xx-1,698,7,3,'#f17964');}R(c,left,703,236,3,'#cc5040');R(c,left,706,236,1,'#963a30');});
-    add(586,()=>{R(c,left+8,573,42,10,'#634735');text(c,picked?'SUDAH':'KEBUN',left+29,578,'#f5dcb1',5);});
+    add(586,()=>{R(c,left+8,573,42,10,'#634735');pixelLabel(c,picked?'SUDAH':'KEBUN',left+29,578,'#f5dcb1');});
   }
   // Coastal palms are rooted in the sand and gently sway, with shadows and coconuts.
   for(const px of [105,540,930,1260]) add(221,()=>{
@@ -274,7 +293,17 @@ export function renderLombok(c:CanvasRenderingContext2D,w:GameWorld,v:Viewport) 
       lombokShadow(c,npc.x+dx,npc.y,28,20);c.drawImage(img,npc.x+dx-36,npc.y-90,72,96);
     });
   });
-  const p=w.player;add(p.y,()=>{const frame=getFrame({who:'wira',dir:p.dir,pose:p.isMoving?'walk':'stand',frame:Math.floor(p.animFrame/10.5)%8,blink:false,holding:false,newShoes:p.hasNewShoes,flutter:0,breath:0,mouth:false,glance:0,sway:0});lombokShadow(c,p.x,p.y,30,20);c.drawImage(frame,p.x-36,p.y-90,72,96);});
+  const p=w.player;add(p.y,()=>{
+    const pick=w.action?.type==='pick_strawberry' ? w.action : null, age=pick?.age ?? 0;
+    // Kneel, reach, pluck and lift the berry; the familiar Wira sprite stays intact.
+    const pose=pick?(age<.17?'stand':age<.78?'fill':'point'):(p.isMoving?'walk':'stand');
+    const frame=getFrame({who:'wira',dir:p.dir,pose,frame:Math.floor(p.animFrame/10.5)%8,blink:false,holding:false,newShoes:p.hasNewShoes,flutter:0,breath:0,mouth:false,glance:0,sway:0});
+    lombokShadow(c,p.x,p.y,30,20);c.drawImage(frame,p.x-36,p.y-90,72,96);
+    if(pick && age>=.48){
+      const lift=Math.max(0,Math.min(1,(age-.48)/.38)), bx=p.x+14,by=p.y-22-Math.round(lift*15);
+      R(c,bx-1,by,7,7,'#9c2d31');R(c,bx,by+1,5,5,'#ed5148');R(c,bx+1,by+2,1,1,'#ffe19a');R(c,bx+4,by+3,1,1,'#ffe19a');R(c,bx,by-1,5,2,'#548a46');
+    }
+  });
   layers.sort((a,b)=>a.y-b.y);for(const layer of layers)layer.draw();
   c.setTransform(1,0,0,1,0,0);
 }
