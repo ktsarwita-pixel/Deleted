@@ -18,6 +18,13 @@ export function drawModernFerry(c: CanvasRenderingContext2D, x:number, y:number,
   R(c,x+48,y-38,32,2,'#cc624d'); R(c,x+18,y-14,143,2,'#fff8e7');
   for(let i=0;i<6;i++){R(c,x+21+i*23,y-19,2,6,'#657e7c');} R(c,x+20,y-20,116,2,'#e8e9dc');
   R(c,x+13,y-2,8,3,'#e6b254'); R(c,x+154,y-5,7,3,'#f6d889');
+  // Rails, lifesaving equipment and a shaded hull keep the close-up readable.
+  R(c,x+24,y+9,125,2,'#648e9b'); R(c,x+32,y+12,116,2,'#172f40');
+  for(let i=0;i<5;i++){R(c,x+31+i*24,y-18,2,5,'#95afaa');R(c,x+30+i*24,y-20,7,1,'#f7f2dd');}
+  for(const dx of [46,101]){R(c,x+dx,y-19,7,7,'#c94c3c');R(c,x+dx+2,y-17,3,3,'#f7e8c8');}
+  R(c,x+44,y-32,72,2,'#819f9d'); R(c,x+71,y-46,2,4,'#dae9df');
+  R(c,x+73,y-45,11,3,'#d34c3c');R(c,x+73,y-42,11,2,'#f5efdf');
+  for(let i=0;i<6;i++)R(c,x+40+i*13,y-21,5,1,'#bddbd6');
 }
 export function drawLombokDock(c:CanvasRenderingContext2D,t:number,motion:boolean){
   // The pier joins the beach and stays separate from the original jukung dock.
@@ -73,22 +80,47 @@ export const MODERN_VOYAGE_DURATION = 14;
 const smooth = (v:number) => { const u=Math.max(0,Math.min(1,v)); return u*u*(3-2*u); };
 function voyagePlayer(c:CanvasRenderingContext2D,x:number,y:number,frame:number,walking:boolean) {
   const sprite=getFrame({who:'wira',dir:'right',pose:walking?'walk':'stand',frame:frame&7,blink:false,holding:false,newShoes:false,flutter:0,breath:0,mouth:false,glance:0,sway:0});
-  c.drawImage(sprite,Math.round(x)-36,Math.round(y)-96,72,96);
+  c.drawImage(sprite,Math.round(x)-18,Math.round(y)-48,36,48);
 }
-function harborBackdrop(c:CanvasRenderingContext2D, t:number, departing:boolean, reduced:boolean) {
-  R(c,0,0,700,390,'#9cc7bf'); R(c,0,150,700,240,'#438b98');
-  // Distant islands and sea give the ship movement depth.
-  poly(c,[[0,150],[0,125],[95,108],[170,130],[240,150]],'#719c87');
-  poly(c,[[390,150],[470,128],[540,101],[640,132],[700,142],[700,150]],'#688e7a');
-  for(let i=0;i<28;i++){const xx=((i*97+(reduced?0:t*22*(i%2?1:-1)))%760+760)%760-30; R(c,xx,158+(i*37)%210,15+i%20,2,i%2?'#9bd3c9':'#d1e9d5');}
-  if(departing) {
-    R(c,0,205,178,118,'#7d8171');R(c,0,207,170,104,'#c6c0a6');
-    for(let yy=213;yy<310;yy+=14)R(c,0,yy,170,1,'#949d8c');
-    R(c,0,308,180,6,'#565f55');R(c,150,188,5,26,'#535d53');R(c,146,184,14,5,'#cbb47a');
-  } else {
-    R(c,520,205,180,118,'#7d8171');R(c,530,207,170,104,'#c6c0a6');
-    for(let yy=213;yy<310;yy+=14)R(c,530,yy,170,1,'#949d8c');
-    R(c,520,308,180,6,'#565f55');R(c,535,188,5,26,'#535d53');R(c,531,184,14,5,'#cbb47a');
+function harborBackdrop(c:CanvasRenderingContext2D, t:number, departing:boolean, reduced:boolean, island:string) {
+  // Layers are deliberately pixel-aligned and move at different speeds.
+  R(c,0,0,700,390,'#aed8d0');R(c,0,100,700,50,'#d2e5d0');
+  R(c,568,29,27,27,'#f8e4ad');R(c,573,25,17,35,'#f8e4ad');
+  for(let i=0;i<5;i++){const x=((i*181+(reduced?0:t*2))%820)-80,y=35+(i%3)*21;R(c,x,y,68,5,'#e3eee0');R(c,x+12,y-4,42,4,'#e3eee0');}
+  poly(c,[[0,151],[0,132],[40,125],[100,91],[142,119],[199,139],[250,151]],'#92b5a2');
+  poly(c,[[321,151],[380,127],[414,133],[483,91],[520,119],[566,125],[630,151]],'#789f8c');
+  poly(c,[[0,151],[0,143],[80,136],[145,144],[220,138],[300,150],[390,140],[465,145],[555,135],[700,145],[700,157]],'#597e70');
+  R(c,0,151,700,239,'#408b99');R(c,0,152,700,12,'#72b4b5');
+  for(let i=0;i<75;i++){
+    const y=162+(i*43)%220, speed=3+(y-150)*.08;
+    const x=((i*109+(reduced?0:t*speed*(i%3===0?-1:1)))%780+780)%780-40;
+    R(c,Math.round(x),y,8+(i*7)%32,1+(y>280?1:0),i%3?'#86c8c4':'#d3e9d4');
+  }
+  const dockX=departing?0:520;
+  R(c,dockX,221,180,105,'#485e5c');R(c,dockX,216,180,90,'#b3b29c');
+  R(c,dockX,216,180,5,'#e3d5b4');R(c,dockX,305,180,6,'#747f71');
+  for(let yy=230;yy<305;yy+=14){R(c,dockX,yy,180,1,'#8e9a89');for(let j=0;j<4;j++)R(c,dockX+((j*51+(yy%28)*2)%180),yy-13,1,13,'#a5aa96');}
+  for(let j=0;j<4;j++){const x=dockX+12+j*48;R(c,x,311,8,38,'#475f5d');R(c,x+2,315,2,31,'#8b9b84');}
+  // Harbor bollards, rope rail and place-name make each end recognizable.
+  for(let j=0;j<3;j++){let x=dockX+20+j*58;R(c,x,205,4,13,'#58665f');R(c,x-3,203,10,3,'#e0c490');}
+  R(c,dockX+20,207,120,2,'#e2d1a3');R(c,dockX+34,250,110,24,'#294e4e');R(c,dockX+37,253,104,18,'#37665e');
+  text(c,island,dockX+89,262,'#f9e5ae',10);
+  // Buildings on the far bank distinguish Bali and Lombok without changing the map.
+  const hx=departing?12:618;
+  R(c,hx,151,60,16,'#ad9370');
+  if(island==='BALI') {poly(c,[[hx-7,151],[hx+30,126],[hx+68,151]],'#715149');R(c,hx+27,116,5,17,'#685347');R(c,hx+21,123,17,3,'#685347');}
+  else {poly(c,[[hx-8,151],[hx+8,141],[hx+28,123],[hx+49,141],[hx+68,151]],'#785d40');R(c,hx+4,149,50,2,'#d4b283');}
+}
+function gangway(c:CanvasRenderingContext2D,x1:number,y1:number,x2:number,y2:number) {
+  c.strokeStyle='#535f58';c.lineWidth=5;c.beginPath();c.moveTo(x1,y1+3);c.lineTo(x2,y2+3);c.stroke();
+  c.strokeStyle='#e4d5ad';c.lineWidth=3;c.beginPath();c.moveTo(x1,y1);c.lineTo(x2,y2);c.stroke();
+  for(let i=1;i<6;i++){const u=i/6,x=x1+(x2-x1)*u,y=y1+(y2-y1)*u;R(c,x,y-1,2,3,'#a2906e');}
+}
+function harborWake(c:CanvasRenderingContext2D,x:number,t:number,strength:number,reduced:boolean) {
+  if(strength<=0)return;
+  for(let i=0;i<13;i++){
+    const phase=reduced?i/13:((t*0.48+i/13)%1), xx=x-12-phase*100*strength, yy=242+(i%5)*4;
+    R(c,Math.round(xx),yy,Math.max(2,Math.round((1-phase)*16)),2,i%2?'#d1eee1':'#a5d9d1');
   }
 }
 export function renderModernVoyage(c:CanvasRenderingContext2D,w:number,h:number,age:number,returning:boolean,reduced:boolean){
@@ -96,24 +128,25 @@ export function renderModernVoyage(c:CanvasRenderingContext2D,w:number,h:number,
   R(c,0,0,w,h,'#133c48');
   const origin=returning?'LOMBOK':'BALI', destination=returning?'BALI':'LOMBOK';
   if(age < 4 || age >= 11) {
-    // Port-to-ship boarding, visible departure, docking, and disembarkation.
+    // Boarding and landing use the same deck and gangway endpoints, so Wira
+    // never floats over the water or jumps between ship and pier.
     const departing=age<4, local=departing?age:age-11;
-    const scale=Math.min(w/700,(h-76)/390); c.save();c.translate((w-700*scale)/2,(h-390*scale)/2);c.scale(scale,scale);
-    harborBackdrop(c,age,departing,reduced);
-    let bx:number;
-    if(departing) bx=190 + (reduced?0:smooth((local-2.1)/1.9)*390);
-    else bx=-170+smooth(local/1.2)*520;
-    if(!departing) { c.save(); c.translate(bx+170,0); c.scale(-1,1); drawModernFerry(c,0,229,age,!reduced); c.restore(); }
-    else drawModernFerry(c,bx,229,age,!reduced);
-    // Gangway connects ship and dock. Wira walks aboard before sailing,
-    // then steps ashore after the ferry has arrived.
-    if(departing && local<2.1) {
-      R(c,152,230,77,5,'#6e705b');R(c,152,229,77,2,'#dfd7ae');
-      const u=smooth(local/1.8);voyagePlayer(c,115+u*100,253,Math.floor(local*7),!reduced);
+    const scale=Math.max(.01,Math.min(w/700,(h-76)/390)); c.save();c.translate((w-700*scale)/2,(h-390*scale)/2);c.scale(scale,scale);
+    harborBackdrop(c,age,departing,reduced,departing?origin:destination);
+    const bx=departing ? 174+smooth((local-2.25)/1.75)*560 : -200+smooth(local/1.25)*550;
+    const wake=departing?smooth((local-2.25)/.7):1-smooth(local/.95);
+    harborWake(c,bx,age,wake,reduced);
+    drawModernFerry(c,bx,229,age,!reduced);
+    if(departing && local<2.25) {
+      gangway(c,150,216,204,217);
+      const u=smooth(local/1.85);voyagePlayer(c,92+u*122,216+u,Math.floor(local*8),!reduced && local<1.85);
+    } else if(departing) {
+      // Wira remains on the deck as the ferry clears the harbor.
+      voyagePlayer(c,bx+40,217,0,false);
     }
-    if(!departing && local>1.15) {
-      R(c,495,230,45,4,'#938c72');R(c,495,229,45,2,'#dfd7ae');
-      const u=smooth((local-1.2)/1.5);voyagePlayer(c,465+u*90,253,Math.floor(local*7),!reduced);
+    if(!departing && local>1.25) {
+      gangway(c,505,217,545,216);
+      const u=smooth((local-1.35)/1.35);voyagePlayer(c,488+u*83,217-u,Math.floor(local*8),!reduced && local<2.7);
     }
     c.restore();
   } else {
@@ -136,8 +169,11 @@ export function renderModernVoyage(c:CanvasRenderingContext2D,w:number,h:number,
     text(c,'BALI',Math.round(w/2+(ax-cx)*zoom),Math.round(h/2+(ay-cy)*zoom)-16,'#fff1c4',11);
     text(c,'LOMBOK',Math.round(w/2+(bx-cx)*zoom),Math.round(h/2+(by-cy)*zoom)-16,'#fff1c4',11);
   }
-  c.setTransform(1,0,0,1,0,0);R(c,0,0,w,36,'#172e32');R(c,0,h-36,w,36,'#172e32');
+  c.setTransform(1,0,0,1,0,0);
+  const cutDistance=Math.min(Math.abs(age-4),Math.abs(age-11));
+  if(cutDistance<.22){c.save();c.globalAlpha=1-cutDistance/.22;R(c,0,0,w,h,'#173d45');c.restore();}
+  R(c,0,0,w,36,'#172e32');R(c,0,h-36,w,36,'#172e32');
   text(c,`${origin}  →  ${destination}`,w/2,19,'#f9e7b8',13);
-  const caption=age<2.1?'WIRA NAIK KE KAPAL':age<4?'KAPAL MENINGGALKAN DERMAGA':age<11?'MENYEBERANGI SELAT LOMBOK':age<12.3?'TIBA DI PELABUHAN':'WIRA TURUN KE DERMAGA';
+  const caption=age<2.25?'WIRA NAIK KE KAPAL':age<4?'KAPAL MENINGGALKAN DERMAGA':age<11?'MENYEBERANGI SELAT LOMBOK':age<12.3?'TIBA DI PELABUHAN':'WIRA TURUN KE DERMAGA';
   text(c,caption,w/2,h-18,'#f9e7b8',10);
 }
