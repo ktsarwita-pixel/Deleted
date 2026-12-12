@@ -11,7 +11,7 @@ import { canopyCenter, drawProp, drawTree } from './trees';
 import { FxSystem } from './fx';
 import { canStand, CUTSCENE, INITIAL_FIRE_HOTSPOTS, isOnUnifiedPath } from './worldData';
 import { DropletField, Pendulum, RippleField, Spring, windAt, windAtFast, type Wind } from './physics';
-import { renderNusantaraVoyageOverlay, voyageDepartureOffset } from './nusantaraVoyage';
+import { renderNusantaraVoyageOverlay, voyageDepartureOffset, warmupNusantaraAtlas } from './nusantaraVoyage';
 import { drawPierFoam, drawPierReflections, fishJumpStaysInWater, isOceanWater, isStreamWater, isWater, OCEAN, OCEAN_DOCK, onPier, pierRippleSpots, PIER, STREAM, STREAM_BRIDGE, suakaStreamSpan } from './water';
 import { drawFireGround, drawFirePit, fireLightRadius } from './fire';
 import { drawScreenAtmosphere, drawWorldCanopySmoke, drawWorldGroundFog } from './fog';
@@ -1777,15 +1777,19 @@ function drawBaliHarborBoat(
     } else {
       R(c, 444, 1199, 16, 9, '#ad8450');
       R(c, 444, 1198, 16, 2, '#d9b57e');
-      if (dep.dx > 4) {
-        const wakeLen = Math.min(92, dep.dx);
-        c.globalAlpha = 0.68;
-        for (let wx = 6; wx < wakeLen; wx += 10) {
-          const wy = Math.round(Math.sin(t * 7 + wx * 0.15) * 2);
-          R(c, bx - wx, by + 2 + wy, 7, 2, '#dffcf8');
-          R(c, bx - wx + 2, by + 9 - wy, 6, 2, '#aeeff2');
+      if (dep.dx > 2) {
+        const wakeLen = Math.min(118, dep.dx);
+        for (let wx = 6; wx < wakeLen; wx += 9) {
+          const spread = (wx * 0.14) | 0;
+          const wy = Math.round(Math.sin(t * 7.5 + wx * 0.16) * 1.6);
+          c.globalAlpha = Math.max(0.16, 0.72 * (1 - wx / (wakeLen + 14)));
+          R(c, bx - wx, by + 1 - spread + wy, 7, 2, '#e4fefb');
+          R(c, bx - wx + 2, by + 10 + spread - wy, 6, 2, '#9eeaf0');
         }
-        R(c, bx + 104, by + 5, 8, 3, '#ffffff');
+        c.globalAlpha = 0.88;
+        const crest = motion ? ((t * 10) | 0) % 3 : 0;
+        R(c, bx + 102, by + 4 - crest, 10, 3, '#ffffff');
+        R(c, bx + 108, by + 7, 6, 2, '#bef7fa');
         c.globalAlpha = 1;
       }
     }
@@ -1811,18 +1815,22 @@ function drawBaliHarborBoat(
         R(c, mx - 18 + k * 3, by - 46 - Math.round(k * 1.8), 4, 2, '#7d5934');
         R(c, mx - 16 + k * 3, by - 22 - Math.round(k * 0.25), 4, 2, '#7d5934');
       }
-      // Billowing triangular striped cloth panels between yardarm and boom
+      // Billowing triangular striped cloth panels with smooth unfurl & wind-belly shading!
+      const openFrac = sailingOut ? (0.35 + 0.65 * dep.sailOpen) : 1;
       for (let col = 0; col < 14; col++) {
         const sx = mx - 14 + col * 3;
         const topY = by - 45 - Math.round(col * 1.75);
-        const botY = by - 23 - Math.round(col * 0.25);
-        const arch = Math.round(Math.sin((col / 13) * Math.PI) * (3 + billow));
-        const h = Math.max(4, botY - topY);
+        const fullH = Math.max(4, (by - 23 - Math.round(col * 0.25)) - topY);
+        const h = Math.max(3, Math.round(fullH * openFrac));
+        const arch = Math.round(Math.sin((col / 13) * Math.PI) * (3.5 + billow + (sailingOut ? 2.2 : 0)));
         const stripe = ((col >> 1) % 3);
         const colMain = stripe === 0 ? '#f5c34b' : stripe === 1 ? '#fcf5df' : '#d64531';
-        const colLit = stripe === 0 ? '#ffe082' : stripe === 1 ? '#ffffff' : '#f06b54';
-        R(c, sx + Math.round(arch * 0.4), topY, 3, h, colMain);
-        R(c, sx + Math.round(arch * 0.4), topY, 3, Math.min(4, h), colLit);
+        const colLit = stripe === 0 ? '#ffe48f' : stripe === 1 ? '#ffffff' : '#f2725c';
+        const colShd = stripe === 0 ? '#d9a432' : stripe === 1 ? '#e3dac2' : '#b33220';
+        const rx = sx + Math.round(arch * 0.45);
+        R(c, rx, topY, 3, h, colMain);
+        R(c, rx, topY, 3, Math.min(4, h), colLit);
+        if (h > 6) R(c, rx, topY + h - 2, 3, 2, colShd);
       }
       // Subtle warm golden harbor readiness glint on the bow finial
       if (motion) {
@@ -2593,4 +2601,7 @@ export function warmupWorldAssets() {
   getTuftSprite(0, 0, null);
   getTuftSprite(2, 0, null);
   getTuftSprite(-2, 0, null);
+  const idle = (window as unknown as { requestIdleCallback?: (cb: () => void) => void }).requestIdleCallback;
+  if (idle) idle(() => warmupNusantaraAtlas());
+  else setTimeout(() => warmupNusantaraAtlas(), 120);
 }
