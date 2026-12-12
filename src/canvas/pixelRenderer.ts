@@ -811,7 +811,7 @@ function drawPlayer(c: CanvasRenderingContext2D, w: GameWorld, spec: FrameSpec, 
   const p = w.player;
   const vDep = w.aboardBoat ? voyageDepartureOffset(w.voyageAge) : { dx: 0, dy: 0, phase: 0 };
   if (w.voyageAge != null && w.aboardBoat) {
-    spec = { ...spec, dir: 'right', moving: false, pose: 'idle' };
+    spec = { ...spec, dir: 'right', pose: 'wave' };
   }
   c.save();
   if (vDep.dx || vDep.dy) c.translate(vDep.dx, vDep.dy);
