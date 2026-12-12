@@ -4,7 +4,7 @@ import type { ActiveEmote, EmoteId } from '../canvas/emotes';
 
 export interface Point { x: number; y: number }
 export type Panel = 'shop' | 'map' | 'help' | 'pause' | 'victory' | 'bali_donation' | null;
-export type Destination = 'exit' | 'savings' | 'wallet' | 'radio' | 'window' | 'home' | 'shop' | 'lake' | 'canal' | 'stream' | 'fire' | 'chief' | 'boat' | 'bali_shop' | 'bali_road' | 'bali_boat' | 'lombok_boat' | 'bali_ferry';
+export type Destination = 'exit' | 'savings' | 'wallet' | 'radio' | 'window' | 'home' | 'shop' | 'lake' | 'canal' | 'stream' | 'fire' | 'chief' | 'boat' | 'bali_shop' | 'bali_road' | 'bali_boat' | 'lombok_boat' | 'bali_ferry' | 'lombok_shop' | 'lombok_farm';
 
 /**
  * One scoop of water, from first splash to full bucket back in Wira's hands.
@@ -64,6 +64,10 @@ export interface GameWorld {
   uwaisPosition?: Point;
   modernVoyageAge?: number | null;
   modernVoyageReturning?: boolean;
+  lombokCutsceneAge?: number | null;
+  lombokShopOpened?: boolean;
+  strawberryInventory?: number;
+  strawberryPicked?: string[];
   uwaisSceneAge?: number;
   uwaisApproachFrom?: number;
 }
@@ -86,6 +90,9 @@ export interface GameSnapshot {
   voyageActive?: boolean;
   modernVoyageActive?: boolean;
   modernVoyageReturning?: boolean;
+  lombokCutsceneActive?: boolean;
+  lombokShopOpened?: boolean;
+  strawberryInventory?: number;
   uwaisMet?: boolean;
   voyageReturning?: boolean;
   baliCutsceneActive?: boolean;

@@ -121,7 +121,8 @@ test('Lombok ferry unlocks after Uwais and travels both ways with saved destinat
   game.update(11.9); assert.equal(game.world.scene,'bali');
   game.update(.1); assert.equal(game.world.scene,'lombok');
   assert.equal(new GameEngine().world.scene,'lombok');
-  game.interact('lombok_boat'); assert.equal(game.world.modernVoyageReturning,true);
+  assert.equal(game.world.lombokCutsceneAge,0); game.skipCutscene(); game.advanceDialogue();
+  game.world.player.x=270; game.world.player.y=220; game.interact('lombok_boat'); assert.equal(game.world.modernVoyageReturning,true);
   game.update(19.9); assert.equal(game.world.scene,'lombok'); assert.equal(game.blocked,true);
   game.update(.1); assert.equal(game.world.scene,'bali'); assert.equal(game.blocked,false);
   assert.equal(game.world.uwaisMet,true); assert.equal(new GameEngine().world.scene,'bali');
@@ -134,4 +135,20 @@ test('older Jakarta saves migrate to Lombok without losing progress', () => {
   game.world.player.x=1100; game.world.player.y=200; game.interact('bali_ferry'); game.skipCutscene();
   const saved=JSON.parse(store.get('karhutla-wira-v3')!); saved.scene='jakarta'; store.set('karhutla-wira-v3',JSON.stringify(saved));
   const restored=new GameEngine(); assert.equal(restored.world.scene,'lombok'); assert.equal(restored.world.uwaisMet,true);
+});
+
+
+test('Lombok first arrival, strawberry harvest, sale and persistence', () => {
+  const store=new Map<string,string>();
+  Object.assign(globalThis,{localStorage:{setItem:(k:string,v:string)=>store.set(k,v),getItem:(k:string)=>store.get(k)??null,removeItem:(k:string)=>store.delete(k)},window:{matchMedia:()=>({matches:false}),location:{search:'?admin'}}});
+  const game=new GameEngine();game.adminVisitBali();game.world.uwaisMet=true;
+  game.world.player.x=1100;game.world.player.y=200;game.interact('bali_ferry');game.skipCutscene();
+  assert.equal(game.world.lombokCutsceneAge,0);assert.equal(game.blocked,true);
+  game.update(15.5);assert.equal(game.world.lombokShopOpened,true);assert.equal(game.world.lombokCutsceneAge,null);
+  game.advanceDialogue();game.world.player.x=180;game.world.player.y=625;game.interact('strawberry_0');
+  assert.equal(game.world.strawberryInventory,5);game.interact('strawberry_0');assert.equal(game.world.strawberryInventory,5);
+  const restored=new GameEngine();assert.equal(restored.world.strawberryInventory,5);assert.deepEqual(restored.world.strawberryPicked,['strawberry_0']);
+  const old=game.world.player.rupiah;game.world.player.x=770;game.world.player.y=393;game.interact('lombok_shop');
+  assert.equal(game.world.player.rupiah,old+5000);assert.equal(game.world.strawberryInventory,0);assert.deepEqual(game.world.strawberryPicked,[]);
+  assert.equal(new GameEngine().world.lombokShopOpened,true);
 });

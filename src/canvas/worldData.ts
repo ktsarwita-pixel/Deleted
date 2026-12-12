@@ -47,6 +47,8 @@ export const BALI_INTERACTIONS: Interaction[] = [
 
 export const LOMBOK_INTERACTIONS: Interaction[] = [
   { id: 'lombok_boat', kind: 'lombok_boat', x: 270, y: 195, stand: { x: 270, y: 202 }, radius: 75, label: 'Berlayar kembali ke Bali' },
+  { id:'lombok_shop', kind:'lombok_shop', x:770, y:393, stand:{x:770,y:393}, radius:65, label:'Jual stroberi di Strawberry Wira' },
+  ...[180,450,750,1050,1270].map((x,i) => ({ id:`strawberry_${i}`, kind:'lombok_farm' as const, x, y:625, stand:{x,y:625}, radius:75, label:'Petik stroberi di kebun lama' })),
 ];
 
 // Ground contact points shared by rendering and collision. Decorative canopies do not block walking.

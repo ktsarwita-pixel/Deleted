@@ -59,14 +59,14 @@ export class GameEngine {
   subscribe = (listener: () => void) => { this.listeners.add(listener); return () => { this.listeners.delete(listener); }; };
   getSnapshot = () => this.snapshot;
   get progress() { let n = 0; const fs = this.world.fires; for (let i = 0; i < fs.length; i++) if (fs[i].intensity === 0) n++; return n * 10; }
-  get blocked() { return !!this.world.panel || !!this.world.dialogue || !!this.world.action || this.world.voyageAge != null || this.world.baliCutsceneAge != null || this.world.baliRepairTransitionAge != null || this.world.uwaisScene != null || this.world.modernVoyageAge != null; }
+  get blocked() { return !!this.world.panel || !!this.world.dialogue || !!this.world.action || this.world.voyageAge != null || this.world.baliCutsceneAge != null || this.world.baliRepairTransitionAge != null || this.world.uwaisScene != null || this.world.modernVoyageAge != null || this.world.lombokCutsceneAge != null; }
 
   private makeSnapshot(): GameSnapshot {
     const w = this.world;
     return { scene: w.scene, player: { ...w.player }, progress: this.progress, discovered: w.discovered, cutscene: w.cutscene,
       dialogue: w.dialogue, panel: w.panel, prompt: w.prompt ? { id: w.prompt.id, label: w.prompt.label } : null,
       walking: w.path.length > 0, muted: w.muted, reducedMotion: w.reducedMotion, notice: w.notice, saved: this.saved,
-      activeEmote: w.emote?.id ?? null, aboardBoat: !!w.aboardBoat, voyageActive: w.voyageAge != null, voyageReturning: !!w.voyageReturning, baliCutsceneActive: w.baliCutsceneAge != null, baliSignReplaced: !!w.baliSignReplaced, baliCrewHired: !!w.baliCrewHired, baliRoadRepaired: !!w.baliRoadRepaired, uwaisMet: !!w.uwaisMet, modernVoyageActive: w.modernVoyageAge != null, modernVoyageReturning: !!w.modernVoyageReturning, uwaisScene: w.uwaisScene ?? null };
+      activeEmote: w.emote?.id ?? null, aboardBoat: !!w.aboardBoat, voyageActive: w.voyageAge != null, voyageReturning: !!w.voyageReturning, baliCutsceneActive: w.baliCutsceneAge != null, baliSignReplaced: !!w.baliSignReplaced, baliCrewHired: !!w.baliCrewHired, baliRoadRepaired: !!w.baliRoadRepaired, uwaisMet: !!w.uwaisMet, modernVoyageActive: w.modernVoyageAge != null, modernVoyageReturning: !!w.modernVoyageReturning, lombokCutsceneActive: w.lombokCutsceneAge != null, lombokShopOpened: !!w.lombokShopOpened, strawberryInventory: w.strawberryInventory ?? 0, uwaisScene: w.uwaisScene ?? null };
   }
   private publish(save = false) {
     if (save) this.save();
@@ -80,7 +80,7 @@ export class GameEngine {
         version: 3, scene: this.world.scene, player: this.world.player, discovered: this.world.discovered,
         cutscene: this.world.cutscene, extinguished: this.world.fires.filter(f => f.intensity === 0).map(f => f.id),
         collected: this.world.collectibles.filter(c => c.collected).map(c => c.id), muted: this.world.muted,
-        reducedMotion: this.world.reducedMotion, baliSignReplaced: !!this.world.baliSignReplaced, baliCrewHired: !!this.world.baliCrewHired, baliRoadRepaired: !!this.world.baliRoadRepaired, uwaisMet: !!this.world.uwaisMet, uwaisPosition: this.world.uwaisPosition,
+        reducedMotion: this.world.reducedMotion, baliSignReplaced: !!this.world.baliSignReplaced, baliCrewHired: !!this.world.baliCrewHired, baliRoadRepaired: !!this.world.baliRoadRepaired, uwaisMet: !!this.world.uwaisMet, uwaisPosition: this.world.uwaisPosition, lombokShopOpened: !!this.world.lombokShopOpened, strawberryInventory: this.world.strawberryInventory ?? 0, strawberryPicked: this.world.strawberryPicked ?? [],
       }));
       this.saved = true;
     } catch { this.saved = false; }
@@ -105,6 +105,10 @@ export class GameEngine {
       this.world.baliCrewHired = !!data.baliCrewHired;
       this.world.baliRoadRepaired = !!data.baliRoadRepaired;
       this.world.uwaisMet = !!data.uwaisMet;
+      this.world.lombokShopOpened = !!data.lombokShopOpened;
+      this.world.strawberryInventory = Math.max(0,Math.min(999,Math.floor(Number(data.strawberryInventory)||0)));
+      this.world.strawberryPicked = Array.isArray(data.strawberryPicked) ? data.strawberryPicked.filter((v:unknown) => typeof v === 'string' && /^strawberry_[0-4]$/.test(v)) : [];
+      if (data.scene === 'lombok' && !this.world.lombokShopOpened) this.world.lombokCutsceneAge = 0;
       if (Number.isFinite(data.uwaisPosition?.x) && Number.isFinite(data.uwaisPosition?.y)) this.world.uwaisPosition = data.uwaisPosition;
       this.world.cutscene = Number.isInteger(data.cutscene) && data.cutscene >= 0 && data.cutscene < CUTSCENE.length ? data.cutscene : -1;
       this.world.dialogue = this.world.cutscene >= 0 ? CUTSCENE[this.world.cutscene].dialogue : null;
@@ -196,6 +200,7 @@ export class GameEngine {
       if (w.modernVoyageAge >= MODERN_VOYAGE_DURATION) this.finishModernVoyage();
       return;
     }
+    if (w.lombokCutsceneAge != null) { this.stepLombokCutscene(dt); return; }
     if (w.voyageAge != null) {
       w.voyageAge += dt;
       if (w.voyageAge >= VOYAGE_DURATION) {
@@ -361,6 +366,10 @@ export class GameEngine {
       w.collectibles.filter(c => c.scene === 'village' && !c.collected).forEach(c => list.push({ ...c, kind: 'collect', label: c.id === 'rattan' ? 'Ambil upah rotan' : 'Ambil bantuan', stand: { x: c.x, y: c.y }, radius: 52 }));
       w.fires.filter(f => f.intensity > 0).forEach(f => list.push({ ...f, kind: 'fire', label: 'Siram titik api', stand: { x: f.x - 60, y: f.y + 15 }, radius: 120 }));
     }
+    if (w.scene === 'lombok') for (const item of list) {
+      if (item.kind === 'lombok_farm' && (w.strawberryPicked ?? []).includes(item.id)) item.label = 'Kebun sudah dipetik';
+      if (item.kind === 'lombok_shop' && !w.lombokShopOpened) item.label = 'Ruko kosong';
+    }
     return list;
   }
   private refreshPrompt() {
@@ -408,11 +417,12 @@ export class GameEngine {
     if (target) this.walkTo(target.stand, target.id); else this.walkTo(point);
   }
   go(destination: Destination) {
-    if (this.world.uwaisScene != null || this.world.modernVoyageAge != null) return;
+    if (this.world.uwaisScene != null || this.world.modernVoyageAge != null || this.world.lombokCutsceneAge != null) return;
     this.world.panel = null;
     if (this.world.cutscene >= 0) { this.notify('Selesaikan cerita atau pilih Lewati cerita terlebih dahulu.'); return; }
     this.world.dialogue = null;
     let target = this.interactions().find(i => i.id === destination);
+    if (destination === 'lombok_farm') target = this.interactions().find(i => i.kind === 'lombok_farm' && !(this.world.strawberryPicked ?? []).includes(i.id));
     if (destination === 'fire') {
       const p = this.world.player;
       target = this.interactions().filter(i => i.kind === 'fire').sort((a,b)=>Math.hypot(a.x-p.x,a.y-p.y)-Math.hypot(b.x-p.x,b.y-p.y))[0];
@@ -444,6 +454,7 @@ export class GameEngine {
   };
   skipCutscene = () => {
     if (this.world.modernVoyageAge != null) { this.finishModernVoyage(); return; }
+    if (this.world.lombokCutsceneAge != null) { this.finishLombokCutscene(); return; }
     if (this.world.uwaisScene != null) { this.world.uwaisScene = null; this.world.uwaisMet = true; this.world.dialogue = null; this.clearKeys(); this.publish(true); return; }
     if (this.world.voyageAge != null) { this.finishVoyage(); return; }
     if (this.world.baliCutsceneAge != null) { this.finishBaliCutscene(); return; }
@@ -473,9 +484,31 @@ export class GameEngine {
     w.modernVoyageAge = null; w.modernVoyageReturning = false;
     w.scene = back ? 'bali' : 'lombok'; w.aboardBoat = false;
     p.x = back ? 1100 : 270; p.y = 220; p.dir = 'down'; p.isMoving = false;
+    if (!back && !w.lombokShopOpened) w.lombokCutsceneAge = 0;
     w.transition = w.reducedMotion ? 0 : .36;
     this.clearKeys(); this.updateCamera(1, true); this.refreshPrompt();
     this.notify(back ? 'Tiba kembali di Bali.' : 'Selamat datang di Lombok!', 'success'); this.publish(true);
+  }
+  private stepLombokCutscene(dt:number) {
+    const w=this.world, p=w.player, previous=w.lombokCutsceneAge ?? 0, age=previous+dt;
+    w.lombokCutsceneAge=age;
+    const lerp=(a:number,b:number,u:number)=>a+(b-a)*Math.max(0,Math.min(1,u));
+    if(age<2){p.x=270;p.y=lerp(220,270,age/2);p.dir='down';p.isMoving=true;}
+    else if(age<3.4){p.x=270;p.y=270;p.dir='right';p.isMoving=false;if(previous<2 && age>=2)this.notify('Wira: Indah sekali Pulau Lombok!', 'info');}
+    else if(age<7.3){p.x=lerp(270,770,(age-3.4)/3.9);p.y=lerp(270,393,(age-3.4)/3.9);p.dir='right';p.isMoving=true;}
+    else if(age<8.5){p.x=770;p.y=393;p.dir='up';p.isMoving=false;if(previous<7.3 && age>=7.3)this.notify('Wira menemukan ruko kosong di dekat kebun lama.', 'info');}
+    else if(age<10.5){p.x=lerp(770,800,(age-8.5)/2);p.y=lerp(393,545,(age-8.5)/2);p.dir='down';p.isMoving=true;}
+    else if(age<12){p.x=800;p.y=545;p.dir='down';p.isMoving=false;if(previous<10.5 && age>=10.5)this.notify('Kebun stroberi lama ini belum ada pemiliknya!', 'info');}
+    else if(age<14){p.x=lerp(800,770,(age-12)/2);p.y=lerp(545,393,(age-12)/2);p.dir='up';p.isMoving=true;}
+    else if(age<15.4){p.x=770;p.y=393;p.dir='up';p.isMoving=false;if(!w.lombokShopOpened){w.lombokShopOpened=true;this.burst(770,320,20,'#f8b1ae');this.notify('Toko Strawberry Wira resmi dibuka!', 'success');this.publish(true);}}
+    else {this.finishLombokCutscene();return;}
+    if(p.isMoving)p.animFrame+=dt*9;
+  }
+  private finishLombokCutscene() {
+    const w=this.world,p=w.player;w.lombokCutsceneAge=null;w.lombokShopOpened=true;
+    p.x=770;p.y=393;p.dir='down';p.isMoving=false;w.path=[];w.destination=null;
+    w.dialogue={speaker:'Wira',role:'Strawberry Wira · Lombok',portrait:'wira',text:'Kebun stroberi lama di sini belum dimiliki. Aku bisa memetik stroberi di kebun, lalu menjualnya di toko Strawberry Wira!'};
+    this.clearKeys();this.updateCamera(1,true);this.refreshPrompt();this.publish(true);
   }
   private finishVoyage() {
     const w = this.world, p = w.player;
@@ -638,6 +671,20 @@ export class GameEngine {
         portrait: 'wira',
         text: w.baliRoadRepaired ? 'Jalan sudah diperbaiki. Terima kasih kepada semua warga!' : w.baliCrewHired ? 'Tim perbaikan sedang menambal jalan. Terima kasih kepada semua warga!' : 'Jalan berlubang ini membutuhkan Rp 1.500.000,00. Kunjungi posko donasi dan kumpulkan bantuan warga untuk mempekerjakan tim.',
       };
+    } else if (target.kind === 'lombok_farm') {
+      if (!w.lombokShopOpened) { this.notify('Buka toko Strawberry Wira dahulu.', 'info'); return; }
+      const picked=w.strawberryPicked ?? (w.strawberryPicked=[]);
+      if (picked.includes(target.id)) { this.notify('Kebun ini sudah dipetik. Jual stroberi untuk panen lagi.', 'info'); return; }
+      picked.push(target.id);w.strawberryInventory=(w.strawberryInventory ?? 0)+5;
+      this.burst(target.x,target.y-18,12,'#e75c58');soundEngine.playCoinCollect();
+      this.notify(`Memetik 5 stroberi! Dibawa: ${w.strawberryInventory}.`, 'success');
+    } else if (target.kind === 'lombok_shop') {
+      const amount=w.strawberryInventory ?? 0;
+      if (!w.lombokShopOpened) {this.notify('Toko belum dibuka.', 'info');return;}
+      if (!amount) {this.notify('Petik stroberi di kebun lama terlebih dahulu.', 'info');return;}
+      const income=amount*1000;p.rupiah+=income;w.strawberryInventory=0;w.strawberryPicked=[];
+      soundEngine.playCoinCollect();this.burst(target.x,target.y-35,14,'#ffd578');
+      this.notify(`${amount} stroberi terjual: +${formatRupiah(income)}. Kebun siap dipanen lagi!`, 'success');
     } else if (target.kind === 'bali_ferry' || target.kind === 'lombok_boat') {
       w.modernVoyageReturning = target.kind === 'lombok_boat'; w.modernVoyageAge = 0;
       w.path = []; w.destination = null; w.prompt = null; p.isMoving = false;
@@ -735,7 +782,7 @@ export class GameEngine {
     w.player.x = 880; w.player.y = 418; w.player.isMoving = false; w.player.dir = 'up';
     this.updateCamera(1, true); this.refreshPrompt(); this.publish(true);
   };
-  setPanel = (panel: Panel) => { if (panel && (this.world.baliRepairTransitionAge != null || this.world.uwaisScene != null || this.world.modernVoyageAge != null)) return; this.clearKeys(); this.world.player.isMoving=false; this.world.panel=panel; this.publish(); };
+  setPanel = (panel: Panel) => { if (panel && (this.world.baliRepairTransitionAge != null || this.world.uwaisScene != null || this.world.modernVoyageAge != null || this.world.lombokCutsceneAge != null)) return; this.clearKeys(); this.world.player.isMoving=false; this.world.panel=panel; this.publish(); };
   toggleMute = () => {this.world.muted=!this.world.muted;soundEngine.muted=this.world.muted;this.publish(true);};
   toggleMotion = () => {this.world.reducedMotion=!this.world.reducedMotion;this.publish(true);};
   reset = () => {

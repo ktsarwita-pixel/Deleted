@@ -93,6 +93,41 @@ export function renderLombok(c:CanvasRenderingContext2D,w:GameWorld,v:Viewport) 
   for(let yy=140;yy<220;yy+=20){R(c,230,yy,4,8,'#536c68');R(c,305,yy,4,8,'#536c68');}
   drawModernFerry(c,307,158,w.time,!w.reducedMotion);
   R(c,228,220,82,16,'#264d4d');text(c,'BALI',269,228,'#f7e7b1',10);
+  // A working farm town: raised strawberry beds, irrigation channels and red fences.
+  R(c,0,565,1440,195,'#76955e');
+  for(let x=0;x<1440;x+=48) for(let y=568;y<760;y+=22) R(c,x+(y%3)*5,y,5,2,'#a6b97d');
+  for(let plot=0;plot<5;plot++) {
+    const cx=[180,450,750,1050,1270][plot], left=cx-118, picked=(w.strawberryPicked??[]).includes(`strawberry_${plot}`);
+    R(c,left,568,236,136,'#698351');R(c,left+4,572,228,128,'#98714d');
+    for(let row=0;row<4;row++) {const yy=578+row*29;
+      R(c,left+7,yy+20,222,5,'#755338');R(c,left+7,yy+17,222,3,'#b78b5b');
+      for(let col=0;col<10;col++){const xx=left+15+col*21+(row%2)*5;
+        R(c,xx-4,yy+8,12,3,'#315b37');R(c,xx-2,yy+4,7,7,'#427d42');R(c,xx+3,yy+6,5,4,'#76a755');
+        if(!picked){R(c,xx,yy+11,5,6,'#b72f36');R(c,xx+1,yy+12,4,4,'#f2554c');R(c,xx+1,yy+13,1,1,'#ffe38c');R(c,xx+4,yy+15,1,1,'#ffd88a');}
+        else R(c,xx+1,yy+11,3,2,'#83a55b');
+      }
+    }
+    // Fence rails leave a walkable opening facing the road.
+    for(let side of [left,left+231]){R(c,side,567,5,136,'#9d352e');for(let yy=570;yy<700;yy+=30){R(c,side-2,yy,9,4,'#e96958');R(c,side-1,yy+4,7,12,'#bf4338');}}
+    for(let xx=left;xx<left+236;xx+=24){R(c,xx,699,5,12,'#a53630');R(c,xx-1,698,7,3,'#f17964');}R(c,left,703,236,3,'#d05142');
+    R(c,left+8,573,42,10,'#634735'); text(c,picked?'SUDAH':'KEBUN',left+29,578,'#f5dcb1',5);
+  }
+  // Wira's claimed shop stands out among the Sasak houses.
+  R(c,701,309,138,58,'#765043');R(c,706,313,128,50,'#efc99c');
+  R(c,704,316,132,15,'#963d37');
+  for(let k=0;k<8;k++){R(c,706+k*16,316,8,14,'#f8e5c1');R(c,714+k*16,316,8,14,'#d95850');}
+  R(c,712,337,31,22,'#416c69');R(c,716,340,23,15,'#b4d9cc');R(c,775,337,36,22,'#416c69');R(c,778,340,30,15,'#b4d9cc');
+  R(c,748,333,22,34,'#473b31');R(c,752,336,14,30,'#937151');R(c,762,351,2,2,'#f5db91');
+  R(c,699,290,144,23,'#593d31');R(c,702,293,138,17,'#f4dfb9');
+  text(c,w.lombokShopOpened?'STRAWBERRY WIRA':'RUKO KOSONG',771,301,'#9f3536',w.lombokShopOpened?7:8);
+  R(c,708,361,25,5,'#594230');R(c,711,357,6,4,'#e54c47');R(c,719,357,6,4,'#eb6452');R(c,727,357,6,4,'#d73f3e');
+  // Citizens use the same pixel characters as the rest of the game.
+  const residents=[{x:120,y:408},{x:330,y:402},{x:510,y:410},{x:650,y:410},{x:900,y:406},{x:1100,y:408},{x:1310,y:410},{x:95,y:555},{x:360,y:554},{x:610,y:555},{x:920,y:554},{x:1190,y:555},{x:1370,y:555}];
+  residents.forEach((npc,i)=>{
+    const walking=!w.reducedMotion && i%3===0, dx=walking?Math.sin(w.time*.55+i)*12:0;
+    const img=getFrame({who: i%2?'wira':'pak_rt',dir:i%2?'right':'left',pose:walking?'walk':'stand',frame:Math.floor(w.time*1.5+i)%8,blink:false,holding:false,newShoes:false,flutter:0,breath:0,mouth:false,glance:0,sway:0});
+    R(c,npc.x+dx-11,npc.y-3,22,4,'#334a3480');c.drawImage(img,npc.x+dx-27,npc.y-72,54,72);
+  });
   const p=w.player; const frame=getFrame({who:'wira',dir:p.dir,pose:p.isMoving?'walk':'stand',frame:Math.floor(p.animFrame/10.5)%8,blink:false,holding:false,newShoes:p.hasNewShoes,flutter:0,breath:0,mouth:false,glance:0,sway:0});
   R(c,p.x-15,p.y-3,30,5,'#253f3580');c.drawImage(frame,p.x-36,p.y-96,72,96);
   c.setTransform(1,0,0,1,0,0);
@@ -200,11 +235,12 @@ function harborBackdrop(c:CanvasRenderingContext2D, t:number, departing:boolean,
   R(c,x+36,228,108,17,'#315752');R(c,x+39,230,102,13,'#476e61');text(c,island,x+90,237,'#f9e5ae',8);
 }
 function gangway(c:CanvasRenderingContext2D,x1:number,y1:number,x2:number,y2:number) {
-  c.strokeStyle='#535f58';c.lineWidth=5;c.beginPath();c.moveTo(x1,y1+3);c.lineTo(x2,y2+3);c.stroke();
-  c.strokeStyle='#e4d5ad';c.lineWidth=3;c.beginPath();c.moveTo(x1,y1);c.lineTo(x2,y2);c.stroke();
-  for(let i=1;i<6;i++){const u=i/6,x=x1+(x2-x1)*u,y=y1+(y2-y1)*u;R(c,x,y-1,2,3,'#a2906e');}
-  c.strokeStyle='#c7c9ae';c.lineWidth=1;c.beginPath();c.moveTo(x1,y1-7);c.lineTo(x2,y2-7);c.stroke();
-  for(let i=0;i<=4;i++){const u=i/4,x=x1+(x2-x1)*u,y=y1+(y2-y1)*u;R(c,x,y-7,1,7,'#d6d5b9');}
+  const dx=x2-x1,dy=y2-y1,len=Math.hypot(dx,dy); if(len<1)return;
+  c.save(); c.translate(x1,y1); c.rotate(Math.atan2(dy,dx));
+  R(c,0,1,len,5,'#4c5a57');R(c,0,-1,len,3,'#e8d9b4');
+  for(let x=5;x<len;x+=7)R(c,x,-1,1,3,'#9a8e76');
+  R(c,0,-9,len,1,'#d9d8c2');for(let x=1;x<len;x+=12)R(c,x,-9,1,9,'#c8cbb7');
+  R(c,0,0,3,3,'#59635d');R(c,len-3,0,3,3,'#59635d');c.restore();
 }
 function harborWake(c:CanvasRenderingContext2D,x:number,t:number,strength:number,reduced:boolean) {
   if(strength<=0)return;
