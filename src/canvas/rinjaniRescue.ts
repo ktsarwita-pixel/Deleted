@@ -1,3 +1,4 @@
+import { crashPose, crashPoint, CRASH_AIRCRAFT_SCALE, CRASH_IMPACT_TIME, CRASH_GROUND_Y } from '../game/rinjaniCrash';
 import { RINJANI_FIRES, RINJANI_LAKE } from '../game/rinjaniMission';
 import { R, poly, text, getBackground } from './backgrounds';
 import { drawCharacter, getFrame } from './sprites';
@@ -14,7 +15,8 @@ const clamp=(v:number)=>Math.max(0,Math.min(1,v));
 const ease=(v:number)=>{v=clamp(v);return v*v*(3-2*v);};
 
 /** Crisp, layered firefighting helicopter. All components share the same aircraft rig. */
-function helicopter(c:CanvasRenderingContext2D,x:number,y:number,scale:number,t:number,reduced:boolean,door=0,crew=false,bank=0,w?:GameWorld,cabinActor?:()=>void) {
+function helicopter(c:CanvasRenderingContext2D,x:number,y:number,scale:number,t:number,reduced:boolean,door=0,crew=false,bank=0,w?:GameWorld,cabinActor?:()=>void,rotorStopped=false) {
+ const rotorStatic=reduced||rotorStopped;
  c.save();c.translate(Math.round(x),Math.round(y));c.rotate(reduced?0:bank);c.scale(scale,scale);
  // Far skid and supports are behind the hull; near skid is painted last.
  // Far landing gear is offset in depth; the near skid is added over the cabin.
@@ -31,10 +33,10 @@ function helicopter(c:CanvasRenderingContext2D,x:number,y:number,scale:number,t:
  poly(c,[[-105,-21],[-87,-23],[-81,-21],[-87,-18],[-104,-17]],'#4e3531');R(c,-103,-22,17,2,'#e08a68');
  // Counter-torque rotor spins around a fixed centre instead of flickering blocks.
  R(c,-105,-29,4,12,'#283937');
- c.save();c.translate(-103,-24);c.rotate(reduced?0:t*14);
+ c.save();c.translate(-103,-24);c.rotate(rotorStatic?0:t*14);
  R(c,-1,-10,2,20,'#d6dbca');R(c,-9,-1,18,2,'#eee3ca');R(c,-2,-2,4,4,'#344642');c.restore();
- if(!reduced){c.save();c.globalAlpha=.14;R(c,-114,-34,22,20,'#dce8d5');c.restore();}
- const spin=reduced?0:Math.sin(t*18);
+ if(!rotorStatic){c.save();c.globalAlpha=.14;R(c,-114,-34,22,20,'#dce8d5');c.restore();}
+ const spin=rotorStatic?0:Math.sin(t*18);
  // Aerodynamic cabin: roof, rounded nose, side belly, underside and highlights.
  // Roof and nose bevels create an oblique, dimensional hull silhouette.
  poly(c,[[-45,-23],[-39,-34],[-25,-42],[14,-45],[35,-39],[49,-31],[58,-20],[62,-10],[59,-1],[48,6],[23,10],[-27,9],[-44,3],[-50,-8]],'#303130');
@@ -105,8 +107,8 @@ function helicopter(c:CanvasRenderingContext2D,x:number,y:number,scale:number,t:
  R(c,-43,10,94,4,'#222e30');R(c,-44,8,7,4,'#c9c5ac');R(c,43,8,9,4,'#c9c5ac');R(c,-36,10,76,1,'#a7aaa0');
  // Rotor hub and translucent multi-blade disk: varying foreshortening, not resizing the aircraft.
  R(c,-11,-46,5,8,'#4b514c');R(c,-14,-49,12,4,'#273536');R(c,-11,-50,6,2,'#aaa99a');
- const span=reduced?89:82+Math.round(Math.abs(spin)*27);
- if(!reduced){c.save();c.globalAlpha=.22;R(c,-span,-50,span*2,6,'#dfe8d3');R(c,-span+15,-52,span*2-30,2,'#eef0d7');c.restore();}
+ const span=rotorStatic?89:82+Math.round(Math.abs(spin)*27);
+ if(!rotorStatic){c.save();c.globalAlpha=.22;R(c,-span,-50,span*2,6,'#dfe8d3');R(c,-span+15,-52,span*2-30,2,'#eef0d7');c.restore();}
  R(c,-6,-53,3,4,'#393e39');R(c,-17,-50,21,2,'#b7b8a4');R(c,-13,-51,13,2,'#374441');
  R(c,-span,-48,span-9,2,'#3b4948');R(c,0,-48,span,2,'#dfdfc8');R(c,-span+7,-49,Math.max(4,span-20),1,'#eee9d3');R(c,13,-49,Math.max(4,span-22),1,'#687875');
  c.restore();
@@ -351,8 +353,8 @@ export function renderRinjaniMission(c:CanvasRenderingContext2D,w:GameWorld,v:Vi
   for(let j=0;j<8;j++){const p=still?j/8:(anim*1.3+j/8)%1;R(c,impactX-30+p*60,impact+4+(j%3)*2,4+j%3*2,2,'#e5f4de');}
  }
  if(m.action==='refill'){
-  const length=12+43*ease(m.actionAge/.7);R(c,hx-3,hy+9,3,length,'#324e50');R(c,hx,hy+9,1,length,'#9eb6a6');R(c,hx-6,hy+length+6,9,7,'#c4ceba');
-  for(let j=0;j<5;j++){const phase=still?j/5:(anim*1.2+j/5)%1;c.save();c.globalAlpha=(1-phase)*.8;R(c,hx-5-phase*20,hy+length+13+phase*3,10+phase*40,2,'#dff1d8');c.restore();}
+  const targetLength=Math.max(12,RINJANI_LAKE.y-(hy+16)),length=12+(targetLength-12)*ease(m.actionAge/.7);R(c,hx-3,hy+9,3,length,'#324e50');R(c,hx,hy+9,1,length,'#9eb6a6');R(c,hx-6,hy+length+6,9,7,'#c4ceba');
+  if(m.actionAge>=.6)for(let j=0;j<5;j++){const phase=still?j/5:(anim*1.2+j/5)%1;c.save();c.globalAlpha=(1-phase)*.8;R(c,hx-5-phase*20,RINJANI_LAKE.y+phase*3,10+phase*40,2,'#dff1d8');c.restore();}
  }
  // Rotor wash and a gentle hover make the aircraft feel airborne; no floating ground shadow.
  if(!still)for(let i=0;i<7;i++){const q=(anim*.8+i/7)%1;c.save();c.globalAlpha=.18*(1-q);R(c,hx-15-q*52,hy+31+q*10,10+q*30,2,'#dae8cd');R(c,hx+15+q*24,hy+31+q*10,10+q*25,2,'#dae8cd');c.restore();}
@@ -395,27 +397,47 @@ export function renderRinjaniDream(c:CanvasRenderingContext2D,w:GameWorld,v:View
    c.save();c.globalAlpha=1-ease(wake/1.25);R(c,0,0,width,height,'#000000');c.restore();return;
  }
  const k=Math.max(.01,Math.min(width/700,height/400));c.save();c.translate((width-700*k)/2,(height-400*k)/2);c.scale(k,k);c.beginPath();c.rect(0,0,700,400);c.clip();
- R(c,0,0,700,400,'#9bc0ba');R(c,0,120,700,100,'#d7caa7');
- const drift=still?0:age*12;
- for(let i=0;i<7;i++){const x=((i*131+drift*(.4+i%3*.1))%850)-70,y=38+(i*27)%100;R(c,x,y,80,5,'#c5d9c8');R(c,x+18,y-5,43,5,'#e8e9d2');}
- poly(c,[[0,269],[71,240],[142,249],[218,213],[289,240],[358,207],[432,230],[500,195],[566,220],[633,201],[700,226],[700,400],[0,400]],'#789488');
+ const pose=crashPose(age,still),ground=CRASH_GROUND_Y;
+ // Terrain drifts beneath the returning aircraft, then settles at impact.
+ const travel=still?0:Math.min(age,CRASH_IMPACT_TIME)*12;
+ R(c,0,0,700,400,'#9bc0ba');R(c,0,93,700,53,'#b5ccba');R(c,0,146,700,52,'#d7caa7');
+ for(let i=0;i<8;i++){const x=((i*131+travel*(.35+i%3*.1))%850)-70,y=34+(i*27)%100;R(c,x,y,80,5,'#c5d9c8');R(c,x+18,y-5,43,5,'#e8e9d2');R(c,x+32,y-8,25,3,'#f2edda');R(c,x+40,y+5,45,2,'#a5c5b6');}
+ poly(c,[[0,261],[71,235],[142,245],[218,209],[289,236],[358,203],[432,228],[500,191],[566,218],[633,197],[700,223],[700,400],[0,400]],'#789488');
  poly(c,[[0,293],[90,257],[173,273],[251,239],[334,272],[412,236],[491,260],[571,239],[648,254],[700,244],[700,400],[0,400]],'#62816c');
  poly(c,[[0,329],[75,307],[148,320],[235,295],[320,316],[399,293],[488,313],[566,293],[644,310],[700,296],[700,400],[0,400]],'#557b59');
- for(let i=0;i<45;i++){const x=((i*59+drift*1.5)%780)-30,y=315+(i*17)%35;R(c,x,y,13+i%3*4,4,i%2?'#416b4b':'#85a16e');R(c,x+4,y-5,7,6,i%2?'#547d50':'#a1b57e');}
- poly(c,[[0,366],[90,350],[170,360],[250,345],[335,361],[427,347],[520,360],[603,346],[700,354],[700,400],[0,400]],'#779563');R(c,0,382,700,18,'#537657');
- const trouble=ease((age-3)/2),fall=ease((age-5.5)/2.9),crash=age>=8.4;
- const hx=420-age*11,hy=178+fall*185+(crash?0:(still?0:Math.sin(age*2)*2));
+ // Forest layers and tiled farm roofs, painted behind the aircraft and ground.
+ for(let i=0;i<48;i++){const x=((i*59+travel*1.1)%790)-45,y=308+(i*17)%36;R(c,x+6,y-5,3,9,'#665a43');R(c,x,y-13,15+i%3*3,9,i%2?'#416b4b':'#6b9060');R(c,x+4,y-16,8,5,i%2?'#638a5a':'#a1b57e');}
+ for(let i=0;i<5;i++){const x=((i*162+travel*.8)%850)-60,y=340+(i%2)*5;R(c,x-3,y,46,3,'#425e46');R(c,x,y-13,34,13,'#c9ab82');R(c,x+23,y-11,7,11,'#654c3c');R(c,x+6,y-10,8,6,'#6b8e87');poly(c,[[x-5,y-13],[x+6,y-23],[x+29,y-23],[x+40,y-13]],'#804b3d');R(c,x+5,y-21,24,2,'#d69570');R(c,x-4,y-14,42,2,'#5b4133');}
+ poly(c,[[0,366],[90,350],[170,360],[250,345],[335,361],[427,347],[520,360],[603,346],[700,354],[700,400],[0,400]],'#779563');
+ // Continuous level landing surface, visible beneath every skid on impact.
+ R(c,0,ground,700,13,'#708a5c');R(c,0,ground+12,700,19,'#496f51');
+ for(let i=0;i<60;i++){const x=((i*73+travel*1.6)%760)-30,y=ground+1+(i*11)%10;R(c,x,y,5+(i%4)*4,1,i%2?'#a3b87e':'#4d7654');}
+ for(let i=0;i<18;i++){const x=((i*97+travel*1.6)%760)-30;R(c,x,ground-3,2,4,'#b9c28b');R(c,x+4,ground-2,2,3,'#527551');}
+ // A growing shadow stays on the ground; it never follows the aircraft through the sky.
+ const altitude=Math.max(0,ground-(pose.y+20));c.save();c.globalAlpha=.28*(1-Math.min(1,altitude/240)*.65);R(c,pose.x-52,ground-2,104,4,'#2f4d3c');R(c,pose.x-38,ground-4,75,3,'#38573f');c.restore();
  if(age>=3){
-   // A distinct engine fire begins only after three seconds of normal flight.
-   for(let i=0;i<12;i++){const rise=still?i*6:(age*(14+i%3*3)+i*11)%100;const x=hx+20+rise*.75+(i%3)*5,y=hy-52-rise*.43;c.save();c.globalAlpha=(1-rise/125)*.65;R(c,x,y,13+i%3*3,9,'#505c56');R(c,x+3,y-4,10,5,'#85877a');c.restore();}
-   if(!still)for(let i=0;i<9;i++){const q=(age*35+i*17)%90;R(c,hx+20+q,hy-43+Math.sin(i*3+age)*8+q*.18,3,3,'#f2b45e');}
+   // Smoke is emitted from previous aircraft positions, not glued to an arbitrary
+   // screen offset, so it trails behind the falling/tilting engine naturally.
+   for(let i=0;i<18;i++){
+     const lag=still?i*.055:((age*.7+i*.067)%1)*1.6,then=Math.max(3,age-lag),previous=crashPose(then,still),source=crashPoint(previous.x,previous.y,previous.bank,-6,-42),rise=lag*35;
+     c.save();c.globalAlpha=.57*ease((age-3)/.35)*(1-Math.min(1,lag/1.7));const x=source.x+lag*17+(i%3)*3,y=source.y-rise;R(c,x-7,y,12+i%3*4,8+i%2*3,'#59625b');R(c,x-4,y-4,9+i%3*3,5,'#8a8e7f');c.restore();
+   }
  }
- if(crash){c.save();c.globalAlpha=.35;R(c,hx-85,hy+13,175,9,'#314e3c');c.restore();for(let i=0;i<8;i++){const x=hx-65+i*20,y=hy+13-(i%3)*4;R(c,x,y,9,5,'#8a7150');R(c,x+3,y-4,7,4,'#c1a279');}}
- c.save();c.translate(hx,hy);c.scale(-1,1);helicopter(c,0,0,1.28,age,still||crash,0,true,still?fall*.25:trouble*Math.sin(age*7)*.035+fall*.25,w);c.restore();
- if(age>=3){for(let i=0;i<5;i++){const x=hx+2+i*8,y=hy-44-(i%2)*5,h=9+(still?3:Math.floor((Math.sin(age*10+i*2)+1)*5));poly(c,[[x,y],[x+3,y-h],[x+7,y-3],[x+10,y]],'#bb452d');poly(c,[[x+2,y],[x+5,y-h*.65],[x+8,y]],'#ffd078');}}
- if(crash){for(let i=0;i<7;i++){const rise=still?i*7:((age-8.4)*12+i*11)%70;c.save();c.globalAlpha=.55*(1-rise/100);R(c,hx+5+i%3*8+rise*.3,hy-50-rise,17,10,'#77796b');c.restore();}}
+ // Impact dust is behind the wreck; foreground dust and sparks are painted later.
+ if(pose.crashed){const q=clamp(pose.impact/.85);for(let i=0;i<9;i++){const side=i%2?1:-1,x=pose.x+side*(18+q*(20+i*4)),y=ground-2-q*(7+i%3*5);c.save();c.globalAlpha=.48*(1-q);R(c,x,y,12+i%3*5,6,'#b9aa82');R(c,x+3,y-4,9,4,'#ddc7a1');c.restore();}}
+ c.save();c.translate(pose.x,pose.y);c.scale(-1,1);helicopter(c,0,0,CRASH_AIRCRAFT_SCALE,age,still,0,true,pose.bank,w,undefined,pose.crashed);c.restore();
+ if(age>=3){
+   const source=crashPoint(pose.x,pose.y,pose.bank,-6,-42);
+   for(let i=0;i<6;i++){const x=source.x-13+i*5,y=source.y+3-(i%2)*3,h=9+(still?3:Math.floor((Math.sin(age*11+i*2)+1)*4));poly(c,[[x,y],[x+2,y-h*.6],[x+4,y-h],[x+6,y-h*.45],[x+9,y]],'#ae3d2b');poly(c,[[x+2,y],[x+4,y-h*.6],[x+7,y]],'#f9b85c');R(c,x+3,y-4,2,4,'#ffe096');}
+   if(!still)for(let i=0;i<7;i++){const q=(age*31+i*17)%65;R(c,source.x+q*.7+(i%2)*4,source.y-q*.35,2,2,'#ffd27a');}
+ }
+ if(pose.crashed){
+   const q=clamp(pose.impact/.85);
+   for(let i=0;i<11;i++){const side=i%2?1:-1,x=pose.x+side*(10+q*(22+i*4)),y=ground-1-q*(3+i%4*3);c.save();c.globalAlpha=.7*(1-q);R(c,x,y,9+i%3*4,5,'#c1ad83');R(c,x+2,y-3,7,3,'#e1c99b');c.restore();}
+   if(!still&&pose.impact<.5)for(let i=0;i<8;i++){const u=pose.impact/.5,x=pose.x-18-i*5-u*(12+i*4),y=ground-3-Math.sin(u*Math.PI)*(5+i*2);R(c,x,y,3,2,'#ffcc71');}
+ }
  R(c,0,0,700,19,'#1a2c2c');R(c,0,382,700,18,'#1a2c2c');
- text(c,age<3?'PULANG KE LOMBOK':age<8.4?'DARURAT · HELIKOPTER TERBAKAR':'',350,11,'#f4e5bd',9);
+ text(c,age<3?'PULANG KE LOMBOK':age<CRASH_IMPACT_TIME?'DARURAT · HELIKOPTER TERBAKAR':'',350,11,'#f4e5bd',9);
  c.restore();
  if(age>=9){c.save();c.globalAlpha=ease((age-9)/2);R(c,0,0,width,height,'#000000');c.restore();}
 }

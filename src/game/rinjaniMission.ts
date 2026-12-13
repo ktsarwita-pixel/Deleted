@@ -10,7 +10,7 @@ export function restoreRinjaniMission(data:unknown):RinjaniMission|null {
  const fires=d.fires.map(n=>clamp(n,0,100));
  return {x:clamp(d.x!,65,935),y:clamp(d.y!,120,470),water:clamp(Number(d.water)||0,0,100),fires,action:null,actionAge:0,target:-1,complete:fires.every(n=>n<=0),facing:d.facing===-1?-1:1};
 }
-export function missionTarget(m:RinjaniMission):number {let best=-1,dist=105;RINJANI_FIRES.forEach((f,i)=>{const d=Math.hypot(m.x-f.x,m.y+52-f.y);if(m.fires[i]>0&&d<dist){best=i;dist=d;}});return best;}
+export function missionTarget(m:RinjaniMission):number {let best=-1,dist=105;RINJANI_FIRES.forEach((f,i)=>{const d=Math.hypot(m.x-f.x,m.y+52-f.y);if(m.fires[i]>0&&f.y>=m.y+18&&d<dist){best=i;dist=d;}});return best;}
 export function nearRinjaniLake(m:RinjaniMission):boolean {return ((m.x-RINJANI_LAKE.x)/105)**2+((m.y+55-RINJANI_LAKE.y)/38)**2<1;}
 export function missionAction(m:RinjaniMission):boolean {
  if(m.complete||m.action)return false;

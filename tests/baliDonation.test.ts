@@ -329,3 +329,19 @@ test('Rinjani return crash, four seconds of black, wake-up and persistence', asy
  assert.equal(w.rinjaniDreamAge,null);assert.equal(w.scene,'house');assert.equal(w.player.x,285);assert.equal(w.player.y,365);assert.match(w.dialogue!.text,/mimpi/);assert.equal(w.player.rupiah,4_500_000);assert.deepEqual(w.fires.map(f=>f.intensity),before);
  const restored=new GameEngine();assert.equal(restored.world.scene,'house');assert.ok(restored.world.rinjaniDreamAge==null);assert.equal(restored.world.rinjaniMissionComplete,true);restored.world.scene='lombok';restored.world.dialogue=null;restored.update(1);assert.equal(restored.world.rinjaniEvacuation,false);
 });
+
+
+test('crash rig stays above the ground, contacts the skid and settles continuously', async () => {
+ const {crashPose,crashPoint,CRASH_GROUND_Y,CRASH_IMPACT_TIME}=await import('../src/game/rinjaniCrash');
+ for(const reduced of [false,true]) {
+  for(let i=0;i<=1100;i++){const t=i/100,p=crashPose(t,reduced);for(const x of [-44,52])for(const y of [8,14])assert.ok(crashPoint(p.x,p.y,p.bank,x,y).y<=CRASH_GROUND_Y+.0001,`skid clips at ${t}`);}
+  const impact=crashPose(CRASH_IMPACT_TIME,reduced),contact=crashPoint(impact.x,impact.y,impact.bank,52,14);assert.ok(Math.abs(contact.y-CRASH_GROUND_Y)<.001);
+  const before=crashPose(CRASH_IMPACT_TIME-.001,reduced),after=crashPose(CRASH_IMPACT_TIME+.001,reduced);assert.ok(Math.hypot(before.x-after.x,before.y-after.y)<1);
+  assert.equal(crashPose(10,reduced).x,crashPose(11,reduced).x);
+ }
+});
+
+test('water can only target fires below the helicopter', async () => {
+ const {newRinjaniMission,missionTarget,RINJANI_FIRES}=await import('../src/game/rinjaniMission');const m=newRinjaniMission();
+ m.x=RINJANI_FIRES[0].x;m.y=RINJANI_FIRES[0].y+3;m.fires=[100,0,0];assert.equal(missionTarget(m),-1);m.y=RINJANI_FIRES[0].y-52;assert.equal(missionTarget(m),0);
+});
