@@ -203,7 +203,7 @@ export function renderLombok(c:CanvasRenderingContext2D,w:GameWorld,v:Viewport) 
     R(c,702,292,136,16,open?'#fff0cf':'#c4b396');R(c,703,293,134,1,'#fff6dc');R(c,703,307,134,1,'#c7936c');
     if(open){
       for(const bx of [708,830]){R(c,bx-3,297,7,7,'#ad3034');R(c,bx-2,296,5,6,'#e9544a');R(c,bx-1,294,3,2,'#538549');R(c,bx-1,299,1,1,'#ffe3a1');}
-      pixelLabel(c,'STRAWBERRY WIRA',769,300,'#983435',1);
+      pixelLabel(c,`STRAWBERRY ${(w.avatar?.name??'Wira').toUpperCase().slice(0,10)}`,769,300,'#983435',1);
     } else {pixelLabel(c,'RUKO KOSONG',770,300,'#665545',1);R(c,706,294,1,13,'#aa9378');R(c,829,294,1,13,'#aa9378');}
     // Deep striped canvas awning: scallops, rods and cast shadow.
     R(c,702,314,136,3,'#6b4031');
@@ -559,7 +559,7 @@ function renderPassage(c:CanvasRenderingContext2D,age:number,returning:boolean,r
   for(let i=0;i<18;i++){const x=((i*91-drift*37)%780+780)%780-35;
     R(c,Math.round(x),316+(i*23)%67,18+(i%5)*8,2,i%2?'#87c6bf':'#c6e5d8');}
 }
-export function renderModernVoyage(c:CanvasRenderingContext2D,w:number,h:number,age:number,returning:boolean,reduced:boolean){
+export function renderModernVoyage(c:CanvasRenderingContext2D,w:number,h:number,age:number,returning:boolean,reduced:boolean,playerName='Wira'){
   c.setTransform(1,0,0,1,0,0); c.imageSmoothingEnabled=false;
   R(c,0,0,w,h,'#133c48');
   const origin=returning?'LOMBOK':'BALI', destination=returning?'BALI':'LOMBOK';
@@ -641,6 +641,6 @@ export function renderModernVoyage(c:CanvasRenderingContext2D,w:number,h:number,
   if(cutDistance<.22){c.save();c.globalAlpha=1-cutDistance/.22;R(c,0,0,w,h,'#173d45');c.restore();}
   R(c,0,0,w,36,'#172e32');R(c,0,h-36,w,36,'#172e32');
   text(c,`${origin}  →  ${destination}`,w/2,19,'#f9e7b8',13);
-  const caption=age<2.3?'WIRA NAIK KE KAPAL':age<3.4?'BERSIAP BERANGKAT':age<6?'KAPAL MENINGGALKAN DERMAGA':age<13?'MENYEBERANGI SELAT LOMBOK':age<15.65?'KAPAL MENDEKATI DERMAGA':age<16.8?'KAPAL BERSANDAR':'WIRA TURUN KE DERMAGA';
+  const caption=age<2.3?`${playerName.toUpperCase()} NAIK KE KAPAL`:age<3.4?'BERSIAP BERANGKAT':age<6?'KAPAL MENINGGALKAN DERMAGA':age<13?'MENYEBERANGI SELAT LOMBOK':age<15.65?'KAPAL MENDEKATI DERMAGA':age<16.8?'KAPAL BERSANDAR':`${playerName.toUpperCase()} TURUN KE DERMAGA`;
   text(c,caption,w/2,h-18,'#f9e7b8',10);
 }

@@ -7,11 +7,12 @@ import { BALI_REPAIR_COST } from './game/baliDonation';
 import { BALI_SIZE, CUTSCENE, LOMBOK_SIZE, VILLAGE_SIZE } from './canvas/worldData';
 import { renderGameWorld, warmupWorldAssets } from './canvas/pixelRenderer';
 import { getFrame, warmupSprites } from './canvas/sprites';
-import { HAIRS, OUTFITS, SKINS, normalizeAvatar, type Avatar } from './game/avatar';
+import { HAIRS, OUTFITS, SKINS, normalizeAvatar, playerText, type Avatar } from './game/avatar';
 import { warmupTrees } from './canvas/trees';
 import { Icon, type IconName } from './components/Icon';
 import { BigBucketPixelIcon, FireFlameIcon, NewShoesPixelIcon, NormalBucketPixelIcon, PortraitPixelArt, RupiahCoinIcon } from './components/PixelIcons';
 import { Modal } from './components/Modal';
+import { BadEndingArt } from './components/BadEndingArt';
 import { WarungBudiModal } from './components/WarungBudiModal';
 import { EMOTE_OPTIONS, EmoteWheel } from './components/EmoteWheel';
 import { formatRupiah } from './utils/formatRupiah';
@@ -19,7 +20,7 @@ import { formatRupiah } from './utils/formatRupiah';
 function GameCanvas({ engine }: { engine: GameEngine }) {
   const ref = useRef<HTMLCanvasElement>(null);
   useEffect(() => engine.mount(ref.current!), [engine]);
-  return <canvas ref={ref} className="game-canvas" tabIndex={0} aria-label="Area permainan Wira. Gunakan WASD atau tombol panah untuk bergerak, E untuk berinteraksi. Klik tanah untuk berjalan."
+  return <canvas ref={ref} className="game-canvas" tabIndex={0} aria-label={`Area permainan ${engine.world.avatar?.name ?? 'Wira'}. Gunakan WASD atau tombol panah untuk bergerak, E untuk berinteraksi. Klik tanah untuk berjalan.`}
     onPointerDown={e => { e.currentTarget.focus({ preventScroll: true }); engine.clickCanvas(e.clientX, e.clientY, e.pointerType === 'touch'); }} />;
 }
 
@@ -70,7 +71,7 @@ function currentMission(s: GameSnapshot): { number: string; title: string; descr
     if (s.aboardBoat) return { number:'PELABUHAN',title:'Di atas Perahu Bali!',description:'Perahu siap menyeberang ke Pulau Bali di petualangan berikutnya. Tekan E atau jalan ke kiri untuk turun ke dermaga.',button:'Turun ke dermaga',destination:'boat',icon:'pin' };
     return { number:'SELESAI',title:'Hutan kembali bernapas.',description:'Semua titik api sudah padam! Naik perahu di dermaga laut selatan danau untuk menuju Pulau Bali.',button:'Menuju perahu Bali',destination:'boat',icon:'pin' };
   }
-  if(!s.discovered) return { number:'01',title:'Ada sesuatu di luar...',description:'Wira mencium bau asap. Jelajahi rumah, lalu periksa keadaan di luar.',button:'Keluar rumah',destination:'exit',icon:'home' };
+  if(!s.discovered) return { number:'01',title:'Ada sesuatu di luar...',description:`${s.avatar.name} mencium bau asap. Jelajahi rumah, lalu periksa keadaan di luar.`,button:'Keluar rumah',destination:'exit',icon:'home' };
   if(s.scene==='house') return { number:'02',title:'Desa membutuhkanmu.',description:'Kembali ke luar dan lanjutkan perjalanan untuk menyelamatkan hutan.',button:'Keluar rumah',destination:'exit',icon:'home' };
   if(s.player.bucketType==='none') return { number:'02',title:'Siapkan perlengkapan.',description:'Kunjungi Warung Budi dan beli ember untuk mengambil air dari danau.',button:'Menuju Warung Budi',destination:'shop',icon:'bag' };
   if(!s.player.waterUnits) {
@@ -87,9 +88,9 @@ function currentMission(s: GameSnapshot): { number: string; title: string; descr
 
 function Sidebar({ state:s, engine }: { state:GameSnapshot; engine:GameEngine }) {
   const mission=currentMission(s);
-  return <aside className="sidebar" aria-label="Informasi dan misi Wira">
+  return <aside className="sidebar" aria-label={`Informasi dan misi ${s.avatar.name}`}>
     <div className="player-profile"><div className="profile-portrait"><PortraitPixelArt size={52} /></div><div><h2>{s.avatar.name}</h2><span>Warga Desa Rantau</span></div><span className="online-dot" title="Siap berpetualang" /></div>
-    <section className="wallet"><div className="section-label"><RupiahCoinIcon size={21} /><span>Uang Wira</span></div><strong key={s.player.rupiah} className="wallet-value">{formatRupiah(s.player.rupiah)}</strong></section>
+    <section className="wallet"><div className="section-label"><RupiahCoinIcon size={21} /><span>Uang {s.avatar.name}</span></div><strong key={s.player.rupiah} className="wallet-value">{formatRupiah(s.player.rupiah)}</strong></section>
     <section className="mission-section"><div className="section-heading"><span className="section-label"><Icon name="shield" size={16} />MISI SAAT INI</span><span className="chapter-number">{mission.number}</span></div><h3>{mission.title}</h3><p>{mission.description}</p>
       <button className="mission-button" disabled={!!s.dialogue} onClick={()=>engine.go(mission.destination)}>{s.walking?'Sedang berjalan...':mission.button}<Icon name="arrow" size={17} /></button>
     </section>
@@ -119,7 +120,7 @@ function VillageMap({ engine,state }: {engine:GameEngine;state:GameSnapshot}) {
     const world={...engine.world,scene:(inBali?'bali':inLombok?'lombok':'village') as 'bali'|'lombok'|'village',prompt:null,path:[],destination:null,effects:[],action:null,transition:0,reducedMotion:true,player:{...engine.world.player,x:state.scene==='house'?210:engine.world.player.x,y:state.scene==='house'?300:engine.world.player.y}};
     renderGameWorld(ctx,world,{x:mapSize.width/2,y:mapSize.height/2,width:745,height:mapH,scale:745/mapSize.width},{preview:true});
   },[engine,state.scene,state.progress,state.baliSignReplaced,state.player.x,state.player.y,inBali,inLombok,mapSize.width,mapSize.height,mapH]);
-  return <><p className="modal-description">{state.scene==='house'?'Kamu masih di dalam rumah. Keluar dahulu untuk menjelajahi desa.':inBali?'Peta Kota Singaraja: pilih pelabuhan, jalan rusak, atau posko donasi. Wira akan mencari jalan.':'Pilih tujuan di Desa Rantau, Pelabuhan Selatan, atau Hutan Gambut. Wira akan otomatis mencari jalan.'}</p>
+  return <><p className="modal-description">{playerText(state.scene==='house'?'Kamu masih di dalam rumah. Keluar dahulu untuk menjelajahi desa.':inBali?'Peta Kota Singaraja: pilih pelabuhan, jalan rusak, atau posko donasi. Wira akan mencari jalan.':'Pilih tujuan di Desa Rantau, Pelabuhan Selatan, atau Hutan Gambut. Wira akan otomatis mencari jalan.',state.avatar.name)}</p>
     <div className="village-map"><canvas ref={ref} width={745} height={mapH} aria-label={inBali?'Peta Kota Singaraja: pelabuhan, jalan rusak, dan posko donasi':'Peta Desa Rantau dengan rumah, warung, danau dan hutan'}/>
       {((inLombok ? [{id:'lombok_boat',label:'Kapal ke Bali',x:19,y:27,icon:'pin'}] : inBali ? [
         ...(state.uwaisMet ? [{id:'bali_ferry',label:'Kapal Lombok',x:76,y:27,icon:'pin'}] : []),
@@ -127,7 +128,7 @@ function VillageMap({ engine,state }: {engine:GameEngine;state:GameSnapshot}) {
         {id:'bali_road',label:'Jalan Rusak',x:39,y:65,icon:'shield'},
         {id:'bali_shop',label:'Posko Donasi',x:62,y:49,icon:'bag'},
       ] : [
-        {id:'home',label:'Rumah Wira',x:8,y:22,icon:'home'},
+        {id:'home',label:`Rumah ${state.avatar.name}`,x:8,y:22,icon:'home'},
         {id:'shop',label:'Warung Budi',x:21,y:17,icon:'bag'},
         {id:'chief',label:'Posko RT',x:31,y:20,icon:'shield'},
         {id:'lake',label:'Danau',x:16,y:47,icon:'drop'},
@@ -136,14 +137,14 @@ function VillageMap({ engine,state }: {engine:GameEngine;state:GameSnapshot}) {
         {id:'stream',label:'Sungai Gambut',x:86,y:23,icon:'drop'},
         {id:'fire',label:state.progress===100?'Hutan aman':'Titik api',x:63,y:35,icon:'leaf'},
       ]) as {id:Destination;label:string;x:number;y:number;icon:IconName}[]).map(p=><button key={p.id} className="map-marker" style={{left:`${p.x}%`,top:`${p.y}%`}} disabled={state.scene==='house'||!!state.dialogue||(p.id==='fire'&&state.progress===100)} onClick={()=>engine.go(p.id)}><Icon name={p.icon} size={14}/>{p.label}</button>)}
-      {state.scene!=='house' && <span className="map-player" style={{left:`${state.player.x/mapSize.width*100}%`,top:`${state.player.y/mapSize.height*100}%`}} aria-label="Posisi Wira" title="Posisi Wira"><span>Wira</span></span>}
+      {state.scene!=='house' && <span className="map-player" style={{left:`${state.player.x/mapSize.width*100}%`,top:`${state.player.y/mapSize.height*100}%`}} aria-label={`Posisi ${state.avatar.name}`} title={`Posisi ${state.avatar.name}`}><span>{state.avatar.name}</span></span>}
     </div>
     {state.scene==='house'&&<button className="button button-primary map-exit" onClick={()=>engine.go('exit')}>Keluar rumah<Icon name="arrow" size={17}/></button>}
   </>;
 }
 
-function Help() {
-  return <><p className="modal-description">Kamu adalah Wira, warga Kalimantan. Mulai dari rumah, temukan sumber asap, dan bantu selamatkan hutan. Di ponsel, geser joystick untuk berjalan ke segala arah atau sentuh tujuan di peta.</p>
+function Help({name}:{name:string}) {
+  return <><p className="modal-description">Kamu adalah {name}, warga Kalimantan. Mulai dari rumah, temukan sumber asap, dan bantu selamatkan hutan. Di ponsel, geser joystick untuk berjalan ke segala arah atau sentuh tujuan di peta.</p>
     <div className="help-steps">{[
       ['01','Jelajahi rumah','Klik atau sentuh tanah untuk berjalan. Sentuh objek untuk otomatis mendekat dan berinteraksi, atau tekan E saat di dekatnya. Ambil tabungan sebelum keluar.'],
       ['02','Beli perlengkapan','Ember air Rp 12.000,00. Ember besar Rp 24.000,00 menampung dua kali air. Sepatu baru Rp 22.000,00 menambah kecepatan 20%.'],
@@ -166,8 +167,8 @@ function IslandTutorial({state,onClose}:{state:GameSnapshot;onClose:()=>void}) {
     tag:'PULAU KALIMANTAN',title:'Selamatkan hutan',intro:'Jelajahi rumah Wira, periksa asap di luar, lalu bantu padamkan kebakaran.',
     steps:[['Siapkan perlengkapan','Ambil tabungan jika perlu, lalu kunjungi Warung Budi dan beli ember air.'],['Ambil air','Dekati dermaga danau, lalu gunakan tombol interaksi untuk mengisi ember.'],['Padamkan api','Dekati titik api dan siram. Isi ulang saat air habis; padamkan 10 titik api untuk menyelesaikan misi.'],['Lanjutkan perjalanan','Setelah semua api padam, kunjungi perahu di dermaga selatan danau untuk berlayar ke Bali.']]
   };
-  return <div className="island-guide"><div className="island-guide-hero"><span>{guide.tag} · MISI PULAU</span><h3>{guide.title}</h3><p>{guide.intro}</p></div>
-    <ol>{guide.steps.map(([title,description],i)=><li key={title}><span className="island-guide-number">{String(i+1).padStart(2,'0')}</span><div><h4>{title}</h4><p>{description}</p></div></li>)}</ol>
+  return <div className="island-guide"><div className="island-guide-hero"><span>{guide.tag} · MISI PULAU</span><h3>{guide.title}</h3><p>{playerText(guide.intro,state.avatar.name)}</p></div>
+    <ol>{guide.steps.map(([title,description],i)=><li key={title}><span className="island-guide-number">{String(i+1).padStart(2,'0')}</span><div><h4>{title}</h4><p>{playerText(description,state.avatar.name)}</p></div></li>)}</ol>
     <div className="island-guide-tip"><strong>Cara bermain</strong><p>Gunakan WASD / tombol panah atau joystick untuk bergerak. Dekati objek dan tekan E atau tombol interaksi. Tombol misi membantu menuju tujuan.</p></div>
     <button className="button button-primary island-guide-done" onClick={onClose}>Mengerti, mulai petualangan <Icon name="arrow" size={16}/></button>
     <small>Ingin melihat lagi? Buka Panduan dan pilih panduan pulau.</small>
@@ -181,7 +182,7 @@ function PauseSettings({engine,state}:{engine:GameEngine;state:GameSnapshot}) {
     <button className="settings-row" onClick={engine.toggleMute}><span><Icon name={state.muted?'muted':'sound'}/>Efek suara</span><span className={`switch ${!state.muted?'on':''}`} role="switch" aria-checked={!state.muted} aria-label="Efek suara"><i/></span></button>
     <button className="settings-row" onClick={engine.toggleMotion}><span><Icon name="leaf"/>Kurangi gerakan dekoratif</span><span className={`switch ${state.reducedMotion?'on':''}`} role="switch" aria-checked={state.reducedMotion} aria-label="Kurangi gerakan dekoratif"><i/></span></button>
     <button className="button button-primary resume-button" onClick={()=>engine.setPanel(null)}><Icon name="play" size={17}/>Lanjutkan petualangan</button>
-    {!confirm?<button className="text-button reset-button" onClick={()=>setConfirm(true)}><Icon name="reset" size={16}/>Ulang dari awal</button>:<div className="reset-confirm"><p>Hapus progres dan mulai lagi dari rumah Wira?</p><div><button className="button button-secondary" onClick={()=>setConfirm(false)}>Batal</button><button className="button button-danger" onClick={engine.reset}>Ya, mulai ulang</button></div></div>}
+    {!confirm?<button className="text-button reset-button" onClick={()=>setConfirm(true)}><Icon name="reset" size={16}/>Ulang dari awal</button>:<div className="reset-confirm"><p>Hapus progres dan mulai lagi dari rumah {state.avatar.name}?</p><div><button className="button button-secondary" onClick={()=>setConfirm(false)}>Batal</button><button className="button button-danger" onClick={engine.reset}>Ya, mulai ulang</button></div></div>}
   </>;
 }
 
@@ -202,7 +203,7 @@ function MainMenu({engine,state,onPlay,onJoin,testMode}:{engine:GameEngine;state
   const [confirmNew,setConfirmNew]=useState(false);
   return <main className="start-menu"><div className="start-landscape" aria-hidden="true"><div className="start-sun"/><div className="start-hills start-hills-back"/><div className="start-hills start-hills-front"/><div className="start-water"/><div className="start-trees"/></div>
     <div className="start-content"><header className="start-brand"><FireFlameIcon size={34}/><span>KARHUTLA <small>KISAH DARI NUSANTARA</small></span></header>
-      <section className="start-card"><div className="start-kicker">PETUALANGAN PIXEL NUSANTARA</div><h1>Petualangan<br/><em>Wira.</em></h1><p className="start-description">Dari hutan Kalimantan hingga pesisir Lombok. Satu perjalanan, banyak cerita.</p>
+      <section className="start-card"><div className="start-kicker">PETUALANGAN PIXEL NUSANTARA</div><h1>Petualangan<br/><em>{state.avatar.name}.</em></h1><p className="start-description">Dari hutan Kalimantan hingga pesisir Lombok. Satu perjalanan, banyak cerita.</p>
       {screen==='main' && <div className="start-actions">
         <button className="start-primary" onClick={onPlay}><span><b>{state.saved?'Lanjutkan petualangan':'Mulai petualangan'}</b><small>{state.saved?'Lanjutkan progres tersimpan':'Bermain sendiri'}</small></span><Icon name="arrow" size={19}/></button>
         {state.saved && (!confirmNew?<button className="start-secondary" onClick={()=>setConfirmNew(true)}>Petualangan baru <Icon name="reset" size={16}/></button>:<div className="start-confirm"><p>Mulai baru akan menghapus progres tersimpan. Yakin?</p><div><button onClick={()=>setConfirmNew(false)}>Batal</button><button onClick={()=>{engine.reset();onPlay();}}>Ya, mulai baru</button></div></div>)}
@@ -226,7 +227,7 @@ export default function App() {
   const testMode = /(?:^|[?&/])test(?:[=&/]|$)/i.test(query);
   const leaveRoom=()=>{roomRef.current?.leave();roomRef.current=null;setRoom(null);};
   const joinRoom=(code:string,name:string)=>{
-    leaveRoom();setRoom({code,status:'connecting',count:0});setInGame(true);
+    leaveRoom();engine.setAvatar({...normalizeAvatar(engine.world.avatar), name:name.trim()||'Wira'});setRoom({code,status:'connecting',count:0});setInGame(true);
     roomRef.current=new MultiplayerRoom(engine,code,name,(status,count)=>setRoom({code,status,count}));
   };
   useEffect(()=>()=>roomRef.current?.leave(),[]);
@@ -295,7 +296,7 @@ export default function App() {
     catch { engine.notify('Peramban tidak mengizinkan layar penuh.'); }
   };
   const closePanel=()=>engine.setPanel(null);
-  const panelTitle=state.panel==='bad_ending'?'Akhir yang buruk':state.panel==='character'?'Buat karakter':state.panel==='island_tutorial'?'Panduan Pulau':state.panel==='strawberry_shop'?'Strawberry Wira':state.panel==='bali_donation'?'Posko Donasi Jalan':state.panel==='shop'?'Warung Budi':state.panel==='map'?(state.scene==='bali'?'Peta Kota Singaraja · Bali':state.scene==='lombok'?'Peta Pelabuhan Lombok':'Peta Desa Rantau'):state.panel==='help'?'Bekal petualanganmu':state.panel==='victory'?'Hutan kembali bernapas.':'Permainan dijeda';
+  const panelTitle=state.panel==='bad_ending'?'Akhir yang buruk':state.panel==='character'?'Buat karakter':state.panel==='island_tutorial'?'Panduan Pulau':state.panel==='strawberry_shop'?`Strawberry ${state.avatar.name}`:state.panel==='bali_donation'?'Posko Donasi Jalan':state.panel==='shop'?'Warung Budi':state.panel==='map'?(state.scene==='bali'?'Peta Kota Singaraja · Bali':state.scene==='lombok'?'Peta Pelabuhan Lombok':'Peta Desa Rantau'):state.panel==='help'?'Bekal petualanganmu':state.panel==='victory'?'Hutan kembali bernapas.':'Permainan dijeda';
   const canAct=!!state.prompt&&!state.dialogue&&!state.panel;
 
   if(!inGame) return <MainMenu engine={engine} state={state} onPlay={()=>setInGame(true)} onJoin={joinRoom} testMode={testMode}/>;
@@ -314,16 +315,16 @@ export default function App() {
     </header>
 
     <main id="permainan" className="main-content">
-      <div className="page-intro"><div><div className="eyebrow intro-eyebrow"><span/>SEBUAH PETUALANGAN PIXEL</div><h1>Petualangan Wira<span>.</span></h1><p>Rumah adalah awal. Hutan adalah tujuan.</p></div><div className="season"><Icon name="sun" size={29}/><div><span>Musim kemarau</span><small>Hari 01 di Kalimantan</small></div></div></div>
+      <div className="page-intro"><div><div className="eyebrow intro-eyebrow"><span/>SEBUAH PETUALANGAN PIXEL</div><h1>Petualangan {state.avatar.name}<span>.</span></h1><p>Rumah adalah awal. Hutan adalah tujuan.</p></div><div className="season"><Icon name="sun" size={29}/><div><span>Musim kemarau</span><small>Hari 01 di Kalimantan</small></div></div></div>
       <div className="workspace">
         <section className="game-console" ref={consoleRef} aria-label="Permainan Karhutla">
-          <div className="console-header"><div className="location"><Icon name={state.scene==='house'?'home':'pin'} size={17}/><strong>{state.scene==='house'?'Rumah Wira':state.scene==='bali'?'Kota Singaraja':state.scene==='lombok'?'Desa Rinjani':'Desa Rantau'}</strong><span className="location-divider"/><span className="location-caption">{state.scene==='house'?'Awal sebuah perjalanan':state.scene==='bali'?'Pulau Bali, Indonesia':state.scene==='lombok'?'Pulau Lombok, Indonesia':'Kalimantan, Indonesia'}</span></div><div className="console-tools"><span className="chapter">BAB {state.scene==='bali'?'03':state.discovered?'02':'01'}</span><button className="console-reset-button" onClick={()=>{setEmoteWheelOpen(false);setResetConfirmOpen(true);}} aria-label="Reset permainan" title="Ulang permainan dari awal"><Icon name="reset" size={13}/><span>Reset</span></button><button className="icon-button" onClick={toggleFullscreen} aria-label={isFullscreen?'Keluar layar penuh':'Layar penuh'}><Icon name="expand" size={17}/></button></div></div>
-          <div className="mobile-wallet"><span><RupiahCoinIcon size={19}/>Uang Wira</span><strong>{formatRupiah(state.player.rupiah)}</strong>{state.player.bucketType!=='none'&&<span className="mobile-water"><Icon name="drop" size={15}/>{state.player.waterUnits}/{state.player.maxWaterUnits}</span>}</div>
+          <div className="console-header"><div className="location"><Icon name={state.scene==='house'?'home':'pin'} size={17}/><strong>{state.scene==='house'?`Rumah ${state.avatar.name}`:state.scene==='bali'?'Kota Singaraja':state.scene==='lombok'?'Desa Rinjani':'Desa Rantau'}</strong><span className="location-divider"/><span className="location-caption">{state.scene==='house'?'Awal sebuah perjalanan':state.scene==='bali'?'Pulau Bali, Indonesia':state.scene==='lombok'?'Pulau Lombok, Indonesia':'Kalimantan, Indonesia'}</span></div><div className="console-tools"><span className="chapter">BAB {state.scene==='bali'?'03':state.discovered?'02':'01'}</span><button className="console-reset-button" onClick={()=>{setEmoteWheelOpen(false);setResetConfirmOpen(true);}} aria-label="Reset permainan" title="Ulang permainan dari awal"><Icon name="reset" size={13}/><span>Reset</span></button><button className="icon-button" onClick={toggleFullscreen} aria-label={isFullscreen?'Keluar layar penuh':'Layar penuh'}><Icon name="expand" size={17}/></button></div></div>
+          <div className="mobile-wallet"><span><RupiahCoinIcon size={19}/>Uang {state.avatar.name}</span><strong>{formatRupiah(state.player.rupiah)}</strong>{state.player.bucketType!=='none'&&<span className="mobile-water"><Icon name="drop" size={15}/>{state.player.waterUnits}/{state.player.maxWaterUnits}</span>}</div>
           <div className={`canvas-stage ${(state.cutscene>=0||state.voyageActive||state.baliCutsceneActive||state.lombokCutsceneActive||state.uwaisScene!=null||state.modernVoyageActive)?'is-cinematic':''}`}>
             <GameCanvas engine={engine}/>
             {engine.world.baliRepairTransitionAge != null && <div className="repair-timeskip" role="status"><span>3 jam kemudian.....</span></div>}
             {state.scene==='bali'&&!state.baliCutsceneActive&&<div className="bali-fund-status" role="status"><strong>{state.baliRoadRepaired?'JALAN SELESAI DIPERBAIKI':state.baliCrewHired?'TIM SEDANG BEKERJA':'DANA PERBAIKAN JALAN'}</strong><span>{state.baliRoadRepaired?'Terima kasih, warga Bali!':state.baliCrewHired?'Lihat tim bekerja':`${formatRupiah(Math.min(state.player.rupiah,BALI_REPAIR_COST))} / ${formatRupiah(BALI_REPAIR_COST)}`}</span></div>}
-            <div className="stage-location"><span className="tiny-square"/>{state.modernVoyageActive?(state.modernVoyageReturning?'NUSANTARA · LOMBOK KE BALI':'NUSANTARA · BALI KE LOMBOK'):state.voyageActive?(state.voyageReturning?'NUSANTARA · BALI KE KALIMANTAN':'NUSANTARA · KALIMANTAN KE BALI'):state.baliCutsceneActive?'KOTA SINGARAJA · JALAN RUSAK & POSKO DONASI':state.scene==='bali'?'KOTA SINGARAJA · PULAU BALI':state.scene==='lombok'?'DESA RINJANI · LOMBOK':state.cutscene>=0?'KABUT DI UJUNG DESA':state.scene==='house'?'RUMAH PANGGUNG WIRA':'DESA RANTAU'}</div>
+            <div className="stage-location"><span className="tiny-square"/>{state.modernVoyageActive?(state.modernVoyageReturning?'NUSANTARA · LOMBOK KE BALI':'NUSANTARA · BALI KE LOMBOK'):state.voyageActive?(state.voyageReturning?'NUSANTARA · BALI KE KALIMANTAN':'NUSANTARA · KALIMANTAN KE BALI'):state.baliCutsceneActive?'KOTA SINGARAJA · JALAN RUSAK & POSKO DONASI':state.scene==='bali'?'KOTA SINGARAJA · PULAU BALI':state.scene==='lombok'?'DESA RINJANI · LOMBOK':state.cutscene>=0?'KABUT DI UJUNG DESA':state.scene==='house'?`RUMAH PANGGUNG ${state.avatar.name.toUpperCase()}`:'DESA RANTAU'}</div>
              {!state.discovered&&<div className="canvas-hint"><span className="hint-dot"/>Sentuh atau klik objek untuk berinteraksi</div>}
             {(state.cutscene>=0||state.voyageActive||state.baliCutsceneActive||state.lombokCutsceneActive||state.uwaisScene!=null||state.modernVoyageActive)&&<button className="skip-scene" onClick={engine.skipCutscene}>{state.voyageActive||state.modernVoyageActive?'Lewati pelayaran':'Lewati cerita'}<Icon name="chevron" size={13}/></button>}
             {((state.aboardBoat&&!state.voyageActive)||state.scene==='bali')&&!state.baliCutsceneActive&&!state.modernVoyageActive&&state.uwaisScene==null&&!state.dialogue&&<button className="skip-scene" onClick={engine.replayVoyage}>{state.scene==='bali'?'Ulangi adegan Kota Bali':'Berlayar ke Bali lagi'}<Icon name="arrow" size={13}/></button>}
@@ -350,24 +351,24 @@ export default function App() {
               <span>{state.dialogue ? 'Lanjut cerita' : canAct ? state.prompt!.label : currentMission(state).button}</span>
             </button>
           </div>
-          <div className="console-status"><span className="game-status-dot"/>{state.cutscene>=0?'Cerita sedang berlangsung':state.walking?'Wira sedang menuju tujuan':state.scene==='house'?'Jelajahi rumah dengan santai.':'Satu langkah lagi untuk hutan kita.'}<span className="save-status"><Icon name="save" size={12}/>{state.saved?'Progres tersimpan':'Simpan otomatis aktif'}</span></div>
+          <div className="console-status"><span className="game-status-dot"/>{state.cutscene>=0?'Cerita sedang berlangsung':state.walking?`${state.avatar.name} sedang menuju tujuan`:state.scene==='house'?'Jelajahi rumah dengan santai.':'Satu langkah lagi untuk hutan kita.'}<span className="save-status"><Icon name="save" size={12}/>{state.saved?'Progres tersimpan':'Simpan otomatis aktif'}</span></div>
         </section>
         <Sidebar state={state} engine={engine}/>
       </div>
       <footer className="site-footer"><span><Icon name="leaf" size={15}/>Hutan yang kita jaga, masa depan yang kita punya.</span><span className="language"><i/>Bahasa Indonesia</span></footer>
     </main>
 
-    {state.panel&&createPortal(<Modal title={panelTitle} eyebrow={state.panel==='shop'?'PERLENGKAPAN WARGA':state.panel==='victory'?'MISI SELESAI 100%':'KARHUTLA / PETUALANGAN WIRA'} onClose={state.panel==='bad_ending'?engine.returnFromBadEnding:closePanel} wide={state.panel==='shop'||state.panel==='map'||state.panel==='strawberry_shop'||state.panel==='character'}>
-      {state.panel==='bad_ending'&&<div className="bad-ending"><div className="bad-ending-art" aria-hidden="true">▲ <span>♨</span> ▲</div><span className="bad-ending-label">AKHIR YANG BURUK</span><h3>Rinjani masih terbakar.</h3><p>Wira meninggalkan Lombok saat kebakaran masih berlangsung. Desa dan gunung masih membutuhkan pertolongan.</p><button className="button button-primary" onClick={engine.returnFromBadEnding}>Kembali ke Lombok <Icon name="arrow" size={17}/></button><small>Progresmu tetap tersimpan.</small></div>}
+    {state.panel&&createPortal(<Modal title={panelTitle} pixel={state.panel==='bad_ending'} eyebrow={state.panel==='shop'?'PERLENGKAPAN WARGA':state.panel==='victory'?'MISI SELESAI 100%':'KARHUTLA / PETUALANGAN'} onClose={state.panel==='bad_ending'?engine.returnFromBadEnding:closePanel} wide={state.panel==='shop'||state.panel==='map'||state.panel==='strawberry_shop'||state.panel==='character'}>
+      {state.panel==='bad_ending'&&<div className="bad-ending"><div className="bad-ending-frame"><BadEndingArt/><span className="bad-ending-art-tag">LOMBOK · RINJANI</span></div><div className="bad-ending-content"><span className="bad-ending-label">◆ &nbsp; AKHIR YANG BURUK &nbsp; ◆</span><h3>RINJANI MASIH<br/>TERBAKAR.</h3><div className="bad-ending-rule"/><p>{state.avatar.name} meninggalkan Lombok saat kebakaran masih berlangsung. Desa dan gunung masih membutuhkan pertolongan.</p><button className="bad-ending-return" onClick={engine.returnFromBadEnding}>◀ &nbsp; KEMBALI KE LOMBOK</button><small>PROGRESMU TETAP TERSIMPAN</small></div></div>}
       {state.panel==='character'&&<CharacterCreator avatar={state.avatar} onCancel={closePanel} onSave={a=>{engine.setAvatar(a);closePanel();}}/>}
       {state.panel==='island_tutorial'&&<IslandTutorial state={state} onClose={closePanel}/>}
       {state.panel==='strawberry_shop'&&<div className="strawberry-shop-panel">
         <div className="berry-shop-hero">
-          <div className="berry-shop-hero-copy"><span className="berry-kicker"><i/> TOKO WIRA · LOMBOK</span><h3>Stroberi segar,<br/><em>langsung dari kebun.</em></h3><p>Isi rak toko dengan hasil panenmu dan sambut warga yang datang berbelanja.</p><span className="berry-price">{formatRupiah(STRAWBERRY_PRICE)} <small>/ buah</small></span></div>
+          <div className="berry-shop-hero-copy"><span className="berry-kicker"><i/> TOKO {state.avatar.name.toUpperCase()} · LOMBOK</span><h3>Stroberi segar,<br/><em>langsung dari kebun.</em></h3><p>Isi rak toko dengan hasil panenmu dan sambut warga yang datang berbelanja.</p><span className="berry-price">{formatRupiah(STRAWBERRY_PRICE)} <small>/ buah</small></span></div>
           <svg className="berry-art" viewBox="0 0 60 64" role="img" aria-label="Stroberi pixel" shapeRendering="crispEdges"><path fill="#345d39" d="M27 0h6v9h-6zM11 8h13v4h-8v4H8v-5h3zm37 0H35v4h8v4h8v-5h-3z"/><path fill="#6fa45b" d="M21 7h18v4h7v5H14v-5h7z"/><path fill="#94383a" d="M9 16h42v17h-4v10h-5v7h-5v6h-6v4h-5v-4h-6v-6h-5v-7h-5V33H9z"/><path fill="#db5649" d="M13 16h34v16h-4v10h-5v7h-6v5h-5v-5h-6v-7h-4V32h-4z"/><path fill="#f17e68" d="M16 19h17v4H16zM15 23h4v10h-4z"/><path fill="#ffe3a1" d="M23 25h3v4h-3zm12 0h3v4h-3zm-16 9h3v4h-3zm10-1h3v4h-3zm10 1h3v4h-3zm-15 9h3v4h-3zm10 0h3v4h-3z"/></svg>
         </div>
         <div className="berry-section-title"><div><span>PERSEDIAAN</span><h4>Dari kebun ke toko</h4></div><span className="berry-live"><i/> TOKO BUKA</span></div>
-        <div className="berry-stock-flow"><div className="berry-stock-card"><span>HASIL PANEN DIBAWA</span><strong>{state.strawberryInventory ?? 0}<small> buah</small></strong><p>Di tangan Wira</p></div><div className="berry-flow-arrow" aria-hidden="true">→</div><div className="berry-stock-card berry-shelf"><span>STOK DI TOKO</span><strong>{state.strawberryShopStock ?? 0}<small> buah</small></strong><p>Siap dibeli warga</p></div></div>
+        <div className="berry-stock-flow"><div className="berry-stock-card"><span>HASIL PANEN DIBAWA</span><strong>{state.strawberryInventory ?? 0}<small> buah</small></strong><p>Di tangan {state.avatar.name}</p></div><div className="berry-flow-arrow" aria-hidden="true">→</div><div className="berry-stock-card berry-shelf"><span>STOK DI TOKO</span><strong>{state.strawberryShopStock ?? 0}<small> buah</small></strong><p>Siap dibeli warga</p></div></div>
         <button className="berry-stock-button" disabled={!state.strawberryInventory} onClick={engine.stockStrawberryShop}><span>Masukkan ke stok toko</span><strong>{state.strawberryInventory ? `+ ${state.strawberryInventory} buah  →` : 'Tidak ada panen'}</strong></button>
         <div className="berry-shop-status"><span className="game-status-dot"/><div><strong>{(state.strawberryShopStock ?? 0) < 5 ? 'Stok toko belum cukup' : 'Siap melayani pembeli'}</strong><p>Setiap 3 detik, warga memiliki peluang 80% untuk datang dan membeli 5–10 buah, jika stok mencukupi.</p></div></div>
         <div className="berry-section-title berry-sales-title"><div><span>RINGKASAN TOKO</span><h4>Hasil penjualan</h4></div></div>
@@ -376,23 +377,23 @@ export default function App() {
         <button className="berry-close-button" onClick={closePanel}>Kembali ke permainan</button>
       </div>}
       {state.panel==='bali_donation'&&<div className="bali-fund-panel">
-        <p className="modal-description">{state.baliRoadRepaired?'Jalan telah diperbaiki dan kendaraan kembali melintas.':state.baliCrewHired?'Tim sedang bekerja memperbaiki jalan.':'Tunggu di dekat posko. Setiap kesempatan memiliki 50% kemungkinan warga datang dan memberikan Rp 50.000,00 ke uang Wira. Gunakan uang Wira untuk menyewa tim.'}</p>
+        <p className="modal-description">{state.baliRoadRepaired?'Jalan telah diperbaiki dan kendaraan kembali melintas.':state.baliCrewHired?'Tim sedang bekerja memperbaiki jalan.':'Tunggu di dekat posko. Setiap kesempatan memiliki 50% kemungkinan warga datang dan memberikan Rp 50.000,00 ke uang pemain. Gunakan uangmu untuk menyewa tim.'}</p>
         <div className="bali-fund-numbers"><span>Uang tersedia<strong>{formatRupiah(state.player.rupiah)}</strong></span><span>Biaya tim<strong>{formatRupiah(BALI_REPAIR_COST)}</strong></span></div>
         <progress aria-label="Dana tersedia untuk perbaikan jalan" max={BALI_REPAIR_COST} value={Math.min(state.player.rupiah,BALI_REPAIR_COST)}/>
         <p>{state.baliCrewHired?'Tim sudah dipekerjakan.':state.player.rupiah>=BALI_REPAIR_COST?'Dana cukup untuk mempekerjakan tim.':`Masih membutuhkan ${formatRupiah(BALI_REPAIR_COST-state.player.rupiah)}.`}</p>
         {!state.baliCrewHired&&<button className="button button-primary" disabled={state.player.rupiah<BALI_REPAIR_COST} onClick={()=>{const result=engine.hireBaliRoadCrew();if(!result.ok)engine.notify(result.message,'error');}}>Pekerjakan tim · {formatRupiah(BALI_REPAIR_COST)}</button>}
       </div>}
-      {state.panel==='shop'&&<WarungBudiModal player={state.player} nearby={engine.nearShop()} inHouse={state.scene==='house'} onBuyItem={engine.buy} onTravel={()=>engine.go(state.scene==='house'?'exit':'shop')}/>}
+      {state.panel==='shop'&&<WarungBudiModal name={state.avatar.name} player={state.player} nearby={engine.nearShop()} inHouse={state.scene==='house'} onBuyItem={engine.buy} onTravel={()=>engine.go(state.scene==='house'?'exit':'shop')}/>}
       {state.panel==='map'&&<VillageMap engine={engine} state={state}/>}
-      {state.panel==='help'&&<><button className="button button-primary island-guide-reopen" onClick={()=>engine.setPanel('island_tutorial')}>Lihat panduan pulau ini <Icon name="arrow" size={16}/></button><Help/></>}
+      {state.panel==='help'&&<><button className="button button-primary island-guide-reopen" onClick={()=>engine.setPanel('island_tutorial')}>Lihat panduan pulau ini <Icon name="arrow" size={16}/></button><Help name={state.avatar.name}/></>}
       {state.panel==='pause'&&<PauseSettings engine={engine} state={state}/>}
-      {state.panel==='victory'&&<div className="victory-content"><div className="victory-art"><Icon name="leaf" size={46}/></div><p>Sepuluh titik api padam. Kabut mulai menghilang.<br/>Terima kasih sudah menjaga Kalimantan, Wira.</p><div className="victory-summary"><span>Pemadaman<strong>100%</strong></span><span>Uang Wira<strong>{formatRupiah(state.player.rupiah)}</strong></span></div><button className="button button-primary" onClick={closePanel}>Jelajahi desa kembali<Icon name="arrow" size={17}/></button><button className="text-button" onClick={engine.reset}>Mulai petualangan baru</button></div>}
+      {state.panel==='victory'&&<div className="victory-content"><div className="victory-art"><Icon name="leaf" size={46}/></div><p>Sepuluh titik api padam. Kabut mulai menghilang.<br/>Terima kasih sudah menjaga Kalimantan, {state.avatar.name}.</p><div className="victory-summary"><span>Pemadaman<strong>100%</strong></span><span>Uang {state.avatar.name}<strong>{formatRupiah(state.player.rupiah)}</strong></span></div><button className="button button-primary" onClick={closePanel}>Jelajahi desa kembali<Icon name="arrow" size={17}/></button><button className="text-button" onClick={engine.reset}>Mulai petualangan baru</button></div>}
     </Modal>,consoleRef.current??document.body)}
     {room&&<div className="room-status" role="status"><div><strong>● {room.status==='connected'?'ONLINE':room.status==='connecting'?'MENGHUBUNGKAN':'KONEKSI TERPUTUS'}</strong><span>{room.status==='connected'?`${room.count} pemain · ${room.count===1?'Menunggu teman':'Terhubung'}`:'Periksa koneksi atau kembali ke menu.'}</span><code>{room.code}</code></div><button onClick={()=>{void navigator.clipboard?.writeText(room.code).then(()=>{setCopied(true);setTimeout(()=>setCopied(false),2000);}).catch(()=>setCopied(false));}}>{copied?'Disalin':'Salin kode'}</button><button onClick={()=>{leaveRoom();engine.setPanel(null);setInGame(false);}}>Keluar</button></div>}
     {adminEnabled&&<div className="local-admin"><button type="button" className="button button-secondary" onClick={()=>setAdminOpen(!adminOpen)} aria-expanded={adminOpen}>Admin lokal</button>{adminOpen&&<div className="local-admin-panel"><strong>Admin / Cheat lokal</strong><p>Hanya mengubah simpanan game di perangkat ini. URL ini tidak dilindungi sandi.</p><label>Tambah rupiah<input type="number" min="1" max="100000000" step="1" value={adminAmount} onChange={e=>setAdminAmount(e.target.value)}/></label><button className="button button-primary" onClick={()=>setAdminMessage(engine.adminAddMoney(Number(adminAmount))?'Uang ditambahkan.':'Masukkan angka bulat 1–100.000.000.')}>Tambah uang</button><button className="button button-secondary" onClick={()=>{engine.adminVisitBali();setAdminOpen(false);}}>Kunjungi posko Bali</button>{adminMessage&&<p role="status">{adminMessage}</p>}</div>}</div>}
     {resetConfirmOpen&&!state.panel&&createPortal(<Modal title="Mulai ulang permainan?" eyebrow="KONFIRMASI RESET" onClose={()=>setResetConfirmOpen(false)}>
       <div className="reset-modal-body">
-        <p className="modal-description">Semua progres saat ini akan dihapus, api hutan kembali menyala, dan Wira akan mulai kembali dari dalam rumah.</p>
+        <p className="modal-description">Semua progres saat ini akan dihapus, api hutan kembali menyala, dan {state.avatar.name} akan mulai kembali dari dalam rumah.</p>
         <div className="reset-modal-actions">
           <button className="button button-secondary" onClick={()=>setResetConfirmOpen(false)}>Batal</button>
           <button className="button button-danger" onClick={()=>{setResetConfirmOpen(false);setEmoteWheelOpen(false);engine.reset();}}><Icon name="reset" size={15}/>Ya, reset permainan</button>

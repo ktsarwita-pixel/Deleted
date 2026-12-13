@@ -1,3 +1,4 @@
+import { playerText } from './avatar';
 import { RINJANI_MONEY_THRESHOLD } from './rinjani';
 import { DEFAULT_AVATAR, normalizeAvatar, type Avatar } from './avatar';
 import { STRAWBERRY_PRICE, SHOP_VISITOR_PURCHASE, SHOP_VISITOR_END, islandForScene } from './model';
@@ -67,9 +68,10 @@ export class GameEngine {
 
   private makeSnapshot(): GameSnapshot {
     const w = this.world;
+    const name=normalizeAvatar(w.avatar).name, named=(text:string)=>playerText(text,name);
     return { rinjaniEvacuation:!!w.rinjaniEvacuation, rinjaniAnnouncementOpen:!!w.rinjaniAnnouncementOpen, avatar:normalizeAvatar(w.avatar), scene: w.scene, tutorialSeen: [...(w.tutorialSeen ?? [])], player: { ...w.player }, progress: this.progress, discovered: w.discovered, cutscene: w.cutscene,
-      dialogue: w.dialogue, panel: w.panel, prompt: w.prompt ? { id: w.prompt.id, label: w.prompt.label } : null,
-      walking: w.path.length > 0, muted: w.muted, reducedMotion: w.reducedMotion, notice: w.notice, saved: this.saved,
+      dialogue: w.dialogue ? {...w.dialogue,speaker:named(w.dialogue.speaker),role:named(w.dialogue.role),text:named(w.dialogue.text)} : null, panel: w.panel, prompt: w.prompt ? { id: w.prompt.id, label: named(w.prompt.label) } : null,
+      walking: w.path.length > 0, muted: w.muted, reducedMotion: w.reducedMotion, notice: w.notice ? {...w.notice,text:named(w.notice.text)} : null, saved: this.saved,
       activeEmote: w.emote?.id ?? null, aboardBoat: !!w.aboardBoat, voyageActive: w.voyageAge != null, voyageReturning: !!w.voyageReturning, baliCutsceneActive: w.baliCutsceneAge != null, baliSignReplaced: !!w.baliSignReplaced, baliCrewHired: !!w.baliCrewHired, baliRoadRepaired: !!w.baliRoadRepaired, uwaisMet: !!w.uwaisMet, modernVoyageActive: w.modernVoyageAge != null, modernVoyageReturning: !!w.modernVoyageReturning, lombokCutsceneActive: w.lombokCutsceneAge != null, lombokShopOpened: !!w.lombokShopOpened, strawberryInventory: w.strawberryInventory ?? 0, strawberryShopStock: w.strawberryShopStock ?? 0, strawberrySold: w.strawberrySold ?? 0, strawberryRevenue: w.strawberryRevenue ?? 0, strawberryLastSale: w.strawberryLastSale ?? 0, uwaisScene: w.uwaisScene ?? null };
   }
   private publish(save = false) {

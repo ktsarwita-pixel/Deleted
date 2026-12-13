@@ -1896,7 +1896,7 @@ function drawBaliHarborBoat(
 
 export function renderGameWorld(c: CanvasRenderingContext2D, world: GameWorld, view: Viewport, opts: RenderOptions = {}) {
   const preview = !!opts.preview;
-  if (world.modernVoyageAge != null && !preview) { renderModernVoyage(c, view.width, view.height, world.modernVoyageAge, !!world.modernVoyageReturning, world.reducedMotion); return; }
+  if (world.modernVoyageAge != null && !preview) { renderModernVoyage(c, view.width, view.height, world.modernVoyageAge, !!world.modernVoyageReturning, world.reducedMotion, world.avatar?.name); return; }
   if (world.scene === 'lombok') { renderLombok(c, world, view); return; }
   const { width, height, scale, x, y } = view;
   const t = world.reducedMotion ? 0 : world.time;
@@ -2376,7 +2376,7 @@ export function renderGameWorld(c: CanvasRenderingContext2D, world: GameWorld, v
       }
       case 2: {
         const s = sceneSigns[slot.idx];
-        drawSign(c, { id: s.id, style: s.style, x: s.x, y: s.y, t, dt: m?.dt ?? 0, wind, reduced: !motion, dim: 1 });
+        drawSign(c, { id: s.id, style: s.id === 'home' ? {...s.style,label:`RUMAH ${(world.avatar?.name ?? 'Wira').toUpperCase().slice(0,8)}`} : s.style, x: s.x, y: s.y, t, dt: m?.dt ?? 0, wind, reduced: !motion, dim: 1 });
         break;
       }
       case 3: drawCat(c, world, m, t, m?.dt ?? 0); break;

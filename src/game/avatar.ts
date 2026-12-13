@@ -8,3 +8,6 @@ export function normalizeAvatar(value:unknown):Avatar {
   const index=(v:unknown,length:number)=>typeof v==='number'&&Number.isInteger(v)&&v>=0&&v<length?v:0;
   return {name:typeof a.name==='string'&&a.name.trim()?a.name.trim().slice(0,16):'Wira',skin:index(a.skin,SKINS.length),outfit:index(a.outfit,OUTFITS.length),hair:index(a.hair,HAIRS.length),style:index(a.style,3)};
 }
+
+/** Replace the original protagonist's name without interpreting player input as a replacement pattern. */
+export function playerText(text:string,name:string):string { return text.replace(/\bWira\b/g,()=>name); }

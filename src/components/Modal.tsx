@@ -1,7 +1,7 @@
 import { useEffect, useRef, type ReactNode } from 'react';
 import { Icon } from './Icon';
 
-export function Modal({ title, eyebrow, onClose, children, wide = false }: { title: string; eyebrow?: string; onClose: () => void; children: ReactNode; wide?: boolean }) {
+export function Modal({ title, eyebrow, onClose, children, wide = false, pixel = false }: { title: string; eyebrow?: string; onClose: () => void; children: ReactNode; wide?: boolean; pixel?: boolean }) {
   const ref = useRef<HTMLDivElement>(null);
   useEffect(() => {
     const previous = document.activeElement as HTMLElement | null;
@@ -14,7 +14,7 @@ export function Modal({ title, eyebrow, onClose, children, wide = false }: { tit
     };
   }, []);
   return <div className="modal-backdrop" onPointerDown={e => { if (e.target === e.currentTarget) onClose(); }}>
-    <div ref={ref} role="dialog" aria-modal="true" aria-labelledby="modal-title" className={`modal ${wide ? 'modal-wide' : ''}`}
+    <div ref={ref} role="dialog" aria-modal="true" aria-labelledby="modal-title" className={`modal ${wide ? 'modal-wide' : ''} ${pixel ? 'modal-pixel-ending' : ''}`}
       onKeyDown={e => {
         e.stopPropagation();
         if (e.key === 'Escape') { e.preventDefault(); onClose(); }

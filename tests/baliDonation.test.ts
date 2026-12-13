@@ -240,3 +240,14 @@ test('leaving burning Lombok produces a persistent bad ending even when voyage i
   restored.returnFromBadEnding();assert.equal(restored.world.scene,'lombok');assert.equal(restored.world.panel,null);assert.equal(restored.world.rinjaniEvacuation,true);
   assert.equal(new GameEngine().world.scene,'lombok');
 });
+
+test('dialogue, notices and prompts use the current player name without changing Uwais', () => {
+  const store=new Map<string,string>();Object.assign(globalThis,{localStorage:{setItem:(k:string,v:string)=>store.set(k,v),getItem:(k:string)=>store.get(k)??null,removeItem:(k:string)=>store.delete(k)},window:{matchMedia:()=>({matches:false})}});
+  const game=new GameEngine();game.setAvatar({name:'Ayu $&',skin:0,outfit:0,hair:0,style:0});
+  game.world.dialogue={speaker:'Wira',role:'Strawberry Wira',portrait:'wira',text:'Halo Wira, sampai jumpa Uwais!'};
+  game.world.prompt={id:'x',kind:'lombok_shop',x:0,y:0,radius:10,label:'Toko Wira'};
+  game.notify('Wira menuju toko!', 'info');let s=game.getSnapshot();
+  assert.equal(s.dialogue?.speaker,'Ayu $&');assert.equal(s.dialogue?.role,'Strawberry Ayu $&');assert.equal(s.dialogue?.text,'Halo Ayu $&, sampai jumpa Uwais!');
+  assert.equal(s.prompt?.label,'Toko Ayu $&');assert.equal(s.notice?.text,'Ayu $& menuju toko!');
+  game.setAvatar({name:'Budi',skin:0,outfit:0,hair:0,style:0});s=game.getSnapshot();assert.equal(s.dialogue?.speaker,'Budi');assert.equal(s.dialogue?.text,'Halo Budi, sampai jumpa Uwais!');
+});
