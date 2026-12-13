@@ -183,8 +183,26 @@ function PauseSettings({engine,state}:{engine:GameEngine;state:GameSnapshot}) {
   </>;
 }
 
+function MainMenu({engine,state,onPlay}:{engine:GameEngine;state:GameSnapshot;onPlay:()=>void}) {
+  const [screen,setScreen]=useState<'main'|'settings'|'online'>('main');
+  const [confirmNew,setConfirmNew]=useState(false);
+  return <main className="start-menu"><div className="start-landscape" aria-hidden="true"><div className="start-sun"/><div className="start-hills start-hills-back"/><div className="start-hills start-hills-front"/><div className="start-water"/><div className="start-trees"/></div>
+    <div className="start-content"><header className="start-brand"><FireFlameIcon size={34}/><span>KARHUTLA <small>KISAH DARI NUSANTARA</small></span></header>
+      <section className="start-card"><div className="start-kicker">PETUALANGAN PIXEL NUSANTARA</div><h1>Petualangan<br/><em>Wira.</em></h1><p className="start-description">Dari hutan Kalimantan hingga pesisir Lombok. Satu perjalanan, banyak cerita.</p>
+      {screen==='main' && <div className="start-actions">
+        <button className="start-primary" onClick={onPlay}><span><b>{state.saved?'Lanjutkan petualangan':'Mulai petualangan'}</b><small>{state.saved?'Lanjutkan progres tersimpan':'Bermain sendiri'}</small></span><Icon name="arrow" size={19}/></button>
+        {state.saved && (!confirmNew?<button className="start-secondary" onClick={()=>setConfirmNew(true)}>Petualangan baru <Icon name="reset" size={16}/></button>:<div className="start-confirm"><p>Mulai baru akan menghapus progres tersimpan. Yakin?</p><div><button onClick={()=>setConfirmNew(false)}>Batal</button><button onClick={()=>{engine.reset();onPlay();}}>Ya, mulai baru</button></div></div>)}
+        <button className="start-secondary" onClick={()=>setScreen('online')}>Multiplayer online <span>SEGERA</span></button>
+        <button className="start-secondary" onClick={()=>setScreen('settings')}>Pengaturan <Icon name="chevron" size={17}/></button>
+      </div>}
+      {screen==='settings' && <div className="start-submenu"><h2>Pengaturan</h2><button className="settings-row" onClick={engine.toggleMute}><span><Icon name={state.muted?'muted':'sound'}/>Efek suara</span><span className={`switch ${!state.muted?'on':''}`} role="switch" aria-checked={!state.muted}><i/></span></button><button className="settings-row" onClick={engine.toggleMotion}><span><Icon name="leaf"/>Kurangi gerakan</span><span className={`switch ${state.reducedMotion?'on':''}`} role="switch" aria-checked={state.reducedMotion}><i/></span></button><button className="start-back" onClick={()=>setScreen('main')}>← Kembali</button></div>}
+      {screen==='online' && <div className="start-submenu"><h2>Multiplayer online</h2><p>Mode online belum tersedia. Diperlukan proyek Supabase untuk menghubungkan pemain.</p><button className="start-back" onClick={()=>setScreen('main')}>← Kembali</button></div>}
+      </section><footer className="start-footer"><span>HUTAN KITA · MASA DEPAN KITA</span><span>BAHASA INDONESIA</span></footer></div></main>;
+}
+
 export default function App() {
   const [engine]=useState(()=>new GameEngine());
+  const [inGame,setInGame]=useState(false);
   const state=useSyncExternalStore(engine.subscribe,engine.getSnapshot,engine.getSnapshot);
   const consoleRef=useRef<HTMLElement>(null);
   const [isFullscreen,setFullscreen]=useState(false);
@@ -206,8 +224,8 @@ export default function App() {
   // Show each island's guide once, after its arrival story/dialogue finishes.
   useEffect(()=>{
     const island=islandForScene(state.scene);
-    if (!(state.tutorialSeen ?? []).includes(island) && !resetConfirmOpen && !adminOpen && !state.panel && !state.dialogue && state.cutscene < 0 && !engine.blocked) engine.setPanel('island_tutorial');
-  },[state,engine,resetConfirmOpen,adminOpen]);
+    if (inGame && !(state.tutorialSeen ?? []).includes(island) && !resetConfirmOpen && !adminOpen && !state.panel && !state.dialogue && state.cutscene < 0 && !engine.blocked) engine.setPanel('island_tutorial');
+  },[state,engine,resetConfirmOpen,adminOpen,inGame]);
 
   useEffect(()=>{
     if(state.panel||state.dialogue||state.cutscene>=0||state.uwaisScene!=null) setEmoteWheelOpen(false);
@@ -215,6 +233,7 @@ export default function App() {
 
   useEffect(()=>{
     const down=(e:KeyboardEvent)=>{
+      if(!inGame)return;
       if(e.defaultPrevented||e.ctrlKey||e.metaKey||e.altKey) return;
       const target=e.target as HTMLElement;
       if(target.closest('[role="dialog"]')||['INPUT','TEXTAREA','SELECT'].includes(target.tagName)) return;
@@ -242,7 +261,7 @@ export default function App() {
     const onFullscreen=()=>setFullscreen(!!document.fullscreenElement);
     window.addEventListener('keydown',down);window.addEventListener('keyup',up);document.addEventListener('fullscreenchange',onFullscreen);
     return()=>{window.removeEventListener('keydown',down);window.removeEventListener('keyup',up);document.removeEventListener('fullscreenchange',onFullscreen);};
-  },[engine,emoteWheelOpen,resetConfirmOpen]);
+  },[engine,emoteWheelOpen,resetConfirmOpen,inGame]);
 
   const toggleFullscreen=async()=>{
     try { if(document.fullscreenElement)await document.exitFullscreen();else if(consoleRef.current?.requestFullscreen)await consoleRef.current.requestFullscreen();else engine.notify('Layar penuh tidak tersedia di peramban ini.'); }
@@ -252,10 +271,13 @@ export default function App() {
   const panelTitle=state.panel==='island_tutorial'?'Panduan Pulau':state.panel==='strawberry_shop'?'Strawberry Wira':state.panel==='bali_donation'?'Posko Donasi Jalan':state.panel==='shop'?'Warung Budi':state.panel==='map'?(state.scene==='bali'?'Peta Kota Singaraja · Bali':state.scene==='lombok'?'Peta Pelabuhan Lombok':'Peta Desa Rantau'):state.panel==='help'?'Bekal petualanganmu':state.panel==='victory'?'Hutan kembali bernapas.':'Permainan dijeda';
   const canAct=!!state.prompt&&!state.dialogue&&!state.panel;
 
+  if(!inGame) return <MainMenu engine={engine} state={state} onPlay={()=>setInGame(true)}/>;
+
   return <div className={`app-shell ${state.reducedMotion?'reduce-motion':''}`}>
     <header className="site-header">
       <a className="brand" href="#permainan" aria-label="Karhutla, ke permainan"><FireFlameIcon size={38}/><div><span className="brand-name">KARHUTLA</span><span className="brand-caption">KISAH DARI KALIMANTAN</span></div></a>
       <nav className="main-nav" aria-label="Navigasi utama">
+        <button className="nav-link" onClick={()=>{engine.setPanel(null);setInGame(false);}}><Icon name="home" size={16}/><span>Menu</span></button>
         <button className={!state.panel?'nav-link active':'nav-link'} onClick={closePanel} aria-label="Permainan"><Icon name="play" size={16}/><span>Permainan</span></button>
         <button className={state.panel==='map'?'nav-link active':'nav-link'} onClick={()=>engine.setPanel('map')} aria-label="Peta desa"><Icon name="map" size={17}/><span>Peta desa</span></button>
         <button className={state.panel==='help'?'nav-link active':'nav-link'} onClick={()=>engine.setPanel('help')} aria-label="Panduan"><Icon name="help" size={17}/><span>Panduan</span></button>
