@@ -258,6 +258,6 @@ test('Uwais arrives after 15 seconds and the flight waits for dialogue and persi
  const game=new GameEngine();game.setAvatar({name:'Ayu',skin:0,outfit:0,hair:0,style:0});const w=game.world;w.scene='lombok';w.lombokShopOpened=true;w.player.rupiah=4_000_000;
  game.update(.01);game.update(14);assert.ok(w.rinjaniRescueAge==null);game.update(1);assert.equal(game.getSnapshot().rinjaniRescueActive,true);
  game.update(7);assert.equal(game.getSnapshot().dialogue?.speaker,'UWAIS');assert.match(game.getSnapshot().dialogue!.text,/Ayu/);
- game.update(20);assert.equal(w.rinjaniRescueAge,7);game.advanceDialogue();game.update(24);assert.equal(game.getSnapshot().rinjaniRescueArrived,true);
+ game.update(20);assert.equal(w.rinjaniRescueAge,7);assert.equal(new GameEngine().getSnapshot().dialogue?.speaker,'UWAIS');game.advanceDialogue();assert.equal(new GameEngine().getSnapshot().dialogue,null);game.update(30);assert.equal(game.getSnapshot().rinjaniRescueArrived,true);
  const restored=new GameEngine();assert.equal(restored.getSnapshot().rinjaniRescueArrived,true);restored.returnFromRinjaniFlight();assert.equal(restored.getSnapshot().rinjaniRescueActive,false);restored.update(2);assert.equal(restored.getSnapshot().rinjaniRescueActive,false);
 });

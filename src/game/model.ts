@@ -44,6 +44,7 @@ export interface RemotePlayer { avatar?:Avatar; id:string; name:string; scene:Sc
 export interface GameWorld {
   avatar?:Avatar;
   rinjaniEvacuation?:boolean;
+  cinematicHidePlayer?:boolean;
   rinjaniRescueAge?:number|null;
   rinjaniRescueDone?:boolean;
   rinjaniRescueDialogueShown?:boolean;

@@ -98,7 +98,7 @@ export class GameEngine {
   private save() {
     try {
       localStorage.setItem(SAVE_KEY, JSON.stringify({
-        version: 3, scene: this.world.scene, badEnding:this.world.panel==='bad_ending', rinjaniRescueDone:!!this.world.rinjaniRescueDone, rinjaniRescueActive:this.world.rinjaniRescueAge!=null, rinjaniEvacuationAge:this.world.rinjaniEvacuationAge??0, rinjaniEvacuation:!!this.world.rinjaniEvacuation, tutorialSeen: this.world.tutorialSeen ?? [], player: this.world.player, discovered: this.world.discovered,
+        version: 3, scene: this.world.scene, badEnding:this.world.panel==='bad_ending', rinjaniRescueDone:!!this.world.rinjaniRescueDone, rinjaniRescueActive:this.world.rinjaniRescueAge!=null, rinjaniRescueAge:this.world.rinjaniRescueAge, rinjaniRescueDialogueShown:!!this.world.rinjaniRescueDialogueShown, rinjaniRescueAwaitingDialogue:!!this.world.dialogue, rinjaniRescueStart:this.world.rinjaniRescueStart, rinjaniEvacuationAge:this.world.rinjaniEvacuationAge??0, rinjaniEvacuation:!!this.world.rinjaniEvacuation, tutorialSeen: this.world.tutorialSeen ?? [], player: this.world.player, discovered: this.world.discovered,
         cutscene: this.world.cutscene, extinguished: this.world.fires.filter(f => f.intensity === 0).map(f => f.id),
         collected: this.world.collectibles.filter(c => c.collected).map(c => c.id), muted: this.world.muted,
         reducedMotion: this.world.reducedMotion, baliSignReplaced: !!this.world.baliSignReplaced, baliCrewHired: !!this.world.baliCrewHired, baliRoadRepaired: !!this.world.baliRoadRepaired, uwaisMet: !!this.world.uwaisMet, uwaisPosition: this.world.uwaisPosition, lombokShopOpened: !!this.world.lombokShopOpened, strawberryInventory: this.world.strawberryInventory ?? 0, strawberryShopStock: this.world.strawberryShopStock ?? 0, strawberryPicked: this.world.strawberryPicked ?? [], strawberrySold: this.world.strawberrySold ?? 0, strawberryRevenue: this.world.strawberryRevenue ?? 0, strawberryLastSale: this.world.strawberryLastSale ?? 0,
@@ -126,7 +126,12 @@ export class GameEngine {
       if(data.badEnding === true) this.world.panel='bad_ending';
       this.world.rinjaniEvacuationAge = this.world.rinjaniEvacuation ? (Number.isFinite(data.rinjaniEvacuationAge)?Math.max(0,Math.min(60,data.rinjaniEvacuationAge)):15) : 0;
       this.world.rinjaniRescueDone = data.rinjaniRescueDone === true;
-      if(data.rinjaniRescueActive === true) { this.world.rinjaniRescueAge=RESCUE_DURATION;this.world.rinjaniRescueDone=true; }
+      if(data.rinjaniRescueActive === true) {
+        this.world.rinjaniRescueAge=Number.isFinite(data.rinjaniRescueAge)?Math.max(0,Math.min(RESCUE_DURATION,data.rinjaniRescueAge)):RESCUE_DURATION;
+        this.world.rinjaniRescueDialogueShown=!!data.rinjaniRescueDialogueShown;
+        if(Number.isFinite(data.rinjaniRescueStart?.x)&&Number.isFinite(data.rinjaniRescueStart?.y))this.world.rinjaniRescueStart=data.rinjaniRescueStart;
+        if(this.world.rinjaniRescueAge===RESCUE_DIALOGUE_TIME && this.world.rinjaniRescueDialogueShown && data.rinjaniRescueAwaitingDialogue!==false) this.world.dialogue={speaker:'UWAIS',role:'Pemadam kebakaran',portrait:'uwais',text:'Ayo, Wira! Kita pergi ke Gunung Rinjani!'};
+      }
       this.world.discovered = !!data.discovered;
       this.world.baliSignReplaced = !!data.baliSignReplaced;
       this.world.baliCrewHired = !!data.baliCrewHired;
@@ -144,7 +149,7 @@ export class GameEngine {
       if (data.scene === 'lombok' && !this.world.lombokShopOpened) this.world.lombokCutsceneAge = 0;
       if (Number.isFinite(data.uwaisPosition?.x) && Number.isFinite(data.uwaisPosition?.y)) this.world.uwaisPosition = data.uwaisPosition;
       this.world.cutscene = Number.isInteger(data.cutscene) && data.cutscene >= 0 && data.cutscene < CUTSCENE.length ? data.cutscene : -1;
-      this.world.dialogue = this.world.cutscene >= 0 ? CUTSCENE[this.world.cutscene].dialogue : null;
+      if(this.world.rinjaniRescueAge==null) this.world.dialogue = this.world.cutscene >= 0 ? CUTSCENE[this.world.cutscene].dialogue : null;
       this.world.fires.forEach(f => { if (Array.isArray(data.extinguished) && data.extinguished.includes(f.id)) f.intensity = 0; });
       this.world.collectibles.forEach(c => { c.collected = Array.isArray(data.collected) && data.collected.includes(c.id); });
       this.world.muted = !!data.muted; soundEngine.muted = this.world.muted;
@@ -287,7 +292,7 @@ export class GameEngine {
       }
     }
     if(w.rinjaniRescueAge!=null) {
-      w.time+=dt;
+      w.time+=dt;this.saveClock+=dt;if(this.saveClock>=5){this.saveClock=0;this.save();}
       if(!w.dialogue && w.rinjaniRescueAge<RESCUE_DURATION) {
         w.rinjaniRescueAge=Math.min(RESCUE_DURATION,w.rinjaniRescueAge+dt);
         if(!w.rinjaniRescueDialogueShown && w.rinjaniRescueAge>=RESCUE_DIALOGUE_TIME) {
