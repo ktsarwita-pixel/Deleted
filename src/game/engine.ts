@@ -1,3 +1,4 @@
+import { DEFAULT_AVATAR, normalizeAvatar, type Avatar } from './avatar';
 import { STRAWBERRY_PRICE, SHOP_VISITOR_PURCHASE, SHOP_VISITOR_END, islandForScene } from './model';
 import { soundEngine } from '../audio/soundEngine';
 import { createActiveEmote, stepActiveEmote, type EmoteId } from '../canvas/emotes';
@@ -52,6 +53,7 @@ export class GameEngine {
     if (typeof window !== 'undefined') {
       this.reducedQuery = window.matchMedia('(prefers-reduced-motion: reduce)');
       this.world.reducedMotion = this.reducedQuery.matches;
+      try { this.world.avatar=normalizeAvatar(JSON.parse(localStorage.getItem('wira-avatar-v1') ?? 'null')); } catch { this.world.avatar={...DEFAULT_AVATAR}; }
       this.restore();
     }
     this.snapshot = this.makeSnapshot();
@@ -64,7 +66,7 @@ export class GameEngine {
 
   private makeSnapshot(): GameSnapshot {
     const w = this.world;
-    return { scene: w.scene, tutorialSeen: [...(w.tutorialSeen ?? [])], player: { ...w.player }, progress: this.progress, discovered: w.discovered, cutscene: w.cutscene,
+    return { avatar:normalizeAvatar(w.avatar), scene: w.scene, tutorialSeen: [...(w.tutorialSeen ?? [])], player: { ...w.player }, progress: this.progress, discovered: w.discovered, cutscene: w.cutscene,
       dialogue: w.dialogue, panel: w.panel, prompt: w.prompt ? { id: w.prompt.id, label: w.prompt.label } : null,
       walking: w.path.length > 0, muted: w.muted, reducedMotion: w.reducedMotion, notice: w.notice, saved: this.saved,
       activeEmote: w.emote?.id ?? null, aboardBoat: !!w.aboardBoat, voyageActive: w.voyageAge != null, voyageReturning: !!w.voyageReturning, baliCutsceneActive: w.baliCutsceneAge != null, baliSignReplaced: !!w.baliSignReplaced, baliCrewHired: !!w.baliCrewHired, baliRoadRepaired: !!w.baliRoadRepaired, uwaisMet: !!w.uwaisMet, modernVoyageActive: w.modernVoyageAge != null, modernVoyageReturning: !!w.modernVoyageReturning, lombokCutsceneActive: w.lombokCutsceneAge != null, lombokShopOpened: !!w.lombokShopOpened, strawberryInventory: w.strawberryInventory ?? 0, strawberryShopStock: w.strawberryShopStock ?? 0, strawberrySold: w.strawberrySold ?? 0, strawberryRevenue: w.strawberryRevenue ?? 0, strawberryLastSale: w.strawberryLastSale ?? 0, uwaisScene: w.uwaisScene ?? null };
@@ -74,6 +76,12 @@ export class GameEngine {
     this.snapshot = this.makeSnapshot();
     this.listeners.forEach(fn => fn());
   }
+
+  setAvatar = (avatar:Avatar) => {
+    this.world.avatar=normalizeAvatar(avatar);
+    try { localStorage.setItem('wira-avatar-v1',JSON.stringify(this.world.avatar)); } catch { /* local storage unavailable */ }
+    this.publish();
+  };
 
   mergeRemoteFires(ids:string[]) {
     let changed=false;
@@ -850,8 +858,8 @@ export class GameEngine {
   toggleMute = () => {this.world.muted=!this.world.muted;soundEngine.muted=this.world.muted;this.publish(true);};
   toggleMotion = () => {this.world.reducedMotion=!this.world.reducedMotion;this.publish(true);};
   reset = () => {
-    const {muted,reducedMotion}=this.world;
-    this.world=freshWorld();this.world.muted=muted;this.world.reducedMotion=reducedMotion;
+    const {muted,reducedMotion,avatar}=this.world;
+    this.world=freshWorld();this.world.muted=muted;this.world.reducedMotion=reducedMotion;this.world.avatar=avatar;
     this.world.notice=null;this.clearKeys();this.queued=null;if(this.noticeTimer){clearTimeout(this.noticeTimer);this.noticeTimer=null;}
     try { localStorage.removeItem(SAVE_KEY); } catch { /* ignore */ }
     this.saved=false;

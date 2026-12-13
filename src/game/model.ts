@@ -1,3 +1,4 @@
+import type { Avatar } from './avatar';
 import type { CollectibleItem, DialogueMessage, FireHotspot, PlayerState, SceneType, ShopItem } from '../types/gameTypes';
 import type { BaliDonationState } from './baliDonation';
 import type { ActiveEmote, EmoteId } from '../canvas/emotes';
@@ -5,7 +6,7 @@ import type { ActiveEmote, EmoteId } from '../canvas/emotes';
 export type IslandId = 'kalimantan' | 'bali' | 'lombok';
 export function islandForScene(scene: SceneType): IslandId { return scene === 'bali' ? 'bali' : scene === 'lombok' ? 'lombok' : 'kalimantan'; }
 export interface Point { x: number; y: number }
-export type Panel = 'shop' | 'map' | 'help' | 'pause' | 'victory' | 'bali_donation' | 'strawberry_shop' | 'island_tutorial' | null;
+export type Panel = 'shop' | 'map' | 'help' | 'pause' | 'victory' | 'bali_donation' | 'strawberry_shop' | 'island_tutorial' | 'character' | null;
 export type Destination = 'exit' | 'savings' | 'wallet' | 'radio' | 'window' | 'home' | 'shop' | 'lake' | 'canal' | 'stream' | 'fire' | 'chief' | 'boat' | 'bali_shop' | 'bali_road' | 'bali_boat' | 'lombok_boat' | 'bali_ferry' | 'lombok_shop' | 'lombok_farm';
 
 /**
@@ -39,8 +40,9 @@ export const SHOP_VISITOR_EXIT = 4.2;
 export const SHOP_VISITOR_WALK_AWAY = 4.8;
 export const SHOP_VISITOR_END = 7.2;
 export interface StrawberryCustomer { age: number; quantity: number; sold: boolean; checked: boolean; variant: number; side: -1 | 1 }
-export interface RemotePlayer { id:string; name:string; scene:SceneType; x:number; y:number; dir:import('../types/gameTypes').Direction; moving:boolean; frame:number; action:'pour'|'fill'|'pick_strawberry'|null }
+export interface RemotePlayer { avatar?:Avatar; id:string; name:string; scene:SceneType; x:number; y:number; dir:import('../types/gameTypes').Direction; moving:boolean; frame:number; action:'pour'|'fill'|'pick_strawberry'|null }
 export interface GameWorld {
+  avatar?:Avatar;
   remotePlayers?: RemotePlayer[];
   scene: SceneType;
   tutorialSeen?: IslandId[];
@@ -91,6 +93,7 @@ export interface GameWorld {
   uwaisApproachFrom?: number;
 }
 export interface GameSnapshot {
+  avatar:Avatar;
   scene: SceneType;
   tutorialSeen?: IslandId[];
   player: PlayerState;

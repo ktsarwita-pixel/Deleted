@@ -366,11 +366,11 @@ export function renderLombok(c:CanvasRenderingContext2D,w:GameWorld,v:Viewport) 
   }
   const p=w.player;add(p.y,()=>{
     const pick=w.action?.type==='pick_strawberry' ? w.action : null;
-    const frame=getFrame({who:'wira',dir:p.dir,pose:pick?'pick_strawberry':p.isMoving?'walk':'stand',frame:pick?Math.min(7,Math.floor(pick.age/0.2)):Math.floor(p.animFrame/10.5)%8,blink:false,holding:false,newShoes:p.hasNewShoes,flutter:0,breath:0,mouth:false,glance:0,sway:0});
+    const frame=getFrame({who:'wira',avatar:w.avatar,dir:p.dir,pose:pick?'pick_strawberry':p.isMoving?'walk':'stand',frame:pick?Math.min(7,Math.floor(pick.age/0.2)):Math.floor(p.animFrame/10.5)%8,blink:false,holding:false,newShoes:p.hasNewShoes,flutter:0,breath:0,mouth:false,glance:0,sway:0});
     lombokShadow(c,p.x,p.y,30,20);c.drawImage(frame,p.x-36,p.y-90,72,96);
   });
   for(const peer of (w.remotePlayers??[])) if(peer.scene==='lombok') add(peer.y,()=>{
-    const frame=getFrame({who:'uwais',dir:peer.dir,pose:peer.action??(peer.moving?'walk':'stand'),frame:Math.floor(peer.frame/10.5)%8,blink:false,holding:false,newShoes:false,flutter:0,breath:0,mouth:false,glance:0,sway:0});
+    const frame=getFrame({who:'wira',avatar:peer.avatar,dir:peer.dir,pose:peer.action??(peer.moving?'walk':'stand'),frame:Math.floor(peer.frame/10.5)%8,blink:false,holding:false,newShoes:false,flutter:0,breath:0,mouth:false,glance:0,sway:0});
     lombokShadow(c,peer.x,peer.y,30,20);c.drawImage(frame,peer.x-36,peer.y-90,72,96);
     c.save();c.font='600 10px sans-serif';c.textAlign='center';R(c,peer.x-34,peer.y-105,68,15,'#18372b');c.fillStyle='#fff3d3';c.fillText(peer.name,peer.x,peer.y-94,64);c.restore();
   });

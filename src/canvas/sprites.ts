@@ -1,3 +1,4 @@
+import { HAIRS, OUTFITS, SKINS, normalizeAvatar, type Avatar } from '../game/avatar';
 import type { Direction, PortraitId } from '../types/gameTypes';
 import { type Wind } from './physics';
 
@@ -156,6 +157,7 @@ export interface FrameSpec {
   blink: boolean; holding: boolean; newShoes: boolean;
   flutter: number; breath: number; mouth: boolean; glance: number; sway: number;
   gait?: number;
+  avatar?: Avatar;
 }
 
 /** Live motion passed by the renderer for secondary animation. */
@@ -207,7 +209,10 @@ export function upperOffset(s: Pick<FrameSpec, 'pose' | 'frame' | 'breath'>) {
 }
 
 function paint(ctx: CanvasRenderingContext2D, s: FrameSpec) {
-  const L = LOOKS[s.who];
+  const base = LOOKS[s.who];
+  const a = s.avatar ? normalizeAvatar(s.avatar) : null;
+  const skin = a && SKINS[a.skin], outfit = a && OUTFITS[a.outfit], hair = a && HAIRS[a.hair];
+  const L: Look = a && skin && outfit && hair ? { ...base, skin:skin[0],skinShade:skin[1],skinLight:skin[2],top:outfit[0],topShade:outfit[1],topLight:outfit[2],hair:hair[0],hairLight:hair[1],head:a.style===1?'short':a.style===2?'bun':'kerchief',ponytail:a.style===0,accent:outfit[0],accentLight:outfit[2] } : base;
   const P = (x: number, y: number, w: number, h: number, c: string) => {
     if (w > 0 && h > 0) { ctx.fillStyle = c; ctx.fillRect(Math.round(x), Math.round(y), Math.round(w), Math.round(h)); }
   };
@@ -919,7 +924,8 @@ const frameCache = new Map<string, HTMLCanvasElement>();
 export function getFrame(s: FrameSpec): HTMLCanvasElement {
   const frameMod = s.pose === 'walk' || s.pose === 'pick_strawberry' || s.pose === 'carry_strawberries' ? (s.frame & 7) : (s.frame & 3);
   const walking = s.pose === 'walk' || s.pose === 'carry_strawberries';
-  const key = `${s.who}|${s.dir}|${s.pose}|${frameMod}|${walking ? 0 : +s.blink}|${+s.holding}|${+s.newShoes}|${walking ? 0 : s.flutter % 2}|${walking ? 0 : s.breath}|${+s.mouth}|${walking ? 0 : s.glance}`;
+  const a = s.avatar ? normalizeAvatar(s.avatar) : null;
+  const key = `${s.who}|${a ? `${a.skin},${a.outfit},${a.hair},${a.style}` : 'original'}|${s.dir}|${s.pose}|${frameMod}|${walking ? 0 : +s.blink}|${+s.holding}|${+s.newShoes}|${walking ? 0 : s.flutter % 2}|${walking ? 0 : s.breath}|${+s.mouth}|${walking ? 0 : s.glance}`;
   const hit = frameCache.get(key);
   if (hit) return hit;
   let canvas: HTMLCanvasElement;

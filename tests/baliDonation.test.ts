@@ -197,3 +197,15 @@ test('combined admin test URL enables local cheats', () => {
   const game=new GameEngine();const money=game.world.player.rupiah;
   assert.equal(game.adminAddMoney(25),true);assert.equal(game.world.player.rupiah,money+25);
 });
+
+test('character customizations persist, survive reset and sanitize invalid choices', () => {
+  const store=new Map<string,string>();
+  Object.assign(globalThis,{localStorage:{setItem:(k:string,v:string)=>store.set(k,v),getItem:(k:string)=>store.get(k)??null,removeItem:(k:string)=>store.delete(k)},window:{matchMedia:()=>({matches:false})}});
+  const game=new GameEngine();
+  game.setAvatar({name:'  Rani  ',skin:2,outfit:4,hair:1,style:2});
+  assert.deepEqual(game.getSnapshot().avatar,{name:'Rani',skin:2,outfit:4,hair:1,style:2});
+  assert.deepEqual(new GameEngine().getSnapshot().avatar,game.getSnapshot().avatar);
+  game.reset();assert.equal(game.getSnapshot().avatar.name,'Rani');
+  game.setAvatar({name:' ',skin:999,outfit:-1,hair:NaN,style:9});
+  assert.deepEqual(game.getSnapshot().avatar,{name:'Wira',skin:0,outfit:0,hair:0,style:0});
+});

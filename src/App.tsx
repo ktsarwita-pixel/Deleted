@@ -6,7 +6,8 @@ import { STRAWBERRY_PRICE, islandForScene, type Destination, type GameSnapshot }
 import { BALI_REPAIR_COST } from './game/baliDonation';
 import { BALI_SIZE, CUTSCENE, LOMBOK_SIZE, VILLAGE_SIZE } from './canvas/worldData';
 import { renderGameWorld, warmupWorldAssets } from './canvas/pixelRenderer';
-import { warmupSprites } from './canvas/sprites';
+import { getFrame, warmupSprites } from './canvas/sprites';
+import { HAIRS, OUTFITS, SKINS, normalizeAvatar, type Avatar } from './game/avatar';
 import { warmupTrees } from './canvas/trees';
 import { Icon, type IconName } from './components/Icon';
 import { BigBucketPixelIcon, FireFlameIcon, NewShoesPixelIcon, NormalBucketPixelIcon, PortraitPixelArt, RupiahCoinIcon } from './components/PixelIcons';
@@ -87,7 +88,7 @@ function currentMission(s: GameSnapshot): { number: string; title: string; descr
 function Sidebar({ state:s, engine }: { state:GameSnapshot; engine:GameEngine }) {
   const mission=currentMission(s);
   return <aside className="sidebar" aria-label="Informasi dan misi Wira">
-    <div className="player-profile"><div className="profile-portrait"><PortraitPixelArt size={52} /></div><div><h2>Wira</h2><span>Warga Desa Rantau</span></div><span className="online-dot" title="Siap berpetualang" /></div>
+    <div className="player-profile"><div className="profile-portrait"><PortraitPixelArt size={52} /></div><div><h2>{s.avatar.name}</h2><span>Warga Desa Rantau</span></div><span className="online-dot" title="Siap berpetualang" /></div>
     <section className="wallet"><div className="section-label"><RupiahCoinIcon size={21} /><span>Uang Wira</span></div><strong key={s.player.rupiah} className="wallet-value">{formatRupiah(s.player.rupiah)}</strong></section>
     <section className="mission-section"><div className="section-heading"><span className="section-label"><Icon name="shield" size={16} />MISI SAAT INI</span><span className="chapter-number">{mission.number}</span></div><h3>{mission.title}</h3><p>{mission.description}</p>
       <button className="mission-button" disabled={!!s.dialogue} onClick={()=>engine.go(mission.destination)}>{s.walking?'Sedang berjalan...':mission.button}<Icon name="arrow" size={17} /></button>
@@ -184,9 +185,18 @@ function PauseSettings({engine,state}:{engine:GameEngine;state:GameSnapshot}) {
   </>;
 }
 
+function CharacterCreator({avatar,onSave,onCancel}:{avatar:Avatar;onSave:(avatar:Avatar)=>void;onCancel:()=>void}) {
+  const [draft,setDraft]=useState<Avatar>({...avatar});
+  const canvas=useRef<HTMLCanvasElement>(null);
+  useEffect(()=>{const c=canvas.current?.getContext('2d');if(!c)return;c.clearRect(0,0,144,192);c.imageSmoothingEnabled=false;const frame=getFrame({who:'wira',avatar:normalizeAvatar(draft),dir:'down',pose:'stand',frame:0,blink:false,holding:false,newShoes:false,flutter:0,breath:0,mouth:false,glance:0,sway:0});c.drawImage(frame,0,0,144,192);},[draft]);
+  const swatches=(label:string,field:'skin'|'outfit'|'hair',colors:readonly (readonly string[])[]) => <fieldset className="creator-field"><legend>{label}</legend><div className="creator-swatches">{colors.map((colors,i)=><button type="button" key={i} aria-label={`${label} ${i+1}`} aria-pressed={draft[field]===i} className={`creator-swatch ${draft[field]===i?'selected':''}`} style={{background:colors[0]}} onClick={()=>setDraft({...draft,[field]:i})}><span>{draft[field]===i?'✓':''}</span></button>)}</div></fieldset>;
+  return <div className="creator"><div className="creator-stage"><div className="creator-sky"><span className="creator-cloud creator-cloud-one"/><span className="creator-cloud creator-cloud-two"/><span className="creator-sun"/><canvas ref={canvas} width={144} height={192} aria-label="Pratinjau karakter"/><span className="creator-shadow"/></div><div className="creator-id"><span>PLAYER 01</span><strong>{draft.name.trim()||'Wira'}</strong><small>SIAP MENJELAJAH NUSANTARA</small></div></div>
+    <div className="creator-controls"><div className="creator-heading"><span>✦ BUAT PAHLAWANMU</span><h3>Karakter kamu</h3><p>Pilih penampilan untuk petualanganmu.</p></div><label className="room-label">NAMA PEMAIN<input maxLength={16} value={draft.name} onChange={e=>setDraft({...draft,name:e.target.value})} placeholder="Nama pemain"/></label>{swatches('WARNA KULIT','skin',SKINS)}{swatches('PAKAIAN','outfit',OUTFITS)}{swatches('WARNA RAMBUT','hair',HAIRS)}<fieldset className="creator-field"><legend>GAYA RAMBUT</legend><div className="creator-styles">{['Ikat kepala','Pendek','Sanggul'].map((label,i)=><button type="button" key={label} className={draft.style===i?'selected':''} aria-pressed={draft.style===i} onClick={()=>setDraft({...draft,style:i})}>{label}</button>)}</div></fieldset><div className="creator-actions"><button type="button" className="start-secondary" onClick={onCancel}>Batal</button><button type="button" className="start-primary" onClick={()=>onSave(normalizeAvatar(draft))}><b>Simpan karakter</b><Icon name="check" size={16}/></button></div></div></div>;
+}
+
 function MainMenu({engine,state,onPlay,onJoin,testMode}:{engine:GameEngine;state:GameSnapshot;onPlay:()=>void;onJoin:(code:string,name:string)=>void;testMode:boolean}) {
-  const [screen,setScreen]=useState<'main'|'settings'|'online'>(testMode?'online':'main');
-  const [name,setName]=useState('Pemain');
+  const [screen,setScreen]=useState<'main'|'settings'|'online'|'character'>(testMode?'online':'main');
+  const [name,setName]=useState(state.avatar.name);
   const [roomCode,setRoomCode]=useState('');
   const [roomError,setRoomError]=useState('');
   const [confirmNew,setConfirmNew]=useState(false);
@@ -196,11 +206,13 @@ function MainMenu({engine,state,onPlay,onJoin,testMode}:{engine:GameEngine;state
       {screen==='main' && <div className="start-actions">
         <button className="start-primary" onClick={onPlay}><span><b>{state.saved?'Lanjutkan petualangan':'Mulai petualangan'}</b><small>{state.saved?'Lanjutkan progres tersimpan':'Bermain sendiri'}</small></span><Icon name="arrow" size={19}/></button>
         {state.saved && (!confirmNew?<button className="start-secondary" onClick={()=>setConfirmNew(true)}>Petualangan baru <Icon name="reset" size={16}/></button>:<div className="start-confirm"><p>Mulai baru akan menghapus progres tersimpan. Yakin?</p><div><button onClick={()=>setConfirmNew(false)}>Batal</button><button onClick={()=>{engine.reset();onPlay();}}>Ya, mulai baru</button></div></div>)}
+        <button className="start-secondary" onClick={()=>setScreen('character')}>Buat karakter <Icon name="leaf" size={17}/></button>
         <button className="start-secondary" onClick={()=>setScreen('online')}>Multiplayer online <Icon name="arrow" size={17}/></button>
         <button className="start-secondary" onClick={()=>setScreen('settings')}>Pengaturan <Icon name="chevron" size={17}/></button>
       </div>}
+      {screen==='character' && <CharacterCreator avatar={state.avatar} onCancel={()=>setScreen('main')} onSave={a=>{engine.setAvatar(a);setName(a.name);setScreen('main');}}/>}
       {screen==='settings' && <div className="start-submenu"><h2>Pengaturan</h2><button className="settings-row" onClick={engine.toggleMute}><span><Icon name={state.muted?'muted':'sound'}/>Efek suara</span><span className={`switch ${!state.muted?'on':''}`} role="switch" aria-checked={!state.muted}><i/></span></button><button className="settings-row" onClick={engine.toggleMotion}><span><Icon name="leaf"/>Kurangi gerakan</span><span className={`switch ${state.reducedMotion?'on':''}`} role="switch" aria-checked={state.reducedMotion}><i/></span></button><button className="start-back" onClick={()=>setScreen('main')}>← Kembali</button></div>}
-      {screen==='online' && <div className="start-submenu"><h2>Multiplayer online</h2><p>Buat ruang dan bagikan kodenya, atau bergabung dengan kode teman. Api hutan dibagi; uang, barang, dan cerita tetap milik masing-masing.</p><label className="room-label">NAMA PEMAIN<input value={name} maxLength={16} onChange={e=>setName(e.target.value)} placeholder="Nama pemain"/></label><button className="start-primary room-button" onClick={()=>{try{onJoin(newRoomCode(),name);}catch{setRoomError('Tidak dapat membuat ruang di perangkat ini.');}}}><b>Buat ruang baru</b><Icon name="arrow" size={17}/></button><div className="room-divider">ATAU BERGABUNG</div><label className="room-label">KODE RUANG<input value={roomCode} maxLength={20} onChange={e=>setRoomCode(e.target.value.toUpperCase().replace(/[^A-F0-9]/g,''))} placeholder="20 karakter kode ruang" autoComplete="off"/></label>{roomError&&<p role="alert">{roomError}</p>}<button className="start-secondary room-button" onClick={()=>{if(!validRoomCode(roomCode)){setRoomError('Masukkan kode ruang 20 karakter yang benar.');return;}setRoomError('');onJoin(roomCode,name);}}>Gabung ruang <Icon name="arrow" size={17}/></button><button className="start-back" onClick={()=>setScreen('main')}>← Kembali</button></div>}
+      {screen==='online' && <div className="start-submenu"><h2>Multiplayer online</h2><p>Buat ruang dan bagikan kodenya, atau bergabung dengan kode teman. Api hutan dibagi; uang, barang, dan cerita tetap milik masing-masing.</p><button className="creator-online-link" onClick={()=>setScreen('character')}>✦ Ubah penampilan karakter</button><label className="room-label">NAMA PEMAIN<input value={name} maxLength={16} onChange={e=>setName(e.target.value)} placeholder="Nama pemain"/></label><button className="start-primary room-button" onClick={()=>{try{onJoin(newRoomCode(),name);}catch{setRoomError('Tidak dapat membuat ruang di perangkat ini.');}}}><b>Buat ruang baru</b><Icon name="arrow" size={17}/></button><div className="room-divider">ATAU BERGABUNG</div><label className="room-label">KODE RUANG<input value={roomCode} maxLength={20} onChange={e=>setRoomCode(e.target.value.toUpperCase().replace(/[^A-F0-9]/g,''))} placeholder="20 karakter kode ruang" autoComplete="off"/></label>{roomError&&<p role="alert">{roomError}</p>}<button className="start-secondary room-button" onClick={()=>{if(!validRoomCode(roomCode)){setRoomError('Masukkan kode ruang 20 karakter yang benar.');return;}setRoomError('');onJoin(roomCode,name);}}>Gabung ruang <Icon name="arrow" size={17}/></button><button className="start-back" onClick={()=>setScreen('main')}>← Kembali</button></div>}
       </section><footer className="start-footer"><span>HUTAN KITA · MASA DEPAN KITA</span><span>BAHASA INDONESIA</span></footer></div></main>;
 }
 
@@ -283,7 +295,7 @@ export default function App() {
     catch { engine.notify('Peramban tidak mengizinkan layar penuh.'); }
   };
   const closePanel=()=>engine.setPanel(null);
-  const panelTitle=state.panel==='island_tutorial'?'Panduan Pulau':state.panel==='strawberry_shop'?'Strawberry Wira':state.panel==='bali_donation'?'Posko Donasi Jalan':state.panel==='shop'?'Warung Budi':state.panel==='map'?(state.scene==='bali'?'Peta Kota Singaraja · Bali':state.scene==='lombok'?'Peta Pelabuhan Lombok':'Peta Desa Rantau'):state.panel==='help'?'Bekal petualanganmu':state.panel==='victory'?'Hutan kembali bernapas.':'Permainan dijeda';
+  const panelTitle=state.panel==='character'?'Buat karakter':state.panel==='island_tutorial'?'Panduan Pulau':state.panel==='strawberry_shop'?'Strawberry Wira':state.panel==='bali_donation'?'Posko Donasi Jalan':state.panel==='shop'?'Warung Budi':state.panel==='map'?(state.scene==='bali'?'Peta Kota Singaraja · Bali':state.scene==='lombok'?'Peta Pelabuhan Lombok':'Peta Desa Rantau'):state.panel==='help'?'Bekal petualanganmu':state.panel==='victory'?'Hutan kembali bernapas.':'Permainan dijeda';
   const canAct=!!state.prompt&&!state.dialogue&&!state.panel;
 
   if(!inGame) return <MainMenu engine={engine} state={state} onPlay={()=>setInGame(true)} onJoin={joinRoom} testMode={testMode}/>;
@@ -293,6 +305,7 @@ export default function App() {
       <a className="brand" href="#permainan" aria-label="Karhutla, ke permainan"><FireFlameIcon size={38}/><div><span className="brand-name">KARHUTLA</span><span className="brand-caption">KISAH DARI KALIMANTAN</span></div></a>
       <nav className="main-nav" aria-label="Navigasi utama">
         <button className="nav-link" onClick={()=>{leaveRoom();engine.setPanel(null);setInGame(false);}}><Icon name="home" size={16}/><span>Menu</span></button>
+        <button className="nav-link" onClick={()=>engine.setPanel('character')}><Icon name="leaf" size={16}/><span>Karakter</span></button>
         <button className={!state.panel?'nav-link active':'nav-link'} onClick={closePanel} aria-label="Permainan"><Icon name="play" size={16}/><span>Permainan</span></button>
         <button className={state.panel==='map'?'nav-link active':'nav-link'} onClick={()=>engine.setPanel('map')} aria-label="Peta desa"><Icon name="map" size={17}/><span>Peta desa</span></button>
         <button className={state.panel==='help'?'nav-link active':'nav-link'} onClick={()=>engine.setPanel('help')} aria-label="Panduan"><Icon name="help" size={17}/><span>Panduan</span></button>
@@ -342,7 +355,8 @@ export default function App() {
       <footer className="site-footer"><span><Icon name="leaf" size={15}/>Hutan yang kita jaga, masa depan yang kita punya.</span><span className="language"><i/>Bahasa Indonesia</span></footer>
     </main>
 
-    {state.panel&&createPortal(<Modal title={panelTitle} eyebrow={state.panel==='shop'?'PERLENGKAPAN WARGA':state.panel==='victory'?'MISI SELESAI 100%':'KARHUTLA / PETUALANGAN WIRA'} onClose={closePanel} wide={state.panel==='shop'||state.panel==='map'||state.panel==='strawberry_shop'}>
+    {state.panel&&createPortal(<Modal title={panelTitle} eyebrow={state.panel==='shop'?'PERLENGKAPAN WARGA':state.panel==='victory'?'MISI SELESAI 100%':'KARHUTLA / PETUALANGAN WIRA'} onClose={closePanel} wide={state.panel==='shop'||state.panel==='map'||state.panel==='strawberry_shop'||state.panel==='character'}>
+      {state.panel==='character'&&<CharacterCreator avatar={state.avatar} onCancel={closePanel} onSave={a=>{engine.setAvatar(a);closePanel();}}/>}
       {state.panel==='island_tutorial'&&<IslandTutorial state={state} onClose={closePanel}/>}
       {state.panel==='strawberry_shop'&&<div className="strawberry-shop-panel">
         <div className="berry-shop-hero">

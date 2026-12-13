@@ -1,3 +1,4 @@
+import { normalizeAvatar } from './avatar';
 import { createClient, type RealtimeChannel } from '@supabase/supabase-js';
 import type { GameEngine } from './engine';
 import type { Direction, SceneType } from '../types/gameTypes';
@@ -46,7 +47,7 @@ export class MultiplayerRoom {
   private send(){
     if(this.stopped)return;
     const w=this.engine.world,p=w.player;
-    void this.channel.send({type:'broadcast',event:'player',payload:{id:this.id,name:this.name,scene:w.scene,x:p.x,y:p.y,dir:p.dir,moving:p.isMoving,frame:p.animFrame,action:w.action?.type??null, fires:w.fires.filter(f=>f.intensity===0).map(f=>f.id)}});
+    void this.channel.send({type:'broadcast',event:'player',payload:{id:this.id,name:this.name,avatar:normalizeAvatar(w.avatar),scene:w.scene,x:p.x,y:p.y,dir:p.dir,moving:p.isMoving,frame:p.animFrame,action:w.action?.type??null, fires:w.fires.filter(f=>f.intensity===0).map(f=>f.id)}});
   }
   private receive(raw:unknown){
     if(!raw||typeof raw!=='object')return;
@@ -54,7 +55,7 @@ export class MultiplayerRoom {
     if(typeof v.id!=='string'||v.id===this.id||v.id.length>64||!(v.id in this.channel.presenceState()))return;
     if(!['house','village','bali','lombok'].includes(String(v.scene))||!['up','down','left','right'].includes(String(v.dir)))return;
     if(typeof v.x!=='number'||typeof v.y!=='number'||!Number.isFinite(v.x)||!Number.isFinite(v.y)||v.x < 0||v.x>4000||v.y<0||v.y>2000)return;
-    const peer:RemotePlayer & {seen:number}={id:v.id,name:typeof v.name==='string'?v.name.slice(0,16):'Pemain',scene:v.scene as SceneType,x:v.x,y:v.y,dir:v.dir as Direction,moving:v.moving===true,frame:typeof v.frame==='number'&&Number.isFinite(v.frame)?v.frame:0,action:v.action==='pick_strawberry'||v.action==='fill'||v.action==='pour'?v.action:null,seen:Date.now()};
+    const peer:RemotePlayer & {seen:number}={id:v.id,avatar:normalizeAvatar(v.avatar),name:typeof v.name==='string'?v.name.slice(0,16):'Pemain',scene:v.scene as SceneType,x:v.x,y:v.y,dir:v.dir as Direction,moving:v.moving===true,frame:typeof v.frame==='number'&&Number.isFinite(v.frame)?v.frame:0,action:v.action==='pick_strawberry'||v.action==='fill'||v.action==='pour'?v.action:null,seen:Date.now()};
     this.peers.set(peer.id,peer);this.engine.world.remotePlayers=Array.from(this.peers.values());
     if(Array.isArray(v.fires))this.engine.mergeRemoteFires(v.fires.filter((id:unknown):id is string=>typeof id==='string').slice(0,10));
   }
