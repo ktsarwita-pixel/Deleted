@@ -52,7 +52,7 @@ function MobileJoystick({ engine }: { engine: GameEngine }) {
 }
 
 function currentMission(s: GameSnapshot): { number: string; title: string; description: string; button: string; destination: Destination; icon: IconName } {
-  if (s.scene === 'lombok') return s.strawberryInventory ? {number:'LOMBOK',title:'Toko sedang buka!',description:`${s.strawberryInventory} stroberi tersedia untuk pembeli di toko.`,button:'Menuju toko',destination:'lombok_shop',icon:'pin'} : {number:'LOMBOK',title:'Panen stroberi!',description:'Petik stroberi di kebun lama, lalu jual di toko Strawberry Wira.',button:'Menuju kebun',destination:'lombok_farm',icon:'leaf'};
+  if (s.scene === 'lombok') return s.strawberryInventory ? {number:'LOMBOK',title:'Antar hasil panen!',description:`Bawa ${s.strawberryInventory} stroberi ke toko dan masukkan ke stok.`,button:'Menuju toko',destination:'lombok_shop',icon:'pin'} : {number:'LOMBOK',title:'Panen stroberi!',description:`Petik stroberi untuk mengisi toko. Stok toko: ${s.strawberryShopStock ?? 0} buah.`,button:'Menuju kebun',destination:'lombok_farm',icon:'leaf'};
   if (s.scene === 'bali') {
     return {
       number: 'BALI',
@@ -279,13 +279,20 @@ export default function App() {
       <footer className="site-footer"><span><Icon name="leaf" size={15}/>Hutan yang kita jaga, masa depan yang kita punya.</span><span className="language"><i/>Bahasa Indonesia</span></footer>
     </main>
 
-    {state.panel&&createPortal(<Modal title={panelTitle} eyebrow={state.panel==='shop'?'PERLENGKAPAN WARGA':state.panel==='victory'?'MISI SELESAI 100%':'KARHUTLA / PETUALANGAN WIRA'} onClose={closePanel} wide={state.panel==='shop'||state.panel==='map'}>
+    {state.panel&&createPortal(<Modal title={panelTitle} eyebrow={state.panel==='shop'?'PERLENGKAPAN WARGA':state.panel==='victory'?'MISI SELESAI 100%':'KARHUTLA / PETUALANGAN WIRA'} onClose={closePanel} wide={state.panel==='shop'||state.panel==='map'||state.panel==='strawberry_shop'}>
       {state.panel==='strawberry_shop'&&<div className="strawberry-shop-panel">
-        <div className="berry-shop-banner"><span className="berry-icon" aria-hidden="true">🍓</span><div><small>STRAWBERRY WIRA · LOMBOK</small><h3>Stroberi segar</h3><span>Dipetik dari kebun Wira</span></div><strong>{formatRupiah(STRAWBERRY_PRICE)}<small> / buah</small></strong></div>
-        <div className="berry-shop-stats"><div><small>STOK TERSEDIA</small><strong>{state.strawberryInventory ?? 0} <em>buah</em></strong></div><div><small>TERJUAL</small><strong>{state.strawberrySold ?? 0} <em>buah</em></strong></div><div><small>HASIL PENJUALAN</small><strong>{formatRupiah(state.strawberryRevenue ?? 0)}</strong></div></div>
-        <div className="berry-shop-status"><span className="game-status-dot"/><div><strong>{(state.strawberryInventory ?? 0) < 5 ? 'Stok kurang' : 'Toko buka untuk pembeli'}</strong><p>Pembeli berpeluang datang setiap 3 detik dan membeli 5–10 buah. Jika stok tidak cukup, mereka pergi tanpa membeli.</p></div></div>
-        <div className="berry-shop-last">{state.strawberryLastSale ? `Penjualan terakhir: ${state.strawberryLastSale} buah · ${formatRupiah(state.strawberryLastSale*STRAWBERRY_PRICE)}` : 'Belum ada penjualan.'}</div>
-        <button className="button button-primary" onClick={closePanel}>Kembali ke permainan</button>
+        <div className="berry-shop-hero">
+          <div className="berry-shop-hero-copy"><span className="berry-kicker"><i/> TOKO WIRA · LOMBOK</span><h3>Stroberi segar,<br/><em>langsung dari kebun.</em></h3><p>Isi rak toko dengan hasil panenmu dan sambut warga yang datang berbelanja.</p><span className="berry-price">{formatRupiah(STRAWBERRY_PRICE)} <small>/ buah</small></span></div>
+          <svg className="berry-art" viewBox="0 0 60 64" role="img" aria-label="Stroberi pixel" shapeRendering="crispEdges"><path fill="#345d39" d="M27 0h6v9h-6zM11 8h13v4h-8v4H8v-5h3zm37 0H35v4h8v4h8v-5h-3z"/><path fill="#6fa45b" d="M21 7h18v4h7v5H14v-5h7z"/><path fill="#94383a" d="M9 16h42v17h-4v10h-5v7h-5v6h-6v4h-5v-4h-6v-6h-5v-7h-5V33H9z"/><path fill="#db5649" d="M13 16h34v16h-4v10h-5v7h-6v5h-5v-5h-6v-7h-4V32h-4z"/><path fill="#f17e68" d="M16 19h17v4H16zM15 23h4v10h-4z"/><path fill="#ffe3a1" d="M23 25h3v4h-3zm12 0h3v4h-3zm-16 9h3v4h-3zm10-1h3v4h-3zm10 1h3v4h-3zm-15 9h3v4h-3zm10 0h3v4h-3z"/></svg>
+        </div>
+        <div className="berry-section-title"><div><span>PERSEDIAAN</span><h4>Dari kebun ke toko</h4></div><span className="berry-live"><i/> TOKO BUKA</span></div>
+        <div className="berry-stock-flow"><div className="berry-stock-card"><span>HASIL PANEN DIBAWA</span><strong>{state.strawberryInventory ?? 0}<small> buah</small></strong><p>Di tangan Wira</p></div><div className="berry-flow-arrow" aria-hidden="true">→</div><div className="berry-stock-card berry-shelf"><span>STOK DI TOKO</span><strong>{state.strawberryShopStock ?? 0}<small> buah</small></strong><p>Siap dibeli warga</p></div></div>
+        <button className="berry-stock-button" disabled={!state.strawberryInventory} onClick={engine.stockStrawberryShop}><span>Masukkan ke stok toko</span><strong>{state.strawberryInventory ? `+ ${state.strawberryInventory} buah  →` : 'Tidak ada panen'}</strong></button>
+        <div className="berry-shop-status"><span className="game-status-dot"/><div><strong>{(state.strawberryShopStock ?? 0) < 5 ? 'Stok toko belum cukup' : 'Siap melayani pembeli'}</strong><p>Setiap 3 detik, warga memiliki peluang 80% untuk datang dan membeli 5–10 buah, jika stok mencukupi.</p></div></div>
+        <div className="berry-section-title berry-sales-title"><div><span>RINGKASAN TOKO</span><h4>Hasil penjualan</h4></div></div>
+        <div className="berry-shop-stats"><div><small>TERJUAL</small><strong>{state.strawberrySold ?? 0} <em>buah</em></strong></div><div><small>TOTAL PENDAPATAN</small><strong>{formatRupiah(state.strawberryRevenue ?? 0)}</strong></div></div>
+        <div className="berry-shop-last">{state.strawberryLastSale ? `Penjualan terakhir: ${state.strawberryLastSale} buah · ${formatRupiah(state.strawberryLastSale*STRAWBERRY_PRICE)}` : 'Belum ada penjualan. Isi stok untuk mulai berjualan.'}</div>
+        <button className="berry-close-button" onClick={closePanel}>Kembali ke permainan</button>
       </div>}
       {state.panel==='bali_donation'&&<div className="bali-fund-panel">
         <p className="modal-description">{state.baliRoadRepaired?'Jalan telah diperbaiki dan kendaraan kembali melintas.':state.baliCrewHired?'Tim sedang bekerja memperbaiki jalan.':'Tunggu di dekat posko. Setiap kesempatan memiliki 50% kemungkinan warga datang dan memberikan Rp 50.000,00 ke uang Wira. Gunakan uang Wira untuk menyewa tim.'}</p>

@@ -153,10 +153,17 @@ test('Lombok first arrival, strawberry harvest, sale and persistence', () => {
   assert.equal(game.world.panel,'strawberry_shop');assert.equal(game.world.player.rupiah,old);
   const random=Math.random;
   try { Math.random=()=>0; game.world.strawberryCustomerClock=0; game.update(3); assert.equal(game.world.strawberryCustomers?.length,1); game.update(1.1);
-    assert.equal(game.world.player.rupiah,old+50000);assert.equal(game.world.strawberryInventory,0);assert.deepEqual(game.world.strawberryPicked,[]);assert.equal(game.world.strawberrySold,5);
-    game.world.strawberryInventory=4;game.world.strawberryCustomerClock=0;game.world.strawberryCustomers=[];game.update(3);game.update(1.1);assert.equal(game.world.strawberryInventory,4);assert.equal(game.world.player.rupiah,old+50000);
+    assert.equal(game.world.player.rupiah,old);assert.equal(game.world.strawberryInventory,5);assert.equal(game.world.strawberryShopStock ?? 0,0);
+    assert.equal(game.stockStrawberryShop(),true);assert.equal(game.world.strawberryInventory,0);assert.equal(game.world.strawberryShopStock,5);
+    const stocked=new GameEngine();assert.equal(stocked.world.strawberryShopStock,5);assert.equal(stocked.world.strawberryInventory,0);
+    game.world.strawberryCustomerClock=0;game.world.strawberryCustomers=[];game.update(3);game.update(1.1);
+    assert.equal(game.world.player.rupiah,old+50000);assert.equal(game.world.strawberryShopStock,0);assert.deepEqual(game.world.strawberryPicked,[]);assert.equal(game.world.strawberrySold,5);
+    game.world.strawberryShopStock=4;game.world.strawberryCustomerClock=0;game.world.strawberryCustomers=[];game.update(3);game.update(1.1);assert.equal(game.world.strawberryShopStock,4);assert.equal(game.world.player.rupiah,old+50000);
     Math.random=()=>.99;game.world.strawberryCustomers=[];game.world.strawberryCustomerClock=0;game.update(3);assert.equal(game.world.strawberryCustomers?.length,0);
   } finally { Math.random=random; }
   assert.equal(new GameEngine().world.strawberryRevenue,50000);
+  game.world.strawberryInventory=5;game.setPanel(null);assert.equal(game.stockStrawberryShop(),false);assert.equal(game.world.strawberryInventory,5);
+  const legacy=JSON.parse(store.get('karhutla-wira-v3')!);delete legacy.strawberryShopStock;legacy.strawberryInventory=12;store.set('karhutla-wira-v3',JSON.stringify(legacy));
+  const migrated=new GameEngine();assert.equal(migrated.world.strawberryShopStock,12);assert.equal(migrated.world.strawberryInventory,0);
   assert.equal(new GameEngine().world.lombokShopOpened,true);
 });

@@ -67,7 +67,7 @@ export class GameEngine {
     return { scene: w.scene, player: { ...w.player }, progress: this.progress, discovered: w.discovered, cutscene: w.cutscene,
       dialogue: w.dialogue, panel: w.panel, prompt: w.prompt ? { id: w.prompt.id, label: w.prompt.label } : null,
       walking: w.path.length > 0, muted: w.muted, reducedMotion: w.reducedMotion, notice: w.notice, saved: this.saved,
-      activeEmote: w.emote?.id ?? null, aboardBoat: !!w.aboardBoat, voyageActive: w.voyageAge != null, voyageReturning: !!w.voyageReturning, baliCutsceneActive: w.baliCutsceneAge != null, baliSignReplaced: !!w.baliSignReplaced, baliCrewHired: !!w.baliCrewHired, baliRoadRepaired: !!w.baliRoadRepaired, uwaisMet: !!w.uwaisMet, modernVoyageActive: w.modernVoyageAge != null, modernVoyageReturning: !!w.modernVoyageReturning, lombokCutsceneActive: w.lombokCutsceneAge != null, lombokShopOpened: !!w.lombokShopOpened, strawberryInventory: w.strawberryInventory ?? 0, strawberrySold: w.strawberrySold ?? 0, strawberryRevenue: w.strawberryRevenue ?? 0, strawberryLastSale: w.strawberryLastSale ?? 0, uwaisScene: w.uwaisScene ?? null };
+      activeEmote: w.emote?.id ?? null, aboardBoat: !!w.aboardBoat, voyageActive: w.voyageAge != null, voyageReturning: !!w.voyageReturning, baliCutsceneActive: w.baliCutsceneAge != null, baliSignReplaced: !!w.baliSignReplaced, baliCrewHired: !!w.baliCrewHired, baliRoadRepaired: !!w.baliRoadRepaired, uwaisMet: !!w.uwaisMet, modernVoyageActive: w.modernVoyageAge != null, modernVoyageReturning: !!w.modernVoyageReturning, lombokCutsceneActive: w.lombokCutsceneAge != null, lombokShopOpened: !!w.lombokShopOpened, strawberryInventory: w.strawberryInventory ?? 0, strawberryShopStock: w.strawberryShopStock ?? 0, strawberrySold: w.strawberrySold ?? 0, strawberryRevenue: w.strawberryRevenue ?? 0, strawberryLastSale: w.strawberryLastSale ?? 0, uwaisScene: w.uwaisScene ?? null };
   }
   private publish(save = false) {
     if (save) this.save();
@@ -81,7 +81,7 @@ export class GameEngine {
         version: 3, scene: this.world.scene, player: this.world.player, discovered: this.world.discovered,
         cutscene: this.world.cutscene, extinguished: this.world.fires.filter(f => f.intensity === 0).map(f => f.id),
         collected: this.world.collectibles.filter(c => c.collected).map(c => c.id), muted: this.world.muted,
-        reducedMotion: this.world.reducedMotion, baliSignReplaced: !!this.world.baliSignReplaced, baliCrewHired: !!this.world.baliCrewHired, baliRoadRepaired: !!this.world.baliRoadRepaired, uwaisMet: !!this.world.uwaisMet, uwaisPosition: this.world.uwaisPosition, lombokShopOpened: !!this.world.lombokShopOpened, strawberryInventory: this.world.strawberryInventory ?? 0, strawberryPicked: this.world.strawberryPicked ?? [], strawberrySold: this.world.strawberrySold ?? 0, strawberryRevenue: this.world.strawberryRevenue ?? 0, strawberryLastSale: this.world.strawberryLastSale ?? 0,
+        reducedMotion: this.world.reducedMotion, baliSignReplaced: !!this.world.baliSignReplaced, baliCrewHired: !!this.world.baliCrewHired, baliRoadRepaired: !!this.world.baliRoadRepaired, uwaisMet: !!this.world.uwaisMet, uwaisPosition: this.world.uwaisPosition, lombokShopOpened: !!this.world.lombokShopOpened, strawberryInventory: this.world.strawberryInventory ?? 0, strawberryShopStock: this.world.strawberryShopStock ?? 0, strawberryPicked: this.world.strawberryPicked ?? [], strawberrySold: this.world.strawberrySold ?? 0, strawberryRevenue: this.world.strawberryRevenue ?? 0, strawberryLastSale: this.world.strawberryLastSale ?? 0,
       }));
       this.saved = true;
     } catch { this.saved = false; }
@@ -107,7 +107,10 @@ export class GameEngine {
       this.world.baliRoadRepaired = !!data.baliRoadRepaired;
       this.world.uwaisMet = !!data.uwaisMet;
       this.world.lombokShopOpened = !!data.lombokShopOpened;
-      this.world.strawberryInventory = Math.max(0,Math.min(999,Math.floor(Number(data.strawberryInventory)||0)));
+      // Old saves treated inventory as shop stock; preserve its availability.
+      const legacyStock = !Object.prototype.hasOwnProperty.call(data, 'strawberryShopStock');
+      this.world.strawberryInventory = legacyStock ? 0 : Math.max(0,Math.floor(Number(data.strawberryInventory)||0));
+      this.world.strawberryShopStock = Math.max(0,Math.floor(Number(legacyStock ? data.strawberryInventory : data.strawberryShopStock)||0));
       this.world.strawberrySold = Math.max(0, Math.floor(Number(data.strawberrySold)||0));
       this.world.strawberryRevenue = Math.max(0, Math.floor(Number(data.strawberryRevenue)||0));
       this.world.strawberryLastSale = Math.max(0, Math.floor(Number(data.strawberryLastSale)||0));
@@ -193,6 +196,19 @@ export class GameEngine {
     this.view.x += (tx - this.view.x) * lerp; this.view.y += (ty - this.view.y) * lerp;
   }
 
+  /** Transfer only from the physical shop interface; sales never consume carried fruit. */
+  stockStrawberryShop = () => {
+    const w = this.world;
+    if (w.scene !== 'lombok' || !w.lombokShopOpened || w.panel !== 'strawberry_shop' || Math.hypot(w.player.x-770,w.player.y-393)>70) return false;
+    const amount = w.strawberryInventory ?? 0;
+    if (amount <= 0) return false;
+    w.strawberryShopStock = (w.strawberryShopStock ?? 0) + amount;
+    w.strawberryInventory = 0;
+    soundEngine.playBuySuccess();
+    this.publish(true);
+    return true;
+  };
+
   // A new attempt every three seconds; purchases occur when each visitor reaches the counter.
   private stepStrawberryShop(dt: number) {
     const w = this.world;
@@ -201,9 +217,9 @@ export class GameEngine {
       customer.age += dt;
       if (!customer.checked && customer.age >= 1.1) {
         customer.checked = true;
-        if ((w.strawberryInventory ?? 0) >= customer.quantity) {
+        if ((w.strawberryShopStock ?? 0) >= customer.quantity) {
           const revenue = customer.quantity * STRAWBERRY_PRICE;
-          w.strawberryInventory = (w.strawberryInventory ?? 0) - customer.quantity;
+          w.strawberryShopStock = (w.strawberryShopStock ?? 0) - customer.quantity;
           w.player.rupiah += revenue;
           w.strawberrySold = (w.strawberrySold ?? 0) + customer.quantity;
           w.strawberryRevenue = (w.strawberryRevenue ?? 0) + revenue;

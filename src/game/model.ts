@@ -68,7 +68,8 @@ export interface GameWorld {
   modernVoyageReturning?: boolean;
   lombokCutsceneAge?: number | null;
   lombokShopOpened?: boolean;
-  strawberryInventory?: number;
+  strawberryInventory?: number; // Wira carries these until delivered to the shop.
+  strawberryShopStock?: number;
   strawberryPicked?: string[];
   strawberryCustomers?: StrawberryCustomer[];
   strawberryCustomerClock?: number;
@@ -99,7 +100,8 @@ export interface GameSnapshot {
   modernVoyageReturning?: boolean;
   lombokCutsceneActive?: boolean;
   lombokShopOpened?: boolean;
-  strawberryInventory?: number;
+  strawberryInventory?: number; // Wira carries these until delivered to the shop.
+  strawberryShopStock?: number;
   strawberrySold?: number;
   strawberryRevenue?: number;
   strawberryLastSale?: number;
