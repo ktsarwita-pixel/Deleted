@@ -241,7 +241,8 @@ export function renderLombok(c:CanvasRenderingContext2D,w:GameWorld,v:Viewport) 
       // Fruit crates, woven baskets and flower planters at the storefront.
       for(const bx of [706,814]){R(c,bx,357,20,8,'#68432e');R(c,bx+1,358,18,6,'#b58355');R(c,bx+2,360,16,1,'#775033');for(let j=0;j<3;j++){R(c,bx+2+j*6,354,5,5,'#bd3637');R(c,bx+3+j*6,355,3,3,'#ef5b4d');R(c,bx+3+j*6,353,3,2,'#568747');}}
       for(const fx of [704,832]){R(c,fx,361,5,4,'#a65d3e');R(c,fx-2,358,9,3,'#548447');R(c,fx,356,2,2,'#f4c4b3');R(c,fx+4,357,2,2,'#fff0c4');}
-      R(c,711,351,17,7,'#ede4c5');pixelLabel(c,'OPEN',719,355,'#863b35');
+      if(w.rinjaniEvacuation){R(c,753,342,34,10,'#5a302b');R(c,754,343,32,8,'#f8e4c3');pixelLabel(c,'TUTUP',770,347,'#a02f2f');}
+      else {R(c,711,351,17,7,'#ede4c5');pixelLabel(c,'OPEN',719,355,'#863b35');}
     }else{
       // Keep the abandoned-shop state distinct until Wira claims it.
       R(c,713,341,26,3,'#8d775a');R(c,788,344,26,3,'#8d775a');R(c,790,347,1,6,'#6e6252');

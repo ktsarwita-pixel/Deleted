@@ -210,22 +210,24 @@ test('character customizations persist, survive reset and sanitize invalid choic
   assert.deepEqual(game.getSnapshot().avatar,{name:'Wira',skin:0,outfit:0,hair:0,style:0});
 });
 
-test('Rinjani warning triggers once in Lombok at two million and persists', () => {
+test('Rinjani warning triggers once in Lombok at four million and persists', () => {
   const store=new Map<string,string>();
   Object.assign(globalThis,{localStorage:{setItem:(k:string,v:string)=>store.set(k,v),getItem:(k:string)=>store.get(k)??null,removeItem:(k:string)=>store.delete(k)},window:{matchMedia:()=>({matches:false})}});
   const game=new GameEngine();game.world.scene='lombok';game.world.lombokShopOpened=true;game.world.lombokCutsceneAge=null;
-  game.world.player.rupiah=1_999_999;game.update(.01);assert.equal(!!game.world.rinjaniEvacuation,false);
-  game.world.scene='bali';game.world.player.rupiah=2_000_000;game.update(.01);assert.equal(!!game.world.rinjaniEvacuation,false);
+  game.world.player.rupiah=3_999_999;game.update(.01);assert.equal(!!game.world.rinjaniEvacuation,false);
+  game.world.scene='bali';game.world.player.rupiah=4_000_000;game.update(.01);assert.equal(!!game.world.rinjaniEvacuation,false);
   game.world.scene='lombok';game.world.panel='strawberry_shop';game.update(.01);
   assert.equal(game.getSnapshot().rinjaniEvacuation,true);assert.equal(game.getSnapshot().rinjaniAnnouncementOpen,true);assert.equal(game.world.panel,null);
   game.dismissRinjaniAnnouncement();game.update(.1);assert.equal(game.getSnapshot().rinjaniAnnouncementOpen,false);
+  game.world.player.x=770;game.world.player.y=393;game.interact('lombok_shop');assert.equal(game.world.panel,null);
+  game.world.panel='strawberry_shop';game.world.strawberryInventory=5;assert.equal(game.stockStrawberryShop(),false);game.world.panel=null;
   const restored=new GameEngine();assert.equal(restored.getSnapshot().rinjaniEvacuation,true);assert.equal(restored.getSnapshot().rinjaniAnnouncementOpen,false);assert.equal(restored.world.rinjaniEvacuationAge,60);
 });
 
 test('shop sale can trigger Rinjani alarm immediately and prevents further customers', () => {
   const store=new Map<string,string>();Object.assign(globalThis,{localStorage:{setItem:(k:string,v:string)=>store.set(k,v),getItem:(k:string)=>store.get(k)??null,removeItem:(k:string)=>store.delete(k)},window:{matchMedia:()=>({matches:false})}});
-  const game=new GameEngine();const w=game.world;w.scene='lombok';w.lombokShopOpened=true;w.player.rupiah=1_950_000;w.panel='strawberry_shop';w.strawberryShopStock=100;
+  const game=new GameEngine();const w=game.world;w.scene='lombok';w.lombokShopOpened=true;w.player.rupiah=3_950_000;w.panel='strawberry_shop';w.strawberryShopStock=100;
   w.strawberryCustomers=[{age:3.74,quantity:5,sold:false,checked:false,variant:0,side:1}];game.update(.1);
-  assert.equal(w.player.rupiah,2_000_000);assert.equal(w.rinjaniEvacuation,true);assert.equal(w.panel,null);
+  assert.equal(w.player.rupiah,4_000_000);assert.equal(w.rinjaniEvacuation,true);assert.equal(w.panel,null);
   const after=w.player.rupiah;game.update(20);assert.equal(w.player.rupiah,after);assert.equal(w.strawberryCustomers!.length,1);
 });

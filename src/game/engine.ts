@@ -219,7 +219,7 @@ export class GameEngine {
   /** Transfer only from the physical shop interface; sales never consume carried fruit. */
   stockStrawberryShop = () => {
     const w = this.world;
-    if (w.scene !== 'lombok' || !w.lombokShopOpened || w.panel !== 'strawberry_shop' || Math.hypot(w.player.x-770,w.player.y-393)>70) return false;
+    if (w.scene !== 'lombok' || !w.lombokShopOpened || w.rinjaniEvacuation || w.panel !== 'strawberry_shop' || Math.hypot(w.player.x-770,w.player.y-393)>70) return false;
     const amount = w.strawberryInventory ?? 0;
     if (amount <= 0) return false;
     w.strawberryShopStock = (w.strawberryShopStock ?? 0) + amount;
@@ -451,7 +451,8 @@ export class GameEngine {
     }
     if (w.scene === 'lombok') for (const item of list) {
       if (item.kind === 'lombok_farm' && (w.strawberryPicked ?? []).includes(item.id)) item.label = 'Kebun sudah dipetik';
-      if (item.kind === 'lombok_shop' && !w.lombokShopOpened) item.label = 'Ruko kosong';
+      if (item.kind === 'lombok_shop' && w.rinjaniEvacuation) item.label = 'Toko tutup · evakuasi';
+      else if (item.kind === 'lombok_shop' && !w.lombokShopOpened) item.label = 'Ruko kosong';
     }
     return list;
   }
@@ -763,6 +764,7 @@ export class GameEngine {
       this.burst(target.x,target.y-18,12,'#e75c58');soundEngine.playCoinCollect();
       this.notify(`Memetik 5 stroberi! Dibawa: ${w.strawberryInventory}.`, 'success');
     } else if (target.kind === 'lombok_shop') {
+      if (w.rinjaniEvacuation) {this.notify('Toko tutup karena evakuasi.', 'info');return;}
       if (!w.lombokShopOpened) {this.notify('Toko belum dibuka.', 'info');return;}
       w.panel='strawberry_shop';
     } else if (target.kind === 'bali_ferry' || target.kind === 'lombok_boat') {

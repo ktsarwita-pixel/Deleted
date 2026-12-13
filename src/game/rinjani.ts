@@ -1,4 +1,4 @@
-export const RINJANI_MONEY_THRESHOLD = 2_000_000;
+export const RINJANI_MONEY_THRESHOLD = 4_000_000;
 export const RINJANI_WARNING = 'Gunung Rinjani telah terbakar! Tolong semua warga segera dievakuasi ke arah kanan!';
 /** Reconstruct each resident's walking position at the instant of the alert. */
 export function evacuationX(baseX:number, index:number, now:number, alertAge:number, reducedMotion:boolean) {

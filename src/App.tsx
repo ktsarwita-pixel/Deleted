@@ -1,4 +1,3 @@
-import { RINJANI_WARNING } from './game/rinjani';
 import { useEffect, useRef, useState, useSyncExternalStore } from 'react';
 import { createPortal } from 'react-dom';
 import { GameEngine } from './game/engine';
@@ -248,13 +247,6 @@ export default function App() {
     const t = window.setTimeout(run, 120);
     return () => window.clearTimeout(t);
   },[]);
-
-  // The displayed announcement is always available; speech is an optional browser enhancement.
-  useEffect(()=>{
-    if(!inGame || !state.rinjaniAnnouncementOpen || state.muted || typeof window==='undefined' || !('speechSynthesis' in window) || typeof SpeechSynthesisUtterance==='undefined')return;
-    const id=window.setTimeout(()=>{const message=new SpeechSynthesisUtterance(RINJANI_WARNING);message.lang='id-ID';message.rate=.92;window.speechSynthesis.speak(message);},1050);
-    return ()=>{window.clearTimeout(id);window.speechSynthesis.cancel();};
-  },[inGame,state.rinjaniAnnouncementOpen,state.muted]);
 
   // Show each island's guide once, after its arrival story/dialogue finishes.
   useEffect(()=>{
