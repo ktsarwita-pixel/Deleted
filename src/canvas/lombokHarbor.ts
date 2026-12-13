@@ -1,3 +1,4 @@
+import { textureTerrain } from './terrain';
 import { R, poly, text } from './backgrounds';
 import { getFrame } from './sprites';
 import { getArchipelagoAtlas } from './nusantaraVoyage';
@@ -89,6 +90,28 @@ function lombokShadow(c:CanvasRenderingContext2D,x:number,y:number,width:number,
   R(c,px-half+3,py-2,width-6,4,'rgba(29,37,31,0.23)');
   R(c,px-half+7,py+2,width-14,2,'rgba(29,37,31,0.14)');
 }
+let lombokTerrain: HTMLCanvasElement | undefined;
+function getLombokTerrain() {
+  if (lombokTerrain) return lombokTerrain;
+  const canvas=document.createElement('canvas');canvas.width=1440;canvas.height=760;
+  const c=canvas.getContext('2d')!;c.imageSmoothingEnabled=false;
+  textureTerrain(c,0,195,1440,29,'sand',501);
+  textureTerrain(c,0,229,1440,48,'stone',502);
+  textureTerrain(c,0,278,1440,141,'stone',503);
+  textureTerrain(c,0,427,1440,92,'asphalt',504);
+  textureTerrain(c,0,529,1440,35,'stone',505);
+  textureTerrain(c,0,566,1440,194,'tropical',506);
+  // Individual irregular stone slabs on the broad harbor promenade.
+  for(let row=0;row<9;row++) for(let col=0;col<39;col++) {
+    const x=col*39+(row%2)*19, y=282+row*15;
+    const v=(col*17+row*23)%7;
+    R(c,x+1,y+12,35,1,'#968e79');R(c,x+37,y+3,1,9,'#a59c85');
+    R(c,x+3,y+2,25+(v%3)*3,1,v%2?'#e1d3b0':'#d6c8a7');
+    if(v===1){R(c,x+13,y+6,8,1,'#ada58d');R(c,x+19,y+7,3,1,'#ada58d');}
+    if(v===4){R(c,x+29,y+10,4,1,'#829677');R(c,x+31,y+9,1,2,'#829677');}
+  }
+  lombokTerrain=canvas; return canvas;
+}
 export function renderLombok(c:CanvasRenderingContext2D,w:GameWorld,v:Viewport) {
   const {width,height,scale,x,y}=v;
   c.setTransform(1,0,0,1,0,0); c.imageSmoothingEnabled=false; R(c,0,0,width,height,'#273a3b');
@@ -112,6 +135,7 @@ export function renderLombok(c:CanvasRenderingContext2D,w:GameWorld,v:Viewport) 
   R(c,0,528,1440,37,'#bcb79d');for(let yy=531;yy<565;yy+=12)for(let xx=(yy%24);xx<1440;xx+=28){R(c,xx,yy,27,1,'#9d9e8d');R(c,xx,yy,1,12,'#9d9e8d');R(c,xx+3,yy+2,13,1,'#e3d8b7');}
   R(c,0,565,1440,195,'#8a9f6b');
   for(let i=0;i<470;i++){const xx=(i*101)%1440,yy=567+(i*43)%190;R(c,xx,yy,2+i%4,1,i%3?'#9bad79':'#6d8b5b');}
+  c.drawImage(getLombokTerrain(),0,0);
   // Pier foundation and boat are fixed to the waterfront.
   R(c,232,122,74,108,'#81918b');R(c,236,126,66,100,'#d4cfb6');
   for(let yy=132;yy<226;yy+=12){R(c,238,yy,62,1,'#a3a795');R(c,238+(Math.floor(yy/12)%2)*30,yy-10,1,10,'#b5b9a5');}

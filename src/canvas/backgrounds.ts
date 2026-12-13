@@ -1,3 +1,4 @@
+import { textureTerrain } from './terrain';
 import type { SceneType } from '../types/gameTypes';
 import { BALI_SIZE, INITIAL_FIRE_HOTSPOTS, UNIFIED_PATH_RIBBONS, sampleSplinePoints, VILLAGE_SIZE } from './worldData';
 import { getBaliBackground } from './baliKota';
@@ -2597,6 +2598,7 @@ function villageBackground(c: CanvasRenderingContext2D) {
     const n = hash(x, y);
     if (n > .64) { R(c, x, y, 4, 4, n > .88 ? '#869654' : '#536d40'); R(c, x + 3, y + 3, 3, 2, '#75884c'); }
   }
+  textureTerrain(c, 0, 0, 1020, 1020, 'meadow', 301);
   // Subtle clover & wildflower clusters across the western & southern village meadows
   for (let i = 0; i < 85; i++) {
     const wx = 36 + hash(i, 101) * 860, wy = 78 + hash(i, 107) * 900;
@@ -2690,6 +2692,14 @@ function villageBackground(c: CanvasRenderingContext2D) {
       const isF = rib.forest && px > 955;
       R(c, px + off - 2, py + 1, 5, 3, isF ? '#6b5638' : '#967e53');
       R(c, px + off - 2, py, 5, 2, isF ? '#bca377' : '#dfd2b4');
+    }
+  }
+
+  // Broken fine gravel follows the curving earth roads, rather than a rectangular overlay.
+  for (const rib of sampledRibbons) for(let i=0;i<rib.samples.length;i+=4) {
+    const [px,py]=rib.samples[i], forest=rib.forest && px>955;
+    for(let k=0;k<4;k++) { const dx=(hash(i+k*19,px)*2-1)*14,dy=(hash(i+k*29,py)*2-1)*10;
+      R(c,px+dx,py+dy,1+(k%2),1,forest?(k%2?'#b19b71':'#715e40'):(k%2?'#dfcea4':'#9a8056'));
     }
   }
 

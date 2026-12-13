@@ -1,3 +1,4 @@
+import { textureTerrain } from './terrain';
 import { R, poly, hash } from './backgrounds';
 import type { Wind } from './physics';
 import { drawTree } from './trees';
@@ -290,6 +291,8 @@ export function getBaliBackground(width: number, height: number): HTMLCanvasElem
     if(i%29===0){ R(c,sx+3,sy+1,6,1,'#e9d8b2'); R(c,sx+1,sy+2,4,1,'#cbb589'); }
   }
 
+  textureTerrain(c, 0, 202, width, 39, 'sand', 401);
+
   // Kayu Ulin & Carved Stone Pelabuhan Buleleng Harbor Pier (x = 216..284, y = 96..252)
   for (let py = 104; py <= 236; py += 22) {
     R(c, 212, py, 6, 18, '#3b2818');
@@ -329,6 +332,8 @@ export function getBaliBackground(width: number, height: number): HTMLCanvasElem
     R(c,gx+3,gy,2,1,'#85a66d');
     if(i%7===0) { R(c,gx+4,gy-2,2,2,i%14?'#f1e8c9':'#e6c56d'); }
   }
+
+  textureTerrain(c, 0, 248, width, height-248, 'tropical', 409);
 
   // Harbor Avenue Paving leading from Pier through Candi Bentar to Main Street (x = 212..288, y = 248..430)
   R(c, 208, 248, 84, 186, '#9c9284');
