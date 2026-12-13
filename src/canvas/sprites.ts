@@ -1154,7 +1154,7 @@ export function chickenSprite(frame: number, peck: boolean, rooster = false) {
 }
 
 // ---------------- portraits ----------------
-export function portraitCanvas(who: PortraitId, mouth: boolean, blink: boolean, tick = 0) {
+export function portraitCanvas(who: PortraitId, mouth: boolean, blink: boolean, tick = 0, avatar?: Avatar) {
   const { c, ctx } = blank(26, 26);
   const bg: Record<string, [string, string]> = {
     uwais: ['#31585a', '#243f40'], wira: ['#35503a', '#2a4130'], budi: ['#4a4f35', '#3b402a'], pak_rt: ['#4f4334', '#3e3428'], radio: ['#283b3b', '#1f2f2f'], info: ['#35503a', '#2a4130'],
@@ -1172,7 +1172,7 @@ export function portraitCanvas(who: PortraitId, mouth: boolean, blink: boolean, 
     return c;
   }
   const targetWho: Who = (who in LOOKS ? who : 'wira') as Who;
-  const frame = getFrame({ who: targetWho, dir: 'down', pose: 'stand', frame: 0, blink, holding: false, newShoes: false, flutter: tick % 2, breath: 0, mouth, glance: 0, sway: 0 });
+  const frame = getFrame({ who: targetWho, avatar: who === 'wira' ? avatar : undefined, dir: 'down', pose: 'stand', frame: 0, blink, holding: false, newShoes: false, flutter: tick % 2, breath: 0, mouth, glance: 0, sway: 0 });
   ctx.drawImage(frame, 5, 4, 26, 26, 0, 1, 26, 26);
   return c;
 }

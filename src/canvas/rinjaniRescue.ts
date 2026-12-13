@@ -14,22 +14,32 @@ function helicopter(c:CanvasRenderingContext2D,x:number,y:number,scale:number,t:
  c.save();c.translate(Math.round(x),Math.round(y));c.rotate(reduced?0:bank);c.scale(scale,scale);
  // Far skid and supports are behind the hull; near skid is painted last.
  R(c,-30,0,4,9,'#263a3a');R(c,22,0,4,9,'#263a3a');R(c,-39,7,90,3,'#53655f');
- // Tail: double-outlined taper, boom band, stabilizer and tail rotor guard.
- poly(c,[[-36,-20],[-91,-27],[-100,-35],[-105,-35],[-104,-17],[-42,-7]],'#402d2c');
- poly(c,[[-39,-22],[-92,-29],[-99,-33],[-100,-20],[-41,-11]],'#a52f2b');
- poly(c,[[-42,-22],[-91,-28],[-95,-30],[-97,-25],[-42,-17]],'#e75b45');
- R(c,-91,-26,3,8,'#e9dfc5');R(c,-87,-25,2,7,'#fff0ce');
- poly(c,[[-99,-27],[-105,-42],[-99,-44],[-91,-29]],'#a9362f');R(c,-104,-43,5,3,'#f1d3a1');
- R(c,-103,-19,21,3,'#532f2d');R(c,-105,-21,18,3,'#e1664b');
- R(c,-105,-30,4,14,'#272f30');R(c,-107,-27,8,8,'#d0b899');
- const spin=reduced?0:Math.sin(t*18);R(c,-108,-24,10,2,'#f6e8cd');R(c,-104,-30,2,14,'#f0d9ba');
- if(!reduced){c.save();c.globalAlpha=.32;R(c,-112,-28,17,9,'#ddd7bd');c.restore();}
+ // Tapered tail boom, fin and tailplane all attach to the fuselage.
+ poly(c,[[-36,-23],[-91,-30],[-99,-40],[-105,-41],[-106,-17],[-42,-7]],'#302d2b');
+ poly(c,[[-39,-23],[-93,-29],[-101,-37],[-102,-20],[-42,-11]],'#9f302e');
+ poly(c,[[-43,-24],[-93,-30],[-99,-34],[-98,-26],[-42,-18]],'#e4614d');
+ poly(c,[[-43,-16],[-100,-23],[-101,-20],[-43,-11]],'#753130');
+ R(c,-88,-29,3,10,'#f3d6b6');R(c,-84,-28,2,10,'#fff0d5');
+ poly(c,[[-100,-32],[-106,-45],[-100,-47],[-91,-30]],'#4c3030');
+ poly(c,[[-100,-33],[-104,-43],[-100,-44],[-94,-30]],'#d14a39');R(c,-105,-45,6,2,'#f1d4ad');
+ poly(c,[[-105,-21],[-87,-23],[-81,-21],[-87,-18],[-104,-17]],'#4e3531');R(c,-103,-22,17,2,'#e08a68');
+ // Counter-torque rotor spins around a fixed centre instead of flickering blocks.
+ R(c,-105,-29,4,12,'#283937');
+ c.save();c.translate(-103,-24);c.rotate(reduced?0:t*14);
+ R(c,-1,-10,2,20,'#d6dbca');R(c,-9,-1,18,2,'#eee3ca');R(c,-2,-2,4,4,'#344642');c.restore();
+ if(!reduced){c.save();c.globalAlpha=.14;R(c,-114,-34,22,20,'#dce8d5');c.restore();}
+ const spin=reduced?0:Math.sin(t*18);
  // Aerodynamic cabin: roof, rounded nose, side belly, underside and highlights.
  poly(c,[[-45,-23],[-38,-33],[-27,-40],[13,-42],[34,-37],[48,-29],[56,-19],[59,-8],[54,0],[44,5],[21,8],[-28,7],[-44,1],[-48,-8]],'#3d2929');
  poly(c,[[-43,-23],[-36,-32],[-25,-37],[13,-39],[33,-34],[46,-27],[53,-18],[55,-8],[50,-2],[40,1],[-29,2],[-43,-4]],'#a52f2c');
  poly(c,[[-40,-24],[-34,-32],[-24,-35],[13,-37],[32,-32],[42,-27],[-38,-20]],'#e45a47');
  poly(c,[[-39,-19],[47,-19],[53,-14],[53,-9],[-41,-9]],'#f0dfc7');
  R(c,-39,-9,90,3,'#bfb7a5');R(c,-37,-6,88,5,'#ac332e');R(c,-27,1,65,3,'#762c2b');
+ // Faceted belly and cabin framing give the aircraft depth and a readable silhouette.
+ poly(c,[[-44,-23],[-37,-34],[-28,-39],[4,-40],[4,-37],[-28,-34],[-36,-29],[-39,-20]],'#f17f63');
+ poly(c,[[9,-39],[30,-35],[45,-28],[53,-19],[55,-11],[49,-14],[40,-24],[27,-31],[9,-34]],'#d76b51');
+ poly(c,[[-42,-17],[-39,-10],[49,-10],[53,-15],[53,-8],[-41,-7]],'#faf0d8');
+ R(c,-35,-7,9,1,'#f9dbb3');R(c,14,-7,25,1,'#f9dbb3');
  // Structural contours, access panels and rescue livery, integrated with the hull.
  poly(c,[[-43,-6],[-29,3],[39,3],[49,-2],[43,6],[-28,8],[-43,2]],'#682b2a');
  R(c,-36,-3,75,2,'#ee8263');R(c,-32,1,59,1,'#f4bd94');
@@ -54,15 +64,28 @@ function helicopter(c:CanvasRenderingContext2D,x:number,y:number,scale:number,t:
    if(crew&&w){c.save();c.beginPath();c.rect(-23,-27,26,10);c.clip();const passenger=getFrame({who:'wira',avatar:w.avatar,dir:'right',pose:'stand',frame:0,blink:false,holding:false,newShoes:w.player.hasNewShoes,flutter:0,breath:0,mouth:false,glance:0,sway:0});c.drawImage(passenger,-17,-29,20,27);c.restore();}
    R(c,-25,-15,30,1,'#eac9a3');R(c,-25,-29,1,25,'#f08e72');
    R(c,-24,-9,27,4,'#f0dfc7');R(c,-14,-12,5,10,'#f0dfc7');
+   R(c,-27,-32,1,29,'#f3a183');R(c,5,-31,1,28,'#722d29');R(c,-22,-3,24,1,'#e27458');
  }
+ // Sliding rail, rubber seals, handle, step and individual fasteners.
+ R(c,-30,-33,39,2,'#f5b895');R(c,-29,-32,37,1,'#693631');
+ R(c,-30,-3,37,2,'#632e2c');R(c,-28,-2,33,1,'#e58b69');
  R(c,7,-33,3,31,'#db8c6e');R(c,1,-13,4,2,'#f4e4bc');
+ R(c,-32,-28,2,2,'#f6c2a0');R(c,-32,-23,2,2,'#f6c2a0');R(c,-32,-18,2,2,'#f6c2a0');
+ for(let i=0;i<6;i++)R(c,-24+i*5,-5,1,1,'#ffd9b3');
+ R(c,-23,4,26,2,'#3c4b46');R(c,-20,4,21,1,'#d5c7a8');
+ // A small rescue registration and high-visibility markings on the boom.
+ R(c,-75,-25,3,4,'#fae8cb');R(c,-71,-24,3,4,'#fae8cb');R(c,-67,-24,3,3,'#fae8cb');
+ R(c,-59,-22,8,1,'#f9d8bc');R(c,-56,-23,2,3,'#f9d8bc');
  // Cockpit, windscreen glazing, person at controls and nose searchlight.
  poly(c,[[13,-34],[30,-30],[44,-22],[48,-16],[13,-16]],'#294750');
  poly(c,[[16,-32],[29,-28],[40,-22],[42,-19],[16,-19]],'#72afb0');
  R(c,18,-30,9,2,'#d0e6d1');R(c,31,-24,7,1,'#b6ded2');
  if(crew&&w){c.save();c.beginPath();c.moveTo(16,-32);c.lineTo(29,-28);c.lineTo(42,-19);c.lineTo(16,-19);c.closePath();c.clip();const pilot=getFrame({who:'uwais',dir:'right',pose:'stand',frame:0,blink:false,holding:false,newShoes:false,flutter:0,breath:0,mouth:false,glance:0,sway:0});c.drawImage(pilot,18,-31,19,26);c.restore();}
  R(c,39,-15,11,1,'#fbe5c0');R(c,-38,-7,4,1,'#ffdfb1');R(c,35,-7,4,1,'#ffdfb1');
- R(c,13,-34,2,19,'#e7a079');R(c,47,-10,5,3,'#fbe9a6');R(c,44,-11,2,1,'#fff4c9');
+ // Glazing dividers and mirrored sky edge, leaving the pilot visible.
+ poly(c,[[15,-33],[29,-30],[43,-22],[45,-19],[39,-22],[28,-28],[15,-30]],'#a7d3c9');
+ R(c,18,-29,1,11,'#ddf0dc');R(c,18,-18,22,1,'#4b7878');R(c,29,-27,1,6,'#b0dcd0');
+ R(c,14,-17,32,2,'#efc6a6');R(c,13,-34,2,19,'#e7a079');R(c,47,-10,5,3,'#fbe9a6');R(c,44,-11,2,1,'#fff4c9');
  // Near skid, braces, anti-slip ribs and defined ground-contact edge.
  R(c,-27,0,4,11,'#344342');R(c,27,0,4,11,'#344342');R(c,-29,1,5,2,'#d5c4ac');R(c,26,1,5,2,'#d5c4ac');
  R(c,-34,6,5,3,'#303d3b');R(c,31,6,5,3,'#303d3b');R(c,-20,7,1,3,'#d8c6aa');R(c,21,7,1,3,'#d8c6aa');
@@ -91,8 +114,8 @@ export function renderRinjaniRescue(c:CanvasRenderingContext2D,w:GameWorld,v:Vie
    const cityView={...v,x:735,y:458,scale:Math.max(.55,Math.min(width/850,height/550))};
    renderLombok(c,cityWorld,cityView);
    c.setTransform(cityView.scale,0,0,cityView.scale,Math.round(width/2-cityView.x*cityView.scale),Math.round(height/2-cityView.y*cityView.scale));
-   const depart=ease((age-15)/4), altitude=(1-approach)*235+depart*195;
-   const hx=650+depart*185, hy=472-altitude;
+   const lift=ease((age-15)/2), depart=ease((age-16.2)/2.8), altitude=(1-approach)*235+lift*195;
+   const hx=650-(1-ease(age/4))*120+depart*185, hy=472-altitude;
    const door=ease((age-4.9)/.5)*(1-ease((age-14.2)/.8));
    // A detached, widening shadow cannot float with the skids.
    c.save();c.globalAlpha=.27*(1-clamp(altitude/300)*.65);R(c,hx-82,489,165,8,'#253b39');R(c,hx-60,485,123,4,'#2f4641');c.restore();
@@ -100,7 +123,7 @@ export function renderRinjaniRescue(c:CanvasRenderingContext2D,w:GameWorld,v:Vie
      const strength=clamp(1-altitude/120);
      for(let i=0;i<18;i++){const phase=(age*.75+i/18)%1,side=i%2?1:-1;const xx=hx+side*(35+phase*115),yy=486-(i%4)*3-phase*14;c.save();c.globalAlpha=strength*(1-phase)*.35;R(c,xx,yy,5+(i%3)*4,2,i%2?'#e1d7b6':'#9aab97');c.restore();}
    }
-   helicopter(c,hx,hy,1.8,age,reduced,door,age>=14.4,depart*.025,w);
+   helicopter(c,hx,hy,1.8,age,reduced,door,age>=14.4,depart*.035,w);
    // Uwais steps out, invites the player, turns and enters before the player.
    const out=ease((age-5.2)/1.55), uwaisIn=ease((age-8.25)/2.35);
    if(age>=5.05 && age<10.65)person(c,'uwais',625+160*out-160*uwaisIn,482,!reduced && (age<6.75||age>8.25),age,w,age>8.25?'left':'right',age<5.45?out:1-ease((uwaisIn-.82)/.18));
@@ -118,19 +141,34 @@ export function renderRinjaniRescue(c:CanvasRenderingContext2D,w:GameWorld,v:Vie
    R(c,0,0,700,400,'#91b8b7');R(c,0,120,700,105,'#ddc7a4');
    const travel=reduced?0:age-RESCUE_FLIGHT_TIME;
    for(let i=0;i<8;i++){const xx=((i*137-travel*(4+i%3))%850+850)%850-70, yy=48+(i*29)%90;R(c,xx,yy,68,5,'#dce2ce');R(c,xx+14,yy-5,34,5,'#f0e5cc');R(c,xx+28,yy+5,52,3,'#c7d2bd');}
-   // The volcanic slopes extend well below the foothills: no sky gap at the base.
-   const mx=505-u*88, ms=.70+u*.34;
+   // Rinjani: an asymmetric volcanic massif with a caldera rim, broken ridges,
+   // tree-covered lower slopes and smoke from the forest fire, not an eruption.
+   const mx=505-u*82, ms=.72+u*.30;
    c.save();c.translate(mx,258);c.scale(ms,ms);
-   poly(c,[[-350,45],[-250,-16],[-190,-50],[-139,-95],[-98,-127],[-58,-175],[-29,-199],[0,-182],[32,-172],[75,-119],[126,-84],[205,-35],[310,45]],'#5c6d67');
-   poly(c,[[-255,45],[-177,-39],[-126,-79],[-78,-145],[-29,-199],[-11,-166],[19,-150],[54,-105],[116,-62],[220,45]],'#806c60');
-   poly(c,[[-120,45],[-90,-24],[-58,-72],[-29,-163],[-9,-142],[4,-115],[37,-73],[90,-32],[143,45]],'#9a7963');
-   for(let i=0;i<32;i++){const yy=-150+i*5, half=20+(yy+165)*1.4;R(c,-half*.8+(i*43)%Math.max(1,half*1.5),yy,11+i%4*5,2,i%3?'#b09073':'#6e675d');}
-   poly(c,[[-85,22],[-44,-34],[-20,-114],[-11,-126],[-19,-60],[4,-11],[45,35]],'#876a5b');
-   poly(c,[[25,-135],[45,-111],[71,-72],[112,-47],[168,23],[143,12],[95,-31],[62,-46]],'#6d6259');
-   for(let i=0;i<18;i++){const yy=-125+i*8,xx=-48+(i%4)*27+(i*13)%16;R(c,xx,yy,2,6+i%3*3,i%2?'#bd9675':'#5f635b');R(c,xx+2,yy+7,7,2,'#ae896c');}
-   R(c,-48,-194,49,5,'#4f514c');R(c,-38,-198,28,4,'#d37b48');
-   for(let i=0;i<6;i++){const flick=reduced?0:Math.floor((age*5+i*3)%5);R(c,-37+i*6,-202-flick-(i%2)*4,4,7,'#e79854');}
-   for(let i=0;i<6;i++){const rise=(i*13+(reduced?0:age*4))%72;R(c,-34+(i%3)*9,-208-rise,17+i%3*5,10,i%2?'#767978':'#97928a');}
+   const ridge=[[-365,50],[-307,17],[-260,-1],[-215,-30],[-178,-44],[-145,-75],[-121,-88],[-100,-119],[-77,-133],[-62,-157],[-44,-170],[-26,-193],[-12,-185],[0,-174],[20,-179],[35,-164],[55,-155],[75,-131],[101,-110],[130,-83],[170,-62],[209,-34],[255,-13],[325,50]] as [number,number][];
+   poly(c,ridge,'#465d55');
+   c.save();c.beginPath();c.moveTo(ridge[0][0],ridge[0][1]);for(const p of ridge.slice(1))c.lineTo(p[0],p[1]);c.closePath();c.clip();
+   poly(c,[[-320,50],[-214,-20],[-155,-56],[-104,-109],[-61,-158],[-26,-193],[-12,-182],[-36,-139],[-47,-94],[-91,-35],[-128,50]],'#778074');
+   poly(c,[[-118,50],[-84,-25],[-59,-82],[-35,-133],[-26,-180],[-10,-164],[11,-151],[31,-121],[59,-101],[87,-68],[139,-33],[225,50]],'#8a7a66');
+   poly(c,[[4,-171],[32,-166],[53,-151],[77,-126],[109,-104],[131,-82],[173,-60],[229,-22],[290,50],[182,50],[117,-24],[68,-59],[29,-112]],'#66736b');
+   poly(c,[[-35,-146],[-19,-167],[-5,-150],[3,-121],[25,-90],[45,-62],[79,-35],[115,22],[82,50],[35,11],[7,-24],[-9,-66]],'#a28b71');
+   // Eroded ravines are tapered shapes rather than random floating marks.
+   poly(c,[[-24,-159],[-32,-112],[-46,-80],[-57,-34],[-90,12],[-61,-12],[-37,-41],[-20,-95]],'#615f57');
+   poly(c,[[15,-144],[32,-121],[45,-94],[77,-68],[96,-37],[69,-55],[39,-72],[22,-103]],'#665e56');
+   poly(c,[[-157,39],[-119,3],[-92,-49],[-79,-73],[-90,-31],[-112,10]],'#a8a08b');
+   // Stepped rock strata follow the slopes and stay inside the mountain silhouette.
+   for(let i=0;i<52;i++){const y=-156+i*3.8, spread=18+(y+160)*1.18;const x=-25+((i*73)%Math.max(1,Math.floor(spread*2)))-spread;R(c,Math.round(x),Math.round(y),6+(i%5)*4,2,i%3===0?'#b4a38a':i%3===1?'#6b6c60':'#928b77');}
+   poly(c,[[-360,50],[-272,3],[-219,-10],[-167,-27],[-111,-12],[-58,11],[12,5],[74,-12],[127,-6],[189,-24],[247,-2],[325,30],[325,65],[-360,65]],'#59745b');
+   for(let i=0;i<130;i++){const x=-325+(i*47)%640,y=-42+(i*29)%95;const col=i%3===0?'#77916c':i%3===1?'#3d624f':'#668363';R(c,x,y,8+i%3*4,3,col);R(c,x+3,y-3,4+i%3,4,col);R(c,x+4,y-4,3,2,'#92aa7f');}
+   // Patches of darker highland forest track the rising flanks.
+   for(let i=0;i<45;i++){const x=-230+(i*31)%455,y=-42-(i*11)%38;R(c,x,y,5,3,'#536d59');R(c,x+1,y-3,3,3,'#71886a');}
+   c.restore();
+   // Recessed caldera rim and illuminated rock ledges.
+   poly(c,[[-52,-166],[-26,-194],[-13,-187],[1,-178],[20,-181],[36,-164],[20,-166],[4,-171],[-10,-170],[-24,-180],[-36,-165]],'#343f3b');
+   poly(c,[[-35,-166],[-24,-178],[-10,-169],[3,-169],[18,-173],[28,-164],[8,-161],[-11,-159]],'#9c9885');
+   R(c,-15,-163,22,3,'#6f9087');R(c,-11,-163,13,1,'#bad0bd');
+   for(let i=0;i<5;i++){const phase=reduced?0:(age*3+i*7)%12;const x=85+i*16,y=-60+i%2*9;R(c,x,y,5,6,'#b65332');R(c,x+1,y-3-phase%3,3,5,'#efb15b');}
+   for(let i=0;i<7;i++){const rise=(i*11+(reduced?0:age*3))%67;const x=118+(i%3)*7+rise*.25,y=-72-rise;c.save();c.globalAlpha=.54*(1-rise/95);R(c,x,y,14+i%3*4,9,'#777d76');R(c,x+3,y-3,10,4,'#9b9c8d');c.restore();}
    c.restore();
    // Solid overlapping silhouettes conceal the mountain's lower edge.
    poly(c,[[0,218],[80,201],[170,218],[250,199],[345,220],[430,198],[520,211],[620,197],[700,213],[700,400],[0,400]],'#718a71');

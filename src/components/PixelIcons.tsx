@@ -1,8 +1,9 @@
+import type { Avatar } from '../game/avatar';
 import type { PortraitId } from '../types/gameTypes';
 import { useEffect, useRef, useState } from 'react';
 import { portraitCanvas } from '../canvas/sprites';
 
-export function PortraitPixelArt({ portrait = 'wira', size = 56, animated = false }: { portrait?: PortraitId; size?: number; animated?: boolean }) {
+export function PortraitPixelArt({ portrait = 'wira', size = 56, animated = false, avatar }: { portrait?: PortraitId; size?: number; animated?: boolean; avatar?: Avatar }) {
   const ref = useRef<HTMLCanvasElement>(null);
   const [tick, setTick] = useState(0);
   useEffect(() => {
@@ -16,10 +17,10 @@ export function PortraitPixelArt({ portrait = 'wira', size = 56, animated = fals
     const talking = animated && tick < 18;
     const blink = animated && tick % 30 > 27;
     ctx.imageSmoothingEnabled = false;
-    ctx.clearRect(0, 0, 24, 24);
-    ctx.drawImage(portraitCanvas(portrait, talking && tick % 2 === 0, blink, tick), 0, 0);
-  }, [portrait, tick, animated]);
-  return <canvas ref={ref} width={24} height={24} className="portrait" style={{ width: size, height: size }} aria-hidden="true" />;
+    ctx.clearRect(0, 0, 26, 26);
+    ctx.drawImage(portraitCanvas(portrait, talking && tick % 2 === 0, blink, tick, avatar), 0, 0);
+  }, [portrait, tick, animated, avatar?.skin, avatar?.outfit, avatar?.hair, avatar?.style]);
+  return <canvas ref={ref} width={26} height={26} className="portrait" style={{ width: size, height: size }} aria-hidden="true" />;
 }
 
 export function NormalBucketPixelIcon({ filled = false, size = 44 }: { filled?: boolean; size?: number }) {
