@@ -1,3 +1,4 @@
+import { renderRinjaniRescue } from './rinjaniRescue';
 import { drawLombokDock, renderLombok, renderModernVoyage } from './lombokHarbor';
 import { drawRoadTools, drawRoadToolGrip, drawRoadMaterials, drawRoadRoller, drawRoadCar, drawRepairedRoad } from './baliRoadWork';
 import { BALI_DECORS } from './worldData';
@@ -1896,6 +1897,7 @@ function drawBaliHarborBoat(
 
 export function renderGameWorld(c: CanvasRenderingContext2D, world: GameWorld, view: Viewport, opts: RenderOptions = {}) {
   const preview = !!opts.preview;
+  if (world.rinjaniRescueAge != null && !preview) { renderRinjaniRescue(c,world,view); return; }
   if (world.modernVoyageAge != null && !preview) { renderModernVoyage(c, view.width, view.height, world.modernVoyageAge, !!world.modernVoyageReturning, world.reducedMotion, world.avatar?.name); return; }
   if (world.scene === 'lombok') { renderLombok(c, world, view); return; }
   const { width, height, scale, x, y } = view;

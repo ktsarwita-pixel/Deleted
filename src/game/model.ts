@@ -44,6 +44,10 @@ export interface RemotePlayer { avatar?:Avatar; id:string; name:string; scene:Sc
 export interface GameWorld {
   avatar?:Avatar;
   rinjaniEvacuation?:boolean;
+  rinjaniRescueAge?:number|null;
+  rinjaniRescueDone?:boolean;
+  rinjaniRescueDialogueShown?:boolean;
+  rinjaniRescueStart?:Point;
   rinjaniEvacuationAge?:number;
   rinjaniAnnouncementOpen?:boolean;
   remotePlayers?: RemotePlayer[];
@@ -96,6 +100,8 @@ export interface GameWorld {
   uwaisApproachFrom?: number;
 }
 export interface GameSnapshot {
+  rinjaniRescueActive:boolean;
+  rinjaniRescueArrived:boolean;
   rinjaniEvacuation:boolean;
   rinjaniAnnouncementOpen:boolean;
   avatar:Avatar;

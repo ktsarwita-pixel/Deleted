@@ -221,7 +221,7 @@ test('Rinjani warning triggers once in Lombok at four million and persists', () 
   game.dismissRinjaniAnnouncement();game.update(.1);assert.equal(game.getSnapshot().rinjaniAnnouncementOpen,false);
   game.world.player.x=770;game.world.player.y=393;game.interact('lombok_shop');assert.equal(game.world.panel,null);
   game.world.panel='strawberry_shop';game.world.strawberryInventory=5;assert.equal(game.stockStrawberryShop(),false);game.world.panel=null;
-  const restored=new GameEngine();assert.equal(restored.getSnapshot().rinjaniEvacuation,true);assert.equal(restored.getSnapshot().rinjaniAnnouncementOpen,false);assert.equal(restored.world.rinjaniEvacuationAge,60);
+  const restored=new GameEngine();assert.equal(restored.getSnapshot().rinjaniEvacuation,true);assert.equal(restored.getSnapshot().rinjaniAnnouncementOpen,false);assert.ok((restored.world.rinjaniEvacuationAge??0)<15);
 });
 
 test('shop sale can trigger Rinjani alarm immediately and prevents further customers', () => {
@@ -250,4 +250,14 @@ test('dialogue, notices and prompts use the current player name without changing
   assert.equal(s.dialogue?.speaker,'Ayu $&');assert.equal(s.dialogue?.role,'Strawberry Ayu $&');assert.equal(s.dialogue?.text,'Halo Ayu $&, sampai jumpa Uwais!');
   assert.equal(s.prompt?.label,'Toko Ayu $&');assert.equal(s.notice?.text,'Ayu $& menuju toko!');
   game.setAvatar({name:'Budi',skin:0,outfit:0,hair:0,style:0});s=game.getSnapshot();assert.equal(s.dialogue?.speaker,'Budi');assert.equal(s.dialogue?.text,'Halo Budi, sampai jumpa Uwais!');
+});
+
+
+test('Uwais arrives after 15 seconds and the flight waits for dialogue and persists', () => {
+ const store=new Map<string,string>();Object.assign(globalThis,{localStorage:{setItem:(k:string,v:string)=>store.set(k,v),getItem:(k:string)=>store.get(k)??null,removeItem:(k:string)=>store.delete(k)},window:{matchMedia:()=>({matches:false})}});
+ const game=new GameEngine();game.setAvatar({name:'Ayu',skin:0,outfit:0,hair:0,style:0});const w=game.world;w.scene='lombok';w.lombokShopOpened=true;w.player.rupiah=4_000_000;
+ game.update(.01);game.update(14);assert.ok(w.rinjaniRescueAge==null);game.update(1);assert.equal(game.getSnapshot().rinjaniRescueActive,true);
+ game.update(7);assert.equal(game.getSnapshot().dialogue?.speaker,'UWAIS');assert.match(game.getSnapshot().dialogue!.text,/Ayu/);
+ game.update(20);assert.equal(w.rinjaniRescueAge,7);game.advanceDialogue();game.update(24);assert.equal(game.getSnapshot().rinjaniRescueArrived,true);
+ const restored=new GameEngine();assert.equal(restored.getSnapshot().rinjaniRescueArrived,true);restored.returnFromRinjaniFlight();assert.equal(restored.getSnapshot().rinjaniRescueActive,false);restored.update(2);assert.equal(restored.getSnapshot().rinjaniRescueActive,false);
 });

@@ -1,3 +1,4 @@
+import { RESCUE_DIALOGUE_TIME, RESCUE_DURATION } from '../canvas/rinjaniRescue';
 import { playerText } from './avatar';
 import { RINJANI_MONEY_THRESHOLD } from './rinjani';
 import { DEFAULT_AVATAR, normalizeAvatar, type Avatar } from './avatar';
@@ -64,12 +65,12 @@ export class GameEngine {
   subscribe = (listener: () => void) => { this.listeners.add(listener); return () => { this.listeners.delete(listener); }; };
   getSnapshot = () => this.snapshot;
   get progress() { let n = 0; const fs = this.world.fires; for (let i = 0; i < fs.length; i++) if (fs[i].intensity === 0) n++; return n * 10; }
-  get blocked() { return !!this.world.panel || !!this.world.dialogue || !!this.world.action || this.world.voyageAge != null || this.world.baliCutsceneAge != null || this.world.baliRepairTransitionAge != null || this.world.uwaisScene != null || this.world.modernVoyageAge != null || this.world.lombokCutsceneAge != null; }
+  get blocked() { return this.world.rinjaniRescueAge != null || !!this.world.panel || !!this.world.dialogue || !!this.world.action || this.world.voyageAge != null || this.world.baliCutsceneAge != null || this.world.baliRepairTransitionAge != null || this.world.uwaisScene != null || this.world.modernVoyageAge != null || this.world.lombokCutsceneAge != null; }
 
   private makeSnapshot(): GameSnapshot {
     const w = this.world;
     const name=normalizeAvatar(w.avatar).name, named=(text:string)=>playerText(text,name);
-    return { rinjaniEvacuation:!!w.rinjaniEvacuation, rinjaniAnnouncementOpen:!!w.rinjaniAnnouncementOpen, avatar:normalizeAvatar(w.avatar), scene: w.scene, tutorialSeen: [...(w.tutorialSeen ?? [])], player: { ...w.player }, progress: this.progress, discovered: w.discovered, cutscene: w.cutscene,
+    return { rinjaniRescueActive:w.rinjaniRescueAge != null, rinjaniRescueArrived:(w.rinjaniRescueAge??-1)>=RESCUE_DURATION, rinjaniEvacuation:!!w.rinjaniEvacuation, rinjaniAnnouncementOpen:!!w.rinjaniAnnouncementOpen, avatar:normalizeAvatar(w.avatar), scene: w.scene, tutorialSeen: [...(w.tutorialSeen ?? [])], player: { ...w.player }, progress: this.progress, discovered: w.discovered, cutscene: w.cutscene,
       dialogue: w.dialogue ? {...w.dialogue,speaker:named(w.dialogue.speaker),role:named(w.dialogue.role),text:named(w.dialogue.text)} : null, panel: w.panel, prompt: w.prompt ? { id: w.prompt.id, label: named(w.prompt.label) } : null,
       walking: w.path.length > 0, muted: w.muted, reducedMotion: w.reducedMotion, notice: w.notice ? {...w.notice,text:named(w.notice.text)} : null, saved: this.saved,
       activeEmote: w.emote?.id ?? null, aboardBoat: !!w.aboardBoat, voyageActive: w.voyageAge != null, voyageReturning: !!w.voyageReturning, baliCutsceneActive: w.baliCutsceneAge != null, baliSignReplaced: !!w.baliSignReplaced, baliCrewHired: !!w.baliCrewHired, baliRoadRepaired: !!w.baliRoadRepaired, uwaisMet: !!w.uwaisMet, modernVoyageActive: w.modernVoyageAge != null, modernVoyageReturning: !!w.modernVoyageReturning, lombokCutsceneActive: w.lombokCutsceneAge != null, lombokShopOpened: !!w.lombokShopOpened, strawberryInventory: w.strawberryInventory ?? 0, strawberryShopStock: w.strawberryShopStock ?? 0, strawberrySold: w.strawberrySold ?? 0, strawberryRevenue: w.strawberryRevenue ?? 0, strawberryLastSale: w.strawberryLastSale ?? 0, uwaisScene: w.uwaisScene ?? null };
@@ -97,7 +98,7 @@ export class GameEngine {
   private save() {
     try {
       localStorage.setItem(SAVE_KEY, JSON.stringify({
-        version: 3, scene: this.world.scene, badEnding:this.world.panel==='bad_ending', rinjaniEvacuation:!!this.world.rinjaniEvacuation, tutorialSeen: this.world.tutorialSeen ?? [], player: this.world.player, discovered: this.world.discovered,
+        version: 3, scene: this.world.scene, badEnding:this.world.panel==='bad_ending', rinjaniRescueDone:!!this.world.rinjaniRescueDone, rinjaniRescueActive:this.world.rinjaniRescueAge!=null, rinjaniEvacuationAge:this.world.rinjaniEvacuationAge??0, rinjaniEvacuation:!!this.world.rinjaniEvacuation, tutorialSeen: this.world.tutorialSeen ?? [], player: this.world.player, discovered: this.world.discovered,
         cutscene: this.world.cutscene, extinguished: this.world.fires.filter(f => f.intensity === 0).map(f => f.id),
         collected: this.world.collectibles.filter(c => c.collected).map(c => c.id), muted: this.world.muted,
         reducedMotion: this.world.reducedMotion, baliSignReplaced: !!this.world.baliSignReplaced, baliCrewHired: !!this.world.baliCrewHired, baliRoadRepaired: !!this.world.baliRoadRepaired, uwaisMet: !!this.world.uwaisMet, uwaisPosition: this.world.uwaisPosition, lombokShopOpened: !!this.world.lombokShopOpened, strawberryInventory: this.world.strawberryInventory ?? 0, strawberryShopStock: this.world.strawberryShopStock ?? 0, strawberryPicked: this.world.strawberryPicked ?? [], strawberrySold: this.world.strawberrySold ?? 0, strawberryRevenue: this.world.strawberryRevenue ?? 0, strawberryLastSale: this.world.strawberryLastSale ?? 0,
@@ -123,7 +124,9 @@ export class GameEngine {
       this.world.tutorialSeen = Array.isArray(data.tutorialSeen) ? data.tutorialSeen.filter((id: unknown): id is 'kalimantan'|'bali'|'lombok' => id === 'kalimantan' || id === 'bali' || id === 'lombok') : [];
       this.world.rinjaniEvacuation = data.rinjaniEvacuation === true;
       if(data.badEnding === true) this.world.panel='bad_ending';
-      this.world.rinjaniEvacuationAge = this.world.rinjaniEvacuation ? 60 : 0;
+      this.world.rinjaniEvacuationAge = this.world.rinjaniEvacuation ? (Number.isFinite(data.rinjaniEvacuationAge)?Math.max(0,Math.min(60,data.rinjaniEvacuationAge)):15) : 0;
+      this.world.rinjaniRescueDone = data.rinjaniRescueDone === true;
+      if(data.rinjaniRescueActive === true) { this.world.rinjaniRescueAge=RESCUE_DURATION;this.world.rinjaniRescueDone=true; }
       this.world.discovered = !!data.discovered;
       this.world.baliSignReplaced = !!data.baliSignReplaced;
       this.world.baliCrewHired = !!data.baliCrewHired;
@@ -277,9 +280,26 @@ export class GameEngine {
     this.maybeStartRinjaniEvacuation();
     if (w.scene === 'lombok' && !w.rinjaniEvacuation && w.lombokShopOpened && w.lombokCutsceneAge == null && !w.dialogue && (!w.panel || w.panel === 'strawberry_shop')) this.stepStrawberryShop(dt);
     this.maybeStartRinjaniEvacuation();
+    if(w.scene==='lombok' && w.rinjaniEvacuation && !w.rinjaniRescueDone && w.rinjaniRescueAge==null && w.modernVoyageAge==null) {
+      w.rinjaniEvacuationAge=Math.min(60,(w.rinjaniEvacuationAge??0)+dt);
+      if(w.rinjaniEvacuationAge>=15 && !w.dialogue && !w.action && w.lombokCutsceneAge==null && (!w.panel || w.panel!=='bad_ending')) {
+        w.panel=null;w.rinjaniAnnouncementOpen=false;w.rinjaniRescueAge=0;w.rinjaniRescueStart={x:p.x,y:p.y};w.path=[];w.destination=null;w.prompt=null;p.isMoving=false;this.clearKeys();this.publish(true);
+      }
+    }
+    if(w.rinjaniRescueAge!=null) {
+      w.time+=dt;
+      if(!w.dialogue && w.rinjaniRescueAge<RESCUE_DURATION) {
+        w.rinjaniRescueAge=Math.min(RESCUE_DURATION,w.rinjaniRescueAge+dt);
+        if(!w.rinjaniRescueDialogueShown && w.rinjaniRescueAge>=RESCUE_DIALOGUE_TIME) {
+          w.rinjaniRescueAge=RESCUE_DIALOGUE_TIME;w.rinjaniRescueDialogueShown=true;
+          w.dialogue={speaker:'UWAIS',role:'Pemadam kebakaran',portrait:'uwais',text:'Ayo, Wira! Kita pergi ke Gunung Rinjani!'};this.publish(true);
+        } else if(w.rinjaniRescueAge>=RESCUE_DURATION){w.rinjaniRescueDone=true;this.publish(true);}
+      }
+      return;
+    }
     if (w.panel) { if (w.panel === 'strawberry_shop') w.time += dt; p.isMoving = false; return; }
     w.time += dt;
-    if(w.rinjaniEvacuation) w.rinjaniEvacuationAge=Math.min(60,(w.rinjaniEvacuationAge??0)+dt);
+
     w.transition = Math.max(0, w.transition - dt);
     if (w.modernVoyageAge != null) {
       w.modernVoyageAge += dt;
@@ -539,7 +559,12 @@ export class GameEngine {
     } else this.world.dialogue = null;
     this.clearKeys(); soundEngine.playBlip(420); this.publish(true);
   };
+  returnFromRinjaniFlight = () => {
+    const w=this.world;if(w.rinjaniRescueAge==null || w.rinjaniRescueAge<RESCUE_DURATION)return;
+    w.rinjaniRescueAge=null;w.rinjaniRescueDone=true;w.dialogue=null;this.clearKeys();this.publish(true);
+  };
   skipCutscene = () => {
+    if(this.world.rinjaniRescueAge!=null){this.world.rinjaniRescueAge=RESCUE_DURATION;this.world.rinjaniRescueDone=true;this.world.dialogue=null;this.clearKeys();this.publish(true);return;}
     if (this.world.modernVoyageAge != null) { this.finishModernVoyage(); return; }
     if (this.world.lombokCutsceneAge != null) { this.finishLombokCutscene(); return; }
     if (this.world.uwaisScene != null) { this.world.uwaisScene = null; this.world.uwaisMet = true; this.world.dialogue = null; this.clearKeys(); this.publish(true); return; }
@@ -876,7 +901,7 @@ export class GameEngine {
   };
   setPanel = (panel: Panel) => {
     if(this.world.panel==='bad_ending')return;
-    if (panel && (this.world.baliRepairTransitionAge != null || this.world.uwaisScene != null || this.world.modernVoyageAge != null || this.world.lombokCutsceneAge != null)) return;
+    if (panel && (this.world.rinjaniRescueAge != null || this.world.baliRepairTransitionAge != null || this.world.uwaisScene != null || this.world.modernVoyageAge != null || this.world.lombokCutsceneAge != null)) return;
     const dismissTutorial = this.world.panel === 'island_tutorial' && panel !== 'island_tutorial';
     if (dismissTutorial) {
       const id = islandForScene(this.world.scene);
