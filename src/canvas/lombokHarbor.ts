@@ -71,6 +71,16 @@ export function drawLombokDock(c:CanvasRenderingContext2D,t:number,motion:boolea
   drawModernFerry(c,1145,156,t,motion);
   R(c,1067,207,68,14,'#2c4a49'); pixelLabel(c,'LOMBOK',1101,214,'#f8e6a9',1);
 }
+// Hand-drawn fruit: lobed shoulders, tapered tip, calyx, seeds and sunlit skin.
+function strawberry(c:CanvasRenderingContext2D,x:number,y:number,small=false) {
+  x=Math.round(x);y=Math.round(y);
+  if(small){R(c,x+1,y+1,4,4,'#9b3032');R(c,x,y,5,3,'#d54840');R(c,x+1,y,2,2,'#f07861');R(c,x+2,y+4,2,1,'#b33533');R(c,x+1,y-1,4,1,'#61914b');R(c,x+2,y+2,1,1,'#ffdd91');return;}
+  R(c,x+1,y+1,7,5,'#913035');R(c,x,y+1,8,4,'#bd3437');R(c,x+1,y,6,6,'#db4940');
+  R(c,x+2,y+6,5,2,'#b63535');R(c,x+3,y+8,3,1,'#8e2e32');R(c,x+1,y+1,3,3,'#f4775b');R(c,x+2,y+1,2,1,'#ff9c78');
+  R(c,x+1,y-1,7,1,'#416f3c');R(c,x+2,y-2,2,2,'#82ad5b');R(c,x+5,y-2,2,2,'#61944a');
+  R(c,x+2,y+3,1,1,'#ffe09b');R(c,x+5,y+2,1,1,'#ffe39a');R(c,x+6,y+4,1,1,'#f4c781');R(c,x+3,y+6,1,1,'#ffda8b');
+}
+
 // Pixel-stepped cast shadow: diffuse penumbra, firmer contact at the feet.
 function lombokShadow(c:CanvasRenderingContext2D,x:number,y:number,width:number,length:number) {
   const px=Math.round(x),py=Math.round(y),half=width/2;
@@ -240,12 +250,12 @@ export function renderLombok(c:CanvasRenderingContext2D,w:GameWorld,v:Viewport) 
         R(c,lx+3,yy+5,7,5,'#285e3a');R(c,lx+5,yy+4,5,3,'#55964b');R(c,lx+6,yy+5,3,1,'#a7cd78');R(c,lx+3,yy+8,5,1,'#80b368');
         R(c,lx-2,yy+8,7,4,'#4d8846');R(c,lx,yy+8,2,2,'#a1c779');
         if(!picked){
-          // Two ripe berries have leafy caps, lit shoulders and tiny seeds.
-          const bx=lx+(col%2?2:-3), by=yy+10;
-          R(c,bx,by+1,6,6,'#9f3031');R(c,bx+1,by,5,6,'#d6403b');R(c,bx+1,by+1,3,3,'#f66a57');R(c,bx+2,by+6,3,1,'#ae3332');
-          R(c,bx,by-1,6,2,'#4c8241');R(c,bx+2,by-2,2,2,'#83ae5a');
-          R(c,bx+1,by+2,1,1,'#ffe59a');R(c,bx+4,by+3,1,1,'#f9cf84');R(c,bx+2,by+5,1,1,'#ffdc92');
-          if((col+row)%3===0){R(c,lx+5,yy+11,4,4,'#bb3935');R(c,lx+6,yy+11,2,2,'#f2775f');R(c,lx+6,yy+10,2,1,'#568843');}
+          // Fruit moves with its supporting stem; a second smaller berry ripens nearby.
+          const bob=w.reducedMotion?0:Math.round(Math.sin(phase*.85+.4)*.55);
+          const bx=lx+(col%2?2:-4), by=yy+9+bob;
+          R(c,bx+3,yy+7,1,Math.max(1,by-yy-6),'#47743d');
+          strawberry(c,bx,by);
+          if((col+row)%3===0)strawberry(c,lx+5,yy+11+bob,true);
         } else if((col+row)%2===0){
           // Harvested beds remain leafy and carry small blossoms, never ripe fruit.
           R(c,lx+3,yy+9,3,1,'#eee8ca');R(c,lx+4,yy+8,1,3,'#f7efd7');R(c,lx+4,yy+9,1,1,'#eac36e');
@@ -325,13 +335,8 @@ export function renderLombok(c:CanvasRenderingContext2D,w:GameWorld,v:Viewport) 
         // while the wall and door frame hide anything outside the aperture.
         c.beginPath();c.rect(748,312,43,61);c.rect(0,373,1600,500);c.clip();
       }
-      const frame=getFrame({who:people[shopper.variant%people.length],dir,pose:walking?'walk':'stand',frame:Math.floor(t*6)%8,blink:false,holding:false,newShoes:false,flutter:0,breath:0,mouth:false,glance:0,sway:0});
+      const frame=getFrame({who:people[shopper.variant%people.length],dir,pose:shopper.sold && t>=SHOP_VISITOR_EXIT?'carry_strawberries':walking?'walk':'stand',frame:walking?Math.floor(t*6)%8:2,blink:false,holding:false,newShoes:false,flutter:0,breath:0,mouth:false,glance:0,sway:0});
       lombokShadow(c,x,y,28,20);c.drawImage(frame,Math.round(x)-36,Math.round(y)-90,72,96);
-      if(shopper.sold && t>=SHOP_VISITOR_EXIT){
-        const bx=Math.round(x)+(dir==='left'?-25:dir==='down'?14:15), by=Math.round(y)-32;
-        R(c,bx+2,by-4,6,4,'#85613f');R(c,bx+3,by-3,4,3,'#d4b289');
-        R(c,bx,by,11,10,'#a47b50');R(c,bx+1,by+1,9,8,'#e5c99b');R(c,bx+3,by+2,5,4,'#bf4740');R(c,bx+4,by+1,3,2,'#58874a');
-      }
       c.restore();
     });
   }

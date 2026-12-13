@@ -14,6 +14,7 @@ export type Pose =
   | 'pour'
   | 'fill'
   | 'pick_strawberry'
+  | 'carry_strawberries'
   | 'wave'
   | 'point'
   | 'cough'
@@ -198,7 +199,7 @@ export function upperOffset(s: Pick<FrameSpec, 'pose' | 'frame' | 'breath'>) {
   const f8 = s.frame & 7;
   if (s.pose === 'juggle67') return (f4 === 1 || f4 === 3) ? 1 : 0;
   if (s.pose === 'celebrate') return [1, -1, -1, 0][f4];
-  if (s.pose === 'walk') return WALK_BOB_8[f8];
+  if (s.pose === 'walk' || s.pose === 'carry_strawberries') return WALK_BOB_8[f8];
   if (s.pose === 'roadwork') return [0, 1, 2, 1][f4];
   if (s.pose === 'pick_strawberry') return [0, 1, 2, 3, 3, 2, 1, 0][f8];
   const crouch = s.pose === 'fill' ? 3 : s.pose === 'pour' ? 1 : s.pose === 'cough' ? 1 : 0;
@@ -214,7 +215,7 @@ function paint(ctx: CanvasRenderingContext2D, s: FrameSpec) {
   const back = s.dir === 'up';
   const f4 = s.frame & 3;
   const f8 = s.frame & 7;
-  const walking = s.pose === 'walk';
+  const walking = s.pose === 'walk' || s.pose === 'carry_strawberries';
   const Ub = upperOffset(s);
   const crouch = s.pose === 'pick_strawberry' ? [0, 1, 2, 3, 3, 2, 1, 0][f8] : s.pose === 'fill' ? 3 : s.pose === 'cough' ? 1 : s.pose === 'pour' ? 1 : 0;
   const legTop = 33 + (walking ? WALK_BOB_8[f8] : crouch);
@@ -306,7 +307,7 @@ function paint(ctx: CanvasRenderingContext2D, s: FrameSpec) {
   const shoulderTwist = 0;
 
   // Far arm behind torso in side view (with elbow bend!)
-  if (side && s.pose !== 'pour' && s.pose !== 'point') {
+  if (side && s.pose !== 'pour' && s.pose !== 'point' && s.pose !== 'carry_strawberries') {
     const aOff = -swing8;
     const elbowX = 16 + Math.round(aOff * 0.45);
     const handX = 16 + aOff + (aOff > 0 ? 1 : 0);
@@ -566,7 +567,16 @@ function paint(ctx: CanvasRenderingContext2D, s: FrameSpec) {
 
   if (!side) {
     const holdLeft = s.holding && back, holdRight = s.holding && !back;
-    if (s.pose === 'roadwork') {
+    if (s.pose === 'carry_strawberries') {
+      // Hands cradle an open punnet; fruit, box and fingers are one animated sprite.
+      P(10,ty+1,3,4,sleeve); P(23,ty+1,3,4,sleeve);
+      P(10,ty+4,4,3,L.skinShade); P(22,ty+4,4,3,L.skinShade);
+      P(12,ty+5,3,3,L.skin); P(21,ty+5,3,3,L.skin);
+      P(12,ty+6,12,7,'#744c32'); P(13,ty+7,10,5,'#bd8c58');
+      P(13,ty+8,10,1,'#e2bd82'); P(13,ty+10,10,1,'#8d6340');
+      for(const bx of [13,16,19,22]) { P(bx,ty+3,3,3,'#ad3432');P(bx,ty+3,2,2,'#ec5a4b');P(bx+1,ty+2,2,1,'#6a9c53');P(bx+1,ty+4,1,1,'#ffe39e'); }
+      P(11,ty+6,3,2,L.skin); P(22,ty+6,3,2,L.skin); P(12,ty+6,2,1,L.skinLight); P(22,ty+6,2,1,L.skinLight);
+    } else if (s.pose === 'roadwork') {
       // Distinct work strokes, with the hands braced on the tool at each phase.
       const lift = [0, -1, -2, -1][f4];
       // Sleeve seams distinguish protective clothing from bare arms.
@@ -667,7 +677,13 @@ function paint(ctx: CanvasRenderingContext2D, s: FrameSpec) {
     }
   } else {
     // Side-view near arm with realistic shoulder + bent elbow + forearm swing!
-    if (s.pose === 'pour') {
+    if (s.pose === 'carry_strawberries') {
+      // Far arm supports the punnet, near hand wraps around its front rim.
+      P(16,ty+1,4,3,sleeveShade);P(18,ty+4,5,3,L.skinShade);
+      P(20,ty+5,12,8,'#744c32');P(21,ty+6,10,6,'#bc8958');P(21,ty+7,10,1,'#e4be83');P(22,ty+10,8,1,'#8e613d');
+      for(const bx of [21,24,27,30]) {P(bx,ty+2,3,3,'#a82f32');P(bx,ty+2,2,2,'#ed5b4b');P(bx+1,ty+1,2,1,'#6b9952');P(bx+1,ty+3,1,1,'#ffe39e');}
+      P(16,ty+1,4,4,sleeve);P(17,ty+4,4,3,L.skinShade);P(20,ty+5,5,2,L.skin);P(23,ty+5,3,2,L.skinLight);
+    } else if (s.pose === 'pour') {
       P(17, ty, 3, 3, sleeve); P(20, ty - 2, 4, 3, L.skin); P(23, ty - 3, 3, 3, L.skinLight);
     } else if (s.pose === 'fill') {
       P(17, ty + 1, 3, 3, sleeve); P(20, ty + 3, 4, 3, L.skin); P(23, ty + 5, 3, 2, L.skinShade);
@@ -901,8 +917,8 @@ function paint(ctx: CanvasRenderingContext2D, s: FrameSpec) {
 
 const frameCache = new Map<string, HTMLCanvasElement>();
 export function getFrame(s: FrameSpec): HTMLCanvasElement {
-  const frameMod = s.pose === 'walk' || s.pose === 'pick_strawberry' ? (s.frame & 7) : (s.frame & 3);
-  const walking = s.pose === 'walk';
+  const frameMod = s.pose === 'walk' || s.pose === 'pick_strawberry' || s.pose === 'carry_strawberries' ? (s.frame & 7) : (s.frame & 3);
+  const walking = s.pose === 'walk' || s.pose === 'carry_strawberries';
   const key = `${s.who}|${s.dir}|${s.pose}|${frameMod}|${walking ? 0 : +s.blink}|${+s.holding}|${+s.newShoes}|${walking ? 0 : s.flutter % 2}|${walking ? 0 : s.breath}|${+s.mouth}|${walking ? 0 : s.glance}`;
   const hit = frameCache.get(key);
   if (hit) return hit;
