@@ -1,6 +1,7 @@
 import { useEffect, useRef, useState, useSyncExternalStore } from 'react';
 import { createPortal } from 'react-dom';
 import { GameEngine } from './game/engine';
+import { MultiplayerRoom, newRoomCode, validRoomCode, type RoomStatus } from './game/multiplayer';
 import { STRAWBERRY_PRICE, islandForScene, type Destination, type GameSnapshot } from './game/model';
 import { BALI_REPAIR_COST } from './game/baliDonation';
 import { BALI_SIZE, CUTSCENE, LOMBOK_SIZE, VILLAGE_SIZE } from './canvas/worldData';
@@ -183,8 +184,11 @@ function PauseSettings({engine,state}:{engine:GameEngine;state:GameSnapshot}) {
   </>;
 }
 
-function MainMenu({engine,state,onPlay}:{engine:GameEngine;state:GameSnapshot;onPlay:()=>void}) {
-  const [screen,setScreen]=useState<'main'|'settings'|'online'>('main');
+function MainMenu({engine,state,onPlay,onJoin,testMode}:{engine:GameEngine;state:GameSnapshot;onPlay:()=>void;onJoin:(code:string,name:string)=>void;testMode:boolean}) {
+  const [screen,setScreen]=useState<'main'|'settings'|'online'>(testMode?'online':'main');
+  const [name,setName]=useState('Pemain');
+  const [roomCode,setRoomCode]=useState('');
+  const [roomError,setRoomError]=useState('');
   const [confirmNew,setConfirmNew]=useState(false);
   return <main className="start-menu"><div className="start-landscape" aria-hidden="true"><div className="start-sun"/><div className="start-hills start-hills-back"/><div className="start-hills start-hills-front"/><div className="start-water"/><div className="start-trees"/></div>
     <div className="start-content"><header className="start-brand"><FireFlameIcon size={34}/><span>KARHUTLA <small>KISAH DARI NUSANTARA</small></span></header>
@@ -192,23 +196,34 @@ function MainMenu({engine,state,onPlay}:{engine:GameEngine;state:GameSnapshot;on
       {screen==='main' && <div className="start-actions">
         <button className="start-primary" onClick={onPlay}><span><b>{state.saved?'Lanjutkan petualangan':'Mulai petualangan'}</b><small>{state.saved?'Lanjutkan progres tersimpan':'Bermain sendiri'}</small></span><Icon name="arrow" size={19}/></button>
         {state.saved && (!confirmNew?<button className="start-secondary" onClick={()=>setConfirmNew(true)}>Petualangan baru <Icon name="reset" size={16}/></button>:<div className="start-confirm"><p>Mulai baru akan menghapus progres tersimpan. Yakin?</p><div><button onClick={()=>setConfirmNew(false)}>Batal</button><button onClick={()=>{engine.reset();onPlay();}}>Ya, mulai baru</button></div></div>)}
-        <button className="start-secondary" onClick={()=>setScreen('online')}>Multiplayer online <span>SEGERA</span></button>
+        <button className="start-secondary" onClick={()=>setScreen('online')}>Multiplayer online <Icon name="arrow" size={17}/></button>
         <button className="start-secondary" onClick={()=>setScreen('settings')}>Pengaturan <Icon name="chevron" size={17}/></button>
       </div>}
       {screen==='settings' && <div className="start-submenu"><h2>Pengaturan</h2><button className="settings-row" onClick={engine.toggleMute}><span><Icon name={state.muted?'muted':'sound'}/>Efek suara</span><span className={`switch ${!state.muted?'on':''}`} role="switch" aria-checked={!state.muted}><i/></span></button><button className="settings-row" onClick={engine.toggleMotion}><span><Icon name="leaf"/>Kurangi gerakan</span><span className={`switch ${state.reducedMotion?'on':''}`} role="switch" aria-checked={state.reducedMotion}><i/></span></button><button className="start-back" onClick={()=>setScreen('main')}>← Kembali</button></div>}
-      {screen==='online' && <div className="start-submenu"><h2>Multiplayer online</h2><p>Mode online belum tersedia. Diperlukan proyek Supabase untuk menghubungkan pemain.</p><button className="start-back" onClick={()=>setScreen('main')}>← Kembali</button></div>}
+      {screen==='online' && <div className="start-submenu"><h2>Multiplayer online</h2><p>Buat ruang dan bagikan kodenya, atau bergabung dengan kode teman. Api hutan dibagi; uang, barang, dan cerita tetap milik masing-masing.</p><label className="room-label">NAMA PEMAIN<input value={name} maxLength={16} onChange={e=>setName(e.target.value)} placeholder="Nama pemain"/></label><button className="start-primary room-button" onClick={()=>{try{onJoin(newRoomCode(),name);}catch{setRoomError('Tidak dapat membuat ruang di perangkat ini.');}}}><b>Buat ruang baru</b><Icon name="arrow" size={17}/></button><div className="room-divider">ATAU BERGABUNG</div><label className="room-label">KODE RUANG<input value={roomCode} maxLength={20} onChange={e=>setRoomCode(e.target.value.toUpperCase().replace(/[^A-F0-9]/g,''))} placeholder="20 karakter kode ruang" autoComplete="off"/></label>{roomError&&<p role="alert">{roomError}</p>}<button className="start-secondary room-button" onClick={()=>{if(!validRoomCode(roomCode)){setRoomError('Masukkan kode ruang 20 karakter yang benar.');return;}setRoomError('');onJoin(roomCode,name);}}>Gabung ruang <Icon name="arrow" size={17}/></button><button className="start-back" onClick={()=>setScreen('main')}>← Kembali</button></div>}
       </section><footer className="start-footer"><span>HUTAN KITA · MASA DEPAN KITA</span><span>BAHASA INDONESIA</span></footer></div></main>;
 }
 
 export default function App() {
   const [engine]=useState(()=>new GameEngine());
   const [inGame,setInGame]=useState(false);
+  const roomRef=useRef<MultiplayerRoom|null>(null);
+  const [room,setRoom]=useState<{code:string;status:RoomStatus;count:number}|null>(null);
+  const [copied,setCopied]=useState(false);
+  const query = typeof window === 'undefined' ? '' : window.location.search;
+  const testMode = /(?:^|[?&/])test(?:[=&/]|$)/i.test(query);
+  const leaveRoom=()=>{roomRef.current?.leave();roomRef.current=null;setRoom(null);};
+  const joinRoom=(code:string,name:string)=>{
+    leaveRoom();setRoom({code,status:'connecting',count:0});setInGame(true);
+    roomRef.current=new MultiplayerRoom(engine,code,name,(status,count)=>setRoom({code,status,count}));
+  };
+  useEffect(()=>()=>roomRef.current?.leave(),[]);
   const state=useSyncExternalStore(engine.subscribe,engine.getSnapshot,engine.getSnapshot);
   const consoleRef=useRef<HTMLElement>(null);
   const [isFullscreen,setFullscreen]=useState(false);
   const [emoteWheelOpen,setEmoteWheelOpen]=useState(false);
   const [resetConfirmOpen,setResetConfirmOpen]=useState(false);
-  const adminEnabled = typeof window !== 'undefined' && new URLSearchParams(window.location.search).has('admin');
+  const adminEnabled = /(?:^|[?&/])admin(?:[=&/]|$)/i.test(query);
   const [adminOpen,setAdminOpen]=useState(false);
   const [adminAmount,setAdminAmount]=useState('50000');
   const [adminMessage,setAdminMessage]=useState('');
@@ -271,13 +286,13 @@ export default function App() {
   const panelTitle=state.panel==='island_tutorial'?'Panduan Pulau':state.panel==='strawberry_shop'?'Strawberry Wira':state.panel==='bali_donation'?'Posko Donasi Jalan':state.panel==='shop'?'Warung Budi':state.panel==='map'?(state.scene==='bali'?'Peta Kota Singaraja · Bali':state.scene==='lombok'?'Peta Pelabuhan Lombok':'Peta Desa Rantau'):state.panel==='help'?'Bekal petualanganmu':state.panel==='victory'?'Hutan kembali bernapas.':'Permainan dijeda';
   const canAct=!!state.prompt&&!state.dialogue&&!state.panel;
 
-  if(!inGame) return <MainMenu engine={engine} state={state} onPlay={()=>setInGame(true)}/>;
+  if(!inGame) return <MainMenu engine={engine} state={state} onPlay={()=>setInGame(true)} onJoin={joinRoom} testMode={testMode}/>;
 
   return <div className={`app-shell ${state.reducedMotion?'reduce-motion':''}`}>
     <header className="site-header">
       <a className="brand" href="#permainan" aria-label="Karhutla, ke permainan"><FireFlameIcon size={38}/><div><span className="brand-name">KARHUTLA</span><span className="brand-caption">KISAH DARI KALIMANTAN</span></div></a>
       <nav className="main-nav" aria-label="Navigasi utama">
-        <button className="nav-link" onClick={()=>{engine.setPanel(null);setInGame(false);}}><Icon name="home" size={16}/><span>Menu</span></button>
+        <button className="nav-link" onClick={()=>{leaveRoom();engine.setPanel(null);setInGame(false);}}><Icon name="home" size={16}/><span>Menu</span></button>
         <button className={!state.panel?'nav-link active':'nav-link'} onClick={closePanel} aria-label="Permainan"><Icon name="play" size={16}/><span>Permainan</span></button>
         <button className={state.panel==='map'?'nav-link active':'nav-link'} onClick={()=>engine.setPanel('map')} aria-label="Peta desa"><Icon name="map" size={17}/><span>Peta desa</span></button>
         <button className={state.panel==='help'?'nav-link active':'nav-link'} onClick={()=>engine.setPanel('help')} aria-label="Panduan"><Icon name="help" size={17}/><span>Panduan</span></button>
@@ -356,6 +371,7 @@ export default function App() {
       {state.panel==='pause'&&<PauseSettings engine={engine} state={state}/>}
       {state.panel==='victory'&&<div className="victory-content"><div className="victory-art"><Icon name="leaf" size={46}/></div><p>Sepuluh titik api padam. Kabut mulai menghilang.<br/>Terima kasih sudah menjaga Kalimantan, Wira.</p><div className="victory-summary"><span>Pemadaman<strong>100%</strong></span><span>Uang Wira<strong>{formatRupiah(state.player.rupiah)}</strong></span></div><button className="button button-primary" onClick={closePanel}>Jelajahi desa kembali<Icon name="arrow" size={17}/></button><button className="text-button" onClick={engine.reset}>Mulai petualangan baru</button></div>}
     </Modal>,consoleRef.current??document.body)}
+    {room&&<div className="room-status" role="status"><div><strong>● {room.status==='connected'?'ONLINE':room.status==='connecting'?'MENGHUBUNGKAN':'KONEKSI TERPUTUS'}</strong><span>{room.status==='connected'?`${room.count} pemain · ${room.count===1?'Menunggu teman':'Terhubung'}`:'Periksa koneksi atau kembali ke menu.'}</span><code>{room.code}</code></div><button onClick={()=>{void navigator.clipboard?.writeText(room.code).then(()=>{setCopied(true);setTimeout(()=>setCopied(false),2000);}).catch(()=>setCopied(false));}}>{copied?'Disalin':'Salin kode'}</button><button onClick={()=>{leaveRoom();engine.setPanel(null);setInGame(false);}}>Keluar</button></div>}
     {adminEnabled&&<div className="local-admin"><button type="button" className="button button-secondary" onClick={()=>setAdminOpen(!adminOpen)} aria-expanded={adminOpen}>Admin lokal</button>{adminOpen&&<div className="local-admin-panel"><strong>Admin / Cheat lokal</strong><p>Hanya mengubah simpanan game di perangkat ini. URL ini tidak dilindungi sandi.</p><label>Tambah rupiah<input type="number" min="1" max="100000000" step="1" value={adminAmount} onChange={e=>setAdminAmount(e.target.value)}/></label><button className="button button-primary" onClick={()=>setAdminMessage(engine.adminAddMoney(Number(adminAmount))?'Uang ditambahkan.':'Masukkan angka bulat 1–100.000.000.')}>Tambah uang</button><button className="button button-secondary" onClick={()=>{engine.adminVisitBali();setAdminOpen(false);}}>Kunjungi posko Bali</button>{adminMessage&&<p role="status">{adminMessage}</p>}</div>}</div>}
     {resetConfirmOpen&&!state.panel&&createPortal(<Modal title="Mulai ulang permainan?" eyebrow="KONFIRMASI RESET" onClose={()=>setResetConfirmOpen(false)}>
       <div className="reset-modal-body">

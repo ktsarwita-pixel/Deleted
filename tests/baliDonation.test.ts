@@ -180,3 +180,20 @@ test('shopper buys once inside, exits and disappears after walking away', () => 
     game.update(2.4);assert.equal(w.strawberryCustomers!.length,0);assert.equal(w.player.rupiah,old+50000);
   } finally { Math.random=random; }
 });
+
+test('multiplayer fire progress merges once without changing personal money', () => {
+  const store = new Map<string,string>();
+  Object.assign(globalThis,{localStorage:{setItem:(k:string,v:string)=>store.set(k,v),getItem:(k:string)=>store.get(k)??null,removeItem:(k:string)=>store.delete(k)},window:{matchMedia:()=>({matches:false})}});
+  const game=new GameEngine();
+  const fire=game.world.fires[0], money=game.world.player.rupiah;
+  game.mergeRemoteFires([fire.id,'not-a-real-fire']);
+  assert.equal(fire.intensity,0);assert.equal(game.world.player.rupiah,money);assert.equal(game.getSnapshot().progress,10);
+  game.mergeRemoteFires([fire.id]);assert.equal(game.getSnapshot().progress,10);
+  assert.equal(new GameEngine().world.fires[0].intensity,0);
+});
+
+test('combined admin test URL enables local cheats', () => {
+  Object.assign(globalThis,{window:{matchMedia:()=>({matches:false}),location:{search:'?admin/?test'}}});
+  const game=new GameEngine();const money=game.world.player.rupiah;
+  assert.equal(game.adminAddMoney(25),true);assert.equal(game.world.player.rupiah,money+25);
+});

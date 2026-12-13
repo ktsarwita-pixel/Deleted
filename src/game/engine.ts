@@ -75,6 +75,12 @@ export class GameEngine {
     this.listeners.forEach(fn => fn());
   }
 
+  mergeRemoteFires(ids:string[]) {
+    let changed=false;
+    for(const f of this.world.fires) if(f.intensity>0 && ids.includes(f.id)) { f.intensity=0; f.extinguishedAt=this.world.time; changed=true; }
+    if(changed){this.refreshPrompt();this.publish(true);}
+  }
+
   private save() {
     try {
       localStorage.setItem(SAVE_KEY, JSON.stringify({
@@ -819,12 +825,12 @@ export class GameEngine {
   };
   // This is a local cheat, not authentication or a server administration API.
   adminAddMoney = (amount: number): boolean => {
-    if (typeof window === 'undefined' || !new URLSearchParams(window.location.search).has('admin') || !Number.isSafeInteger(amount) || amount <= 0 || amount > 100_000_000) return false;
+    if (typeof window === 'undefined' || !/(?:^|[?&/])admin(?:[=&/]|$)/i.test(window.location.search) || !Number.isSafeInteger(amount) || amount <= 0 || amount > 100_000_000) return false;
     this.world.player.rupiah = Math.min(Number.MAX_SAFE_INTEGER, this.world.player.rupiah + amount);
     this.publish(true); return true;
   };
   adminVisitBali = () => {
-    if (typeof window === 'undefined' || !new URLSearchParams(window.location.search).has('admin')) return;
+    if (typeof window === 'undefined' || !/(?:^|[?&/])admin(?:[=&/]|$)/i.test(window.location.search)) return;
     const w = this.world; this.clearKeys(); this.queued = null;
     w.scene = 'bali'; w.aboardBoat = false; w.voyageAge = null; w.baliCutsceneAge = null; w.cutscene = -1;
     w.baliSignReplaced = true; w.panel = null; w.dialogue = null; w.path = []; w.destination = null; w.action = null;

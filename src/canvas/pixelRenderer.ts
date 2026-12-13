@@ -2118,6 +2118,8 @@ export function renderGameWorld(c: CanvasRenderingContext2D, world: GameWorld, v
   const pspec = playerSpec(world, m, t);
   const pSortDep = world.aboardBoat ? voyageDepartureOffset(world.voyageAge) : { dx: 0, dy: 0 };
   pushSort(world.player.y + pSortDep.dy, 1);
+  const remotePlayers=(world.remotePlayers ?? []).filter(p=>p.scene===world.scene);
+  for(let i=0;i<remotePlayers.length;i++) pushSort(remotePlayers[i].y,24,i);
 
   const sceneSigns = signsFor(world.scene);
   for (let i = 0; i < sceneSigns.length; i++) {
@@ -2366,6 +2368,12 @@ export function renderGameWorld(c: CanvasRenderingContext2D, world: GameWorld, v
       }
       case 0: drawCollectible(c, world.collectibles[slot.idx], t); break;
       case 1: drawPlayer(c, world, pspec, m, t, wind); break;
+      case 24: {
+        const p=remotePlayers[slot.idx];
+        const spec:FrameSpec={who:'uwais',dir:p.dir,pose:p.action??(p.moving?'walk':'stand'),frame:Math.floor(p.frame/10.5)%8,blink:false,holding:false,newShoes:false,flutter:0,breath:0,mouth:false,glance:0,sway:0};
+        drawShadow(c,p.x,p.y);drawCharacter(c,p.x,p.y,spec);
+        c.save();c.font='600 10px sans-serif';c.textAlign='center';c.fillStyle='#18372b';c.fillRect(p.x-34,p.y-102,68,15);c.fillStyle='#fff3d3';c.fillText(p.name,p.x,p.y-91,64);c.restore();break;
+      }
       case 2: {
         const s = sceneSigns[slot.idx];
         drawSign(c, { id: s.id, style: s.style, x: s.x, y: s.y, t, dt: m?.dt ?? 0, wind, reduced: !motion, dim: 1 });
