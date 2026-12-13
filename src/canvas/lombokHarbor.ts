@@ -1,3 +1,4 @@
+import { evacuationX } from '../game/rinjani';
 import { textureTerrain } from './terrain';
 import { R, poly, text } from './backgrounds';
 import { getFrame } from './sprites';
@@ -221,7 +222,7 @@ export function renderLombok(c:CanvasRenderingContext2D,w:GameWorld,v:Viewport) 
       R(c,wx-3,359,40,3,'#66432f');R(c,wx-2,359,38,1,'#e2b17a');
     }
     // Full-height paneled door with individual panes, hardware and entry step.
-    const doorOpen=open && (w.strawberryCustomers ?? []).some(v => (v.age >= SHOP_VISITOR_ENTER-.08 && v.age < SHOP_VISITOR_INSIDE+.08) || (v.age >= SHOP_VISITOR_EXIT-.08 && v.age < SHOP_VISITOR_WALK_AWAY+.08));
+    const doorOpen=open && !w.rinjaniEvacuation && (w.strawberryCustomers ?? []).some(v => (v.age >= SHOP_VISITOR_ENTER-.08 && v.age < SHOP_VISITOR_INSIDE+.08) || (v.age >= SHOP_VISITOR_EXIT-.08 && v.age < SHOP_VISITOR_WALK_AWAY+.08));
     // Portal is aligned with the customers' path and sized for a citizen silhouette.
     R(c,748,332,44,34,'#402d25');
     if (doorOpen) {
@@ -323,23 +324,34 @@ export function renderLombok(c:CanvasRenderingContext2D,w:GameWorld,v:Viewport) 
   for(let xx=380;xx<1440;xx+=410)add(411,()=>{R(c,xx,401,34,5,'#674a35');R(c,xx+2,397,30,3,'#ba8c5b');R(c,xx+3,405,3,7,'#514333');R(c,xx+28,405,3,7,'#514333');R(c,xx+5,398,22,1,'#e0b781');});
   for(let xx=265;xx<1440;xx+=300)add(565,()=>{R(c,xx,551,25,14,'#674b34');R(c,xx+2,553,21,10,'#b88a5c');R(c,xx+3,555,19,1,'#765336');for(let j=0;j<4;j++){R(c,xx+3+j*5,549,4,4,'#d84a42');R(c,xx+4+j*5,548,2,2,'#588447');}});
   add(228,()=>{R(c,345,190,3,37,'#58675f');R(c,348,190,16,5,'#c74438');R(c,348,195,16,5,'#f4f0dc');});
+  // Community warning speaker on its own street pole, facing over the village.
+  add(419,()=>{
+    R(c,603,364,5,55,'#394b42');R(c,604,365,2,52,'#9aab8b');
+    R(c,594,361,22,12,'#394940');R(c,597,363,14,8,'#b9b9a1');
+    poly(c,[[611,364],[628,354],[628,378],[611,371]],'#52645b');
+    poly(c,[[613,365],[625,359],[625,373],[613,370]],'#d8d7bb');R(c,625,357,3,19,'#74877b');
+    R(c,593,362,3,11,'#61776c');R(c,600,374,11,2,'#263d34');
+    if(w.rinjaniEvacuation && (w.rinjaniEvacuationAge??60)<8){const flash=w.reducedMotion||Math.floor(w.time*3)%2===0;if(flash){R(c,633,360,3,3,'#f8dc89');R(c,639,355,3,3,'#f8dc89');R(c,639,371,3,3,'#f8dc89');}}
+  });
   const residents=[{x:120,y:408},{x:330,y:402},{x:510,y:410},{x:650,y:410},{x:900,y:406},{x:1100,y:408},{x:1310,y:410},{x:95,y:555},{x:360,y:554},{x:610,y:555},{x:920,y:554},{x:1190,y:555},{x:1370,y:555},{x:310,y:686},{x:585,y:680},{x:895,y:686},{x:1195,y:682}];
   const people=['bali_woman','bali_man_blue','bu_sari','bali_man_ochre','bali_woman_rose','budi','bali_woman_gold','pak_rt'] as const;
   residents.forEach((npc,i)=>{
-    // Constant walking speed rather than the old tiny, slow sine-wave shuffle.
-    const walking=!w.reducedMotion && i%3!==1, span=76, speed=62;
+    const evacuating=!!w.rinjaniEvacuation, age=w.rinjaniEvacuationAge??0;
+    const walking=!w.reducedMotion && (evacuating || i%3!==1), span=76, speed=62;
     const distance=(w.time*speed+i*29)%(span*2), goingRight=distance<span;
     const dx=walking?Math.round((goingRight?distance:span*2-distance)-span/2):0;
-    const dir=walking?(goingRight?'right':'left'):(i%2?'right':'left');
+    const x=evacuating?evacuationX(npc.x,i,w.time,age,w.reducedMotion):npc.x+dx;
+    if(x>1515)return;
+    const dir=evacuating?'right':walking?(goingRight?'right':'left'):(i%2?'right':'left');
     add(npc.y,()=>{
-      const img=getFrame({who:people[i%people.length],dir,pose:walking?'walk':'stand',frame:walking?Math.floor((w.time*speed+i*29)/10.5)%8:0,blink:false,holding:false,newShoes:false,flutter:0,breath:0,mouth:false,glance:0,sway:0});
-      lombokShadow(c,npc.x+dx,npc.y,28,20);c.drawImage(img,npc.x+dx-36,npc.y-90,72,96);
+      const img=getFrame({who:people[i%people.length],dir,pose:walking?'walk':'stand',frame:walking?Math.floor((evacuating?age*160+i*13:w.time*speed+i*29)/10.5)%8:0,blink:false,holding:false,newShoes:false,flutter:0,breath:0,mouth:false,glance:0,sway:0});
+      lombokShadow(c,x,npc.y,28,20);c.drawImage(img,x-36,npc.y-90,72,96);
     });
   });
   // Customers approach on the street, enter through the door, shop, then leave.
   for (const shopper of w.strawberryCustomers ?? []) {
     const t=shopper.age, side=shopper.side ?? -1;
-    if(t>=SHOP_VISITOR_INSIDE && t<SHOP_VISITOR_EXIT) continue; // inside the shop
+    if(!w.rinjaniEvacuation && t>=SHOP_VISITOR_INSIDE && t<SHOP_VISITOR_EXIT) continue; // inside the shop
     const entering=t>=SHOP_VISITOR_ENTER && t<SHOP_VISITOR_INSIDE;
     const exiting=t>=SHOP_VISITOR_EXIT && t<SHOP_VISITOR_WALK_AWAY;
     let x=770, y=410;
@@ -347,19 +359,20 @@ export function renderLombok(c:CanvasRenderingContext2D,w:GameWorld,v:Viewport) 
     else if(entering) y=410-37*(t-SHOP_VISITOR_ENTER)/(SHOP_VISITOR_INSIDE-SHOP_VISITOR_ENTER);
     else if(exiting) y=373+37*(t-SHOP_VISITOR_EXIT)/(SHOP_VISITOR_WALK_AWAY-SHOP_VISITOR_EXIT);
     else x=770+side*150*(t-SHOP_VISITOR_WALK_AWAY)/(SHOP_VISITOR_END-SHOP_VISITOR_WALK_AWAY);
-    const dir=entering?'up':exiting?'down':t<SHOP_VISITOR_ENTER?(side<0?'right':'left'):(side<0?'left':'right');
+    if(w.rinjaniEvacuation){x=Math.max(620,x)+(w.rinjaniEvacuationAge??0)*158;y=410;if(x>1515)continue;}
+    const dir=w.rinjaniEvacuation?'right':entering?'up':exiting?'down':t<SHOP_VISITOR_ENTER?(side<0?'right':'left'):(side<0?'left':'right');
     const walking=!w.reducedMotion, opacity=Math.min(1,t/.3,(SHOP_VISITOR_END-t)/.3);
     // Keep crossing actors in front of the facade; the aperture below masks the wall.
     add(entering||exiting ? Math.max(374,y) : y,()=>{
       c.save();
       const portalFade=entering ? Math.min(1,(SHOP_VISITOR_INSIDE-t)/.16) : exiting ? Math.min(1,(t-SHOP_VISITOR_EXIT)/.16) : 1;
-      c.globalAlpha*=Math.max(0,opacity*portalFade);
-      if(entering||exiting){
+      c.globalAlpha*=w.rinjaniEvacuation?1:Math.max(0,opacity*portalFade);
+      if(!w.rinjaniEvacuation && (entering||exiting)){
         // Union of doorway and pavement: head and torso remain visible in the opening,
         // while the wall and door frame hide anything outside the aperture.
         c.beginPath();c.rect(748,312,43,61);c.rect(0,373,1600,500);c.clip();
       }
-      const frame=getFrame({who:people[shopper.variant%people.length],dir,pose:shopper.sold && t>=SHOP_VISITOR_EXIT?'carry_strawberries':walking?'walk':'stand',frame:walking?Math.floor(t*6)%8:2,blink:false,holding:false,newShoes:false,flutter:0,breath:0,mouth:false,glance:0,sway:0});
+      const frame=getFrame({who:people[shopper.variant%people.length],dir,pose:w.rinjaniEvacuation?(walking?'walk':'stand'):shopper.sold && t>=SHOP_VISITOR_EXIT?'carry_strawberries':walking?'walk':'stand',frame:walking?Math.floor((w.rinjaniEvacuation?(w.rinjaniEvacuationAge??0)*14:t*6))%8:2,blink:false,holding:false,newShoes:false,flutter:0,breath:0,mouth:false,glance:0,sway:0});
       lombokShadow(c,x,y,28,20);c.drawImage(frame,Math.round(x)-36,Math.round(y)-90,72,96);
       c.restore();
     });

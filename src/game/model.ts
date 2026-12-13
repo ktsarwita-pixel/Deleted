@@ -43,6 +43,9 @@ export interface StrawberryCustomer { age: number; quantity: number; sold: boole
 export interface RemotePlayer { avatar?:Avatar; id:string; name:string; scene:SceneType; x:number; y:number; dir:import('../types/gameTypes').Direction; moving:boolean; frame:number; action:'pour'|'fill'|'pick_strawberry'|null }
 export interface GameWorld {
   avatar?:Avatar;
+  rinjaniEvacuation?:boolean;
+  rinjaniEvacuationAge?:number;
+  rinjaniAnnouncementOpen?:boolean;
   remotePlayers?: RemotePlayer[];
   scene: SceneType;
   tutorialSeen?: IslandId[];
@@ -93,6 +96,8 @@ export interface GameWorld {
   uwaisApproachFrom?: number;
 }
 export interface GameSnapshot {
+  rinjaniEvacuation:boolean;
+  rinjaniAnnouncementOpen:boolean;
   avatar:Avatar;
   scene: SceneType;
   tutorialSeen?: IslandId[];

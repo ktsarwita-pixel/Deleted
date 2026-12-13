@@ -307,6 +307,18 @@ class SoundEngine {
     this.noiseSlice(ctx, this.pinkBuf, t0 + 0.03, 0.25, 'lowpass', 520, 180, 1.2, 0.09, 0.04);
   }
 
+  /** Two rising public-address warning tones before the evacuation announcement. */
+  public playEvacuationSiren() {
+    const ctx=this.getContext(); if(!ctx)return;
+    const t=ctx.currentTime;
+    for(let i=0;i<2;i++) {
+      const at=t+i*.55, osc=ctx.createOscillator(), gain=ctx.createGain();
+      osc.type='triangle';osc.frequency.setValueAtTime(620,at);osc.frequency.linearRampToValueAtTime(880,at+.34);
+      gain.gain.setValueAtTime(.0001,at);gain.gain.linearRampToValueAtTime(.07,at+.04);gain.gain.setValueAtTime(.07,at+.31);gain.gain.exponentialRampToValueAtTime(.0001,at+.48);
+      osc.connect(gain);gain.connect(ctx.destination);osc.start(at);osc.stop(at+.5);
+    }
+  }
+
   /** Deep Kalimantan bronze gong warning & dry-season wind swell */
   public playCutsceneAlert() {
     const ctx = this.getContext();
