@@ -1,4 +1,4 @@
-import { STRAWBERRY_PRICE, SHOP_VISITOR_PURCHASE, SHOP_VISITOR_END } from './model';
+import { STRAWBERRY_PRICE, SHOP_VISITOR_PURCHASE, SHOP_VISITOR_END, islandForScene } from './model';
 import { soundEngine } from '../audio/soundEngine';
 import { createActiveEmote, stepActiveEmote, type EmoteId } from '../canvas/emotes';
 import { BALI_INTERACTIONS, BALI_SIZE, LOMBOK_INTERACTIONS, LOMBOK_SIZE, canStand, CUTSCENE, HOUSE_INTERACTIONS, HOUSE_SIZE, INITIAL_COLLECTIBLES, INITIAL_FIRE_HOTSPOTS, VILLAGE_INTERACTIONS, VILLAGE_SIZE } from '../canvas/worldData';
@@ -64,7 +64,7 @@ export class GameEngine {
 
   private makeSnapshot(): GameSnapshot {
     const w = this.world;
-    return { scene: w.scene, player: { ...w.player }, progress: this.progress, discovered: w.discovered, cutscene: w.cutscene,
+    return { scene: w.scene, tutorialSeen: [...(w.tutorialSeen ?? [])], player: { ...w.player }, progress: this.progress, discovered: w.discovered, cutscene: w.cutscene,
       dialogue: w.dialogue, panel: w.panel, prompt: w.prompt ? { id: w.prompt.id, label: w.prompt.label } : null,
       walking: w.path.length > 0, muted: w.muted, reducedMotion: w.reducedMotion, notice: w.notice, saved: this.saved,
       activeEmote: w.emote?.id ?? null, aboardBoat: !!w.aboardBoat, voyageActive: w.voyageAge != null, voyageReturning: !!w.voyageReturning, baliCutsceneActive: w.baliCutsceneAge != null, baliSignReplaced: !!w.baliSignReplaced, baliCrewHired: !!w.baliCrewHired, baliRoadRepaired: !!w.baliRoadRepaired, uwaisMet: !!w.uwaisMet, modernVoyageActive: w.modernVoyageAge != null, modernVoyageReturning: !!w.modernVoyageReturning, lombokCutsceneActive: w.lombokCutsceneAge != null, lombokShopOpened: !!w.lombokShopOpened, strawberryInventory: w.strawberryInventory ?? 0, strawberryShopStock: w.strawberryShopStock ?? 0, strawberrySold: w.strawberrySold ?? 0, strawberryRevenue: w.strawberryRevenue ?? 0, strawberryLastSale: w.strawberryLastSale ?? 0, uwaisScene: w.uwaisScene ?? null };
@@ -78,7 +78,7 @@ export class GameEngine {
   private save() {
     try {
       localStorage.setItem(SAVE_KEY, JSON.stringify({
-        version: 3, scene: this.world.scene, player: this.world.player, discovered: this.world.discovered,
+        version: 3, scene: this.world.scene, tutorialSeen: this.world.tutorialSeen ?? [], player: this.world.player, discovered: this.world.discovered,
         cutscene: this.world.cutscene, extinguished: this.world.fires.filter(f => f.intensity === 0).map(f => f.id),
         collected: this.world.collectibles.filter(c => c.collected).map(c => c.id), muted: this.world.muted,
         reducedMotion: this.world.reducedMotion, baliSignReplaced: !!this.world.baliSignReplaced, baliCrewHired: !!this.world.baliCrewHired, baliRoadRepaired: !!this.world.baliRoadRepaired, uwaisMet: !!this.world.uwaisMet, uwaisPosition: this.world.uwaisPosition, lombokShopOpened: !!this.world.lombokShopOpened, strawberryInventory: this.world.strawberryInventory ?? 0, strawberryShopStock: this.world.strawberryShopStock ?? 0, strawberryPicked: this.world.strawberryPicked ?? [], strawberrySold: this.world.strawberrySold ?? 0, strawberryRevenue: this.world.strawberryRevenue ?? 0, strawberryLastSale: this.world.strawberryLastSale ?? 0,
@@ -101,6 +101,7 @@ export class GameEngine {
         p.x = data.scene === 'house' ? 435 : data.scene === 'bali' ? 880 : data.scene === 'lombok' ? 270 : 210; p.y = data.scene === 'house' ? 365 : data.scene === 'bali' ? 418 : data.scene === 'lombok' ? 245 : 310;
       }
       this.world.scene = data.scene; this.world.player = p;
+      this.world.tutorialSeen = Array.isArray(data.tutorialSeen) ? data.tutorialSeen.filter((id: unknown): id is 'kalimantan'|'bali'|'lombok' => id === 'kalimantan' || id === 'bali' || id === 'lombok') : [];
       this.world.discovered = !!data.discovered;
       this.world.baliSignReplaced = !!data.baliSignReplaced;
       this.world.baliCrewHired = !!data.baliCrewHired;
@@ -830,7 +831,16 @@ export class GameEngine {
     w.player.x = 880; w.player.y = 418; w.player.isMoving = false; w.player.dir = 'up';
     this.updateCamera(1, true); this.refreshPrompt(); this.publish(true);
   };
-  setPanel = (panel: Panel) => { if (panel && (this.world.baliRepairTransitionAge != null || this.world.uwaisScene != null || this.world.modernVoyageAge != null || this.world.lombokCutsceneAge != null)) return; this.clearKeys(); this.world.player.isMoving=false; this.world.panel=panel; this.publish(); };
+  setPanel = (panel: Panel) => {
+    if (panel && (this.world.baliRepairTransitionAge != null || this.world.uwaisScene != null || this.world.modernVoyageAge != null || this.world.lombokCutsceneAge != null)) return;
+    const dismissTutorial = this.world.panel === 'island_tutorial' && panel !== 'island_tutorial';
+    if (dismissTutorial) {
+      const id = islandForScene(this.world.scene);
+      const seen = this.world.tutorialSeen ?? (this.world.tutorialSeen = []);
+      if (!seen.includes(id)) seen.push(id);
+    }
+    this.clearKeys(); this.world.player.isMoving=false; this.world.panel=panel; this.publish(dismissTutorial);
+  };
   toggleMute = () => {this.world.muted=!this.world.muted;soundEngine.muted=this.world.muted;this.publish(true);};
   toggleMotion = () => {this.world.reducedMotion=!this.world.reducedMotion;this.publish(true);};
   reset = () => {

@@ -1,7 +1,7 @@
 import { useEffect, useRef, useState, useSyncExternalStore } from 'react';
 import { createPortal } from 'react-dom';
 import { GameEngine } from './game/engine';
-import { STRAWBERRY_PRICE, type Destination, type GameSnapshot } from './game/model';
+import { STRAWBERRY_PRICE, islandForScene, type Destination, type GameSnapshot } from './game/model';
 import { BALI_REPAIR_COST } from './game/baliDonation';
 import { BALI_SIZE, CUTSCENE, LOMBOK_SIZE, VILLAGE_SIZE } from './canvas/worldData';
 import { renderGameWorld, warmupWorldAssets } from './canvas/pixelRenderer';
@@ -152,6 +152,26 @@ function Help() {
   </>;
 }
 
+function IslandTutorial({state,onClose}:{state:GameSnapshot;onClose:()=>void}) {
+  const island=islandForScene(state.scene);
+  const guide=island==='bali' ? {
+    tag:'PULAU BALI', title:'Bantu perbaiki jalan', intro:'Posko Donasi dibuka setelah Wira menemukan jalan rusak dan ruko kosong.',
+    steps:[['Datangi posko','Dekati Posko Donasi. Saat Wira berada di dekatnya, warga berkesempatan menyumbang Rp 50.000,00.'],['Pekerjakan tim','Kumpulkan Rp 1.500.000,00 di uang Wira, buka posko, lalu pilih Pekerjakan tim.'],['Saksikan perbaikan','Lihat tim bekerja hingga jalan selesai, lalu temui Uwais. Setelah itu, kapal modern ke Lombok terbuka.']]
+  } : island==='lombok' ? {
+    tag:'PULAU LOMBOK',title:'Bangun toko stroberi',intro:'Bantu Wira mengisi Strawberry Wira dan melayani warga.',
+    steps:[['Petik di kebun','Dekati petak stroberi dan tekan E atau tombol interaksi. Setiap petak memberi 5 buah untuk dibawa Wira.'],['Antar ke toko','Kunjungi Strawberry Wira, buka toko dan pilih Masukkan ke stok toko. Stroberi yang masih dibawa belum bisa dibeli.'],['Layani pelanggan','Setiap 3 detik ada peluang 80% warga datang. Mereka membeli 5–10 buah jika stok mencukupi, seharga Rp 10.000,00 per buah.']]
+  } : {
+    tag:'PULAU KALIMANTAN',title:'Selamatkan hutan',intro:'Jelajahi rumah Wira, periksa asap di luar, lalu bantu padamkan kebakaran.',
+    steps:[['Siapkan perlengkapan','Ambil tabungan jika perlu, lalu kunjungi Warung Budi dan beli ember air.'],['Ambil air','Dekati dermaga danau, lalu gunakan tombol interaksi untuk mengisi ember.'],['Padamkan api','Dekati titik api dan siram. Isi ulang saat air habis; padamkan 10 titik api untuk menyelesaikan misi.'],['Lanjutkan perjalanan','Setelah semua api padam, kunjungi perahu di dermaga selatan danau untuk berlayar ke Bali.']]
+  };
+  return <div className="island-guide"><div className="island-guide-hero"><span>{guide.tag} · MISI PULAU</span><h3>{guide.title}</h3><p>{guide.intro}</p></div>
+    <ol>{guide.steps.map(([title,description],i)=><li key={title}><span className="island-guide-number">{String(i+1).padStart(2,'0')}</span><div><h4>{title}</h4><p>{description}</p></div></li>)}</ol>
+    <div className="island-guide-tip"><strong>Cara bermain</strong><p>Gunakan WASD / tombol panah atau joystick untuk bergerak. Dekati objek dan tekan E atau tombol interaksi. Tombol misi membantu menuju tujuan.</p></div>
+    <button className="button button-primary island-guide-done" onClick={onClose}>Mengerti, mulai petualangan <Icon name="arrow" size={16}/></button>
+    <small>Ingin melihat lagi? Buka Panduan dan pilih panduan pulau.</small>
+  </div>;
+}
+
 function PauseSettings({engine,state}:{engine:GameEngine;state:GameSnapshot}) {
   const [confirm,setConfirm]=useState(false);
   return <>
@@ -182,6 +202,12 @@ export default function App() {
     const t = window.setTimeout(run, 120);
     return () => window.clearTimeout(t);
   },[]);
+
+  // Show each island's guide once, after its arrival story/dialogue finishes.
+  useEffect(()=>{
+    const island=islandForScene(state.scene);
+    if (!(state.tutorialSeen ?? []).includes(island) && !resetConfirmOpen && !adminOpen && !state.panel && !state.dialogue && state.cutscene < 0 && !engine.blocked) engine.setPanel('island_tutorial');
+  },[state,engine,resetConfirmOpen,adminOpen]);
 
   useEffect(()=>{
     if(state.panel||state.dialogue||state.cutscene>=0||state.uwaisScene!=null) setEmoteWheelOpen(false);
@@ -223,7 +249,7 @@ export default function App() {
     catch { engine.notify('Peramban tidak mengizinkan layar penuh.'); }
   };
   const closePanel=()=>engine.setPanel(null);
-  const panelTitle=state.panel==='strawberry_shop'?'Strawberry Wira':state.panel==='bali_donation'?'Posko Donasi Jalan':state.panel==='shop'?'Warung Budi':state.panel==='map'?(state.scene==='bali'?'Peta Kota Singaraja · Bali':state.scene==='lombok'?'Peta Pelabuhan Lombok':'Peta Desa Rantau'):state.panel==='help'?'Bekal petualanganmu':state.panel==='victory'?'Hutan kembali bernapas.':'Permainan dijeda';
+  const panelTitle=state.panel==='island_tutorial'?'Panduan Pulau':state.panel==='strawberry_shop'?'Strawberry Wira':state.panel==='bali_donation'?'Posko Donasi Jalan':state.panel==='shop'?'Warung Budi':state.panel==='map'?(state.scene==='bali'?'Peta Kota Singaraja · Bali':state.scene==='lombok'?'Peta Pelabuhan Lombok':'Peta Desa Rantau'):state.panel==='help'?'Bekal petualanganmu':state.panel==='victory'?'Hutan kembali bernapas.':'Permainan dijeda';
   const canAct=!!state.prompt&&!state.dialogue&&!state.panel;
 
   return <div className={`app-shell ${state.reducedMotion?'reduce-motion':''}`}>
@@ -280,6 +306,7 @@ export default function App() {
     </main>
 
     {state.panel&&createPortal(<Modal title={panelTitle} eyebrow={state.panel==='shop'?'PERLENGKAPAN WARGA':state.panel==='victory'?'MISI SELESAI 100%':'KARHUTLA / PETUALANGAN WIRA'} onClose={closePanel} wide={state.panel==='shop'||state.panel==='map'||state.panel==='strawberry_shop'}>
+      {state.panel==='island_tutorial'&&<IslandTutorial state={state} onClose={closePanel}/>}
       {state.panel==='strawberry_shop'&&<div className="strawberry-shop-panel">
         <div className="berry-shop-hero">
           <div className="berry-shop-hero-copy"><span className="berry-kicker"><i/> TOKO WIRA · LOMBOK</span><h3>Stroberi segar,<br/><em>langsung dari kebun.</em></h3><p>Isi rak toko dengan hasil panenmu dan sambut warga yang datang berbelanja.</p><span className="berry-price">{formatRupiah(STRAWBERRY_PRICE)} <small>/ buah</small></span></div>
@@ -303,7 +330,7 @@ export default function App() {
       </div>}
       {state.panel==='shop'&&<WarungBudiModal player={state.player} nearby={engine.nearShop()} inHouse={state.scene==='house'} onBuyItem={engine.buy} onTravel={()=>engine.go(state.scene==='house'?'exit':'shop')}/>}
       {state.panel==='map'&&<VillageMap engine={engine} state={state}/>}
-      {state.panel==='help'&&<Help/>}
+      {state.panel==='help'&&<><button className="button button-primary island-guide-reopen" onClick={()=>engine.setPanel('island_tutorial')}>Lihat panduan pulau ini <Icon name="arrow" size={16}/></button><Help/></>}
       {state.panel==='pause'&&<PauseSettings engine={engine} state={state}/>}
       {state.panel==='victory'&&<div className="victory-content"><div className="victory-art"><Icon name="leaf" size={46}/></div><p>Sepuluh titik api padam. Kabut mulai menghilang.<br/>Terima kasih sudah menjaga Kalimantan, Wira.</p><div className="victory-summary"><span>Pemadaman<strong>100%</strong></span><span>Uang Wira<strong>{formatRupiah(state.player.rupiah)}</strong></span></div><button className="button button-primary" onClick={closePanel}>Jelajahi desa kembali<Icon name="arrow" size={17}/></button><button className="text-button" onClick={engine.reset}>Mulai petualangan baru</button></div>}
     </Modal>,consoleRef.current??document.body)}
