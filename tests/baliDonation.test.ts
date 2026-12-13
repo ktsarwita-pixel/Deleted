@@ -295,7 +295,7 @@ test('Rinjani helicopter refills, sprays, completes and persists independently',
  const m=w.rinjaniMission!;assert.ok(m);const money=w.player.rupiah;
  game.rinjaniWaterAction();assert.equal(m.action,null);const x=m.x;game.setKey('d',true);game.update(.5);game.setKey('d',false);assert.ok(m.x>x);
  for(let i=0;i<3;i++)for(let trip=0;trip<2;trip++){
-  m.x=RINJANI_LAKE.x;m.y=RINJANI_LAKE.y;game.rinjaniWaterAction();assert.equal(m.action,'refill');for(let j=0;j<3;j++)game.update(1);assert.equal(Math.round(m.water),100);
+  m.x=RINJANI_LAKE.x;m.y=RINJANI_LAKE.y-55;game.rinjaniWaterAction();assert.equal(m.action,'refill');for(let j=0;j<3;j++)game.update(1);assert.equal(Math.round(m.water),100);
   m.x=RINJANI_FIRES[i].x;m.y=RINJANI_FIRES[i].y-52;game.rinjaniWaterAction();assert.equal(m.action,'spray');for(let j=0;j<3;j++)game.update(1);
  }
  assert.equal(m.complete,true);assert.equal(w.rinjaniEvacuation,false);assert.equal(w.player.rupiah,money);assert.equal(new GameEngine().world.rinjaniMission?.complete,true);
@@ -305,7 +305,14 @@ test('Rinjani helicopter refills, sprays, completes and persists independently',
 test('Rinjani mission restores partial progress safely and legacy rescues can start it', () => {
  const store=new Map<string,string>();Object.assign(globalThis,{localStorage:{setItem:(k:string,v:string)=>store.set(k,v),getItem:(k:string)=>store.get(k)??null,removeItem:(k:string)=>store.delete(k)},window:{matchMedia:()=>({matches:false})}});
  const game=new GameEngine(),w=game.world;w.scene='lombok';w.lombokShopOpened=true;w.rinjaniEvacuation=true;w.rinjaniRescueDone=true;
- game.resumeRinjaniMission();assert.ok(w.rinjaniMission);w.rinjaniMission!.x=190;w.rinjaniMission!.y=355;game.rinjaniWaterAction();game.update(1);game.update(1);
+ game.resumeRinjaniMission();assert.ok(w.rinjaniMission);w.rinjaniMission!.x=190;w.rinjaniMission!.y=300;game.rinjaniWaterAction();game.update(1);game.update(1);
  // Active actions checkpoint their partial progress and reload safely paused.
  const restored=new GameEngine().world.rinjaniMission!;assert.ok(restored);assert.equal(restored.action,null);assert.ok(restored.water>30&&restored.water<100);
+});
+
+
+test('helicopter faces its direction of travel and refills only above the lake', async () => {
+ const {newRinjaniMission,stepRinjaniMission,missionAction}=await import('../src/game/rinjaniMission');const m=newRinjaniMission();
+ stepRinjaniMission(m,.2,-1,0);assert.equal(m.facing,-1);stepRinjaniMission(m,.2,1,0);assert.equal(m.facing,1);
+ m.x=190;m.y=400;assert.equal(missionAction(m),false);m.y=300;assert.equal(missionAction(m),true);assert.equal(m.action,'refill');
 });

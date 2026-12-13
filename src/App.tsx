@@ -1,4 +1,4 @@
-import { missionTarget, RINJANI_LAKE } from './game/rinjaniMission';
+import { missionTarget, nearRinjaniLake } from './game/rinjaniMission';
 import { useEffect, useRef, useState, useSyncExternalStore } from 'react';
 import { createPortal } from 'react-dom';
 import { GameEngine } from './game/engine';
@@ -299,7 +299,7 @@ export default function App() {
   const closePanel=()=>engine.setPanel(null);
   const panelTitle=state.panel==='bad_ending'?'Akhir yang buruk':state.panel==='character'?'Buat karakter':state.panel==='island_tutorial'?'Panduan Pulau':state.panel==='strawberry_shop'?`Strawberry ${state.avatar.name}`:state.panel==='bali_donation'?'Posko Donasi Jalan':state.panel==='shop'?'Warung Budi':state.panel==='map'?(state.scene==='bali'?'Peta Kota Singaraja · Bali':state.scene==='lombok'?'Peta Pelabuhan Lombok':'Peta Desa Rantau'):state.panel==='help'?'Bekal petualanganmu':state.panel==='victory'?'Hutan kembali bernapas.':'Permainan dijeda';
   const mission=state.rinjaniMission;
-  const nearLake=!!mission&&Math.hypot(mission.x-RINJANI_LAKE.x,mission.y-RINJANI_LAKE.y)<100;
+  const nearLake=!!mission&&nearRinjaniLake(mission);
   const nearFire=!!mission&&missionTarget(mission)>=0;
   const missionReady=!!mission&&!mission.action&&!mission.complete&&((nearLake&&mission.water<100)||(nearFire&&mission.water>0));
   const missionLabel=mission?.action==='refill'?'Mengisi air…':mission?.action==='spray'?'Menyiram api…':nearLake&&(mission?.water??100)<100?'Isi air danau':nearFire&&(mission?.water??0)>0?'Buka katup · Siram':'Terbang ke '+((mission?.water??0)>0?'api':'danau');

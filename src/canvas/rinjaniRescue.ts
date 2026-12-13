@@ -108,11 +108,12 @@ function helicopter(c:CanvasRenderingContext2D,x:number,y:number,scale:number,t:
 function person(c:CanvasRenderingContext2D,who:'uwais'|'wira',x:number,y:number,walking:boolean,age:number,w:GameWorld,dir:'left'|'right',portal=0) {
  const frame=getFrame({who,avatar:who==='wira'?w.avatar:undefined,dir,pose:walking?'walk':'stand',frame:walking?Math.floor(age*9)%8:0,blink:false,holding:false,newShoes:who==='wira'&&w.player.hasNewShoes,flutter:0,breath:0,mouth:false,glance:0,sway:0});
  c.save();
- // Doorway mask tightens only as the actor steps over the sill; the sprite is
- // never shrunk or faded, so head and body retain their normal world size.
- if(portal>0){const margin=(1-clamp(portal))*110;c.beginPath();c.rect(601-margin,405-margin,67+2*margin,66+2*margin);c.clip();}
- if(portal<.2){c.save();c.globalAlpha=.24*(1-portal*5);R(c,x-13,y-3,27,5,'#263e39');c.restore();}
- c.drawImage(frame,Math.round(x-36),Math.round(y-90),72,96);c.restore();
+ // A step onto the skid is followed by a move away from camera, through the
+ // actual opening. The cabin frame occludes the actor rather than erasing them.
+ const depth=ease(portal),size=1-depth*.35;
+ if(portal>.02){const margin=(1-depth)*90;c.beginPath();c.rect(602-margin,416-margin,49+margin*2,50+margin*2);c.clip();}
+ if(portal<.1){c.save();c.globalAlpha=.2*(1-portal*10);R(c,x-13,y-3,27,5,'#263e39');c.restore();}
+ c.drawImage(frame,Math.round(x-36*size),Math.round(y-96*size),72*size,96*size);c.restore();
 }
 
 export function renderRinjaniRescue(c:CanvasRenderingContext2D,w:GameWorld,v:Viewport) {
@@ -141,9 +142,9 @@ export function renderRinjaniRescue(c:CanvasRenderingContext2D,w:GameWorld,v:Vie
    // Reversing the same trajectory gives Uwais a grounded exit.
    const out=ease((age-5.05)/1.7), uwaisIn=ease((age-8.25)/2.35);
    const drawBoard=(who:'uwais'|'wira',fromX:number,fromY:number,amount:number,dir:'left'|'right')=>{
-     const walk=ease(amount/.72),step=ease((amount-.72)/.28);
-     const x=fromX+(625-fromX)*walk,y=fromY+18*Math.sin(walk*Math.PI)+(464-fromY)*step;
-     if(amount<.998)person(c,who,x,y,!reduced && (amount>0.01),age,w,dir,step);
+     const walk=ease(amount/.67),step=ease((amount-.67)/.33);
+     const x=fromX+(627-fromX)*walk,y=fromY-12*ease((amount-.54)/.2)-5*step;
+     if(amount<.998)person(c,who,x,y,!reduced && amount>0.01,age,w,dir,step);
    };
    if(age>=5.05 && age<10.65){
      if(age<6.75)drawBoard('uwais',785,482,1-out,'right');
@@ -153,6 +154,8 @@ export function renderRinjaniRescue(c:CanvasRenderingContext2D,w:GameWorld,v:Vie
    const playerIn=ease((age-10.7)/2.9);
    if(age<10.7)person(c,'wira',px,py,!reduced&&age<6.1,age,w,age>=6.1?'left':start.x>destination?'left':'right');
    else if(age<13.65)drawBoard('wira',px,py,playerIn,'left');
+   // Foreground door jamb and threshold conceal the last step into the cabin.
+   if(door>.1){R(c,600,416,4,50,'#81352e');R(c,651,416,4,50,'#db8c6e');R(c,602,465,49,3,'#e6b895');}
    c.setTransform(1,0,0,1,0,0);
    // Discreet cinema mattes frame the action without covering dialogue controls.
    const matte=Math.min(14,Math.round(height*.025));
@@ -247,46 +250,90 @@ export function renderRinjaniRescue(c:CanvasRenderingContext2D,w:GameWorld,v:Vie
 }
 
 
-/** Playable aerial firefighting view. Screen coordinates and action targets use the same map. */
+/** Side-on mountain rescue, rendered in the same crisp pixel language as Lombok. */
 export function renderRinjaniMission(c:CanvasRenderingContext2D,w:GameWorld,v:Viewport) {
- const m=w.rinjaniMission;if(!m)return;const t=w.time;
- c.setTransform(1,0,0,1,0,0);c.imageSmoothingEnabled=false;R(c,0,0,v.width,v.height,'#30463e');
+ const m=w.rinjaniMission;if(!m)return;
+ const t=w.time, still=w.reducedMotion, anim=still?0:t;
+ c.setTransform(1,0,0,1,0,0);c.imageSmoothingEnabled=false;R(c,0,0,v.width,v.height,'#243e3d');
  const k=Math.max(.01,Math.min(v.width/1000,v.height/560));c.save();c.translate((v.width-1000*k)/2,(v.height-560*k)/2);c.scale(k,k);c.beginPath();c.rect(0,0,1000,560);c.clip();
- R(c,0,0,1000,560,'#86aaa0');R(c,0,162,1000,398,'#74926d');
- poly(c,[[0,245],[108,170],[230,198],[360,155],[460,210],[570,177],[680,220],[790,155],[1000,220],[1000,560],[0,560]],'#607f66');
- // Broad, stepped highland cloud banks.
- for(let i=0;i<6;i++){const x=50+i*165,y=45+(i%3)*26;R(c,x,y,95,5,'#bdd0b7');R(c,x+16,y-5,53,5,'#d5ddc1');R(c,x+40,y+5,44,2,'#9dbca8');}
- // Main Rinjani massif with terraced forest, grounded on the landscape.
- poly(c,[[430,450],[490,350],[530,286],[586,246],[630,184],[670,166],[722,97],[760,136],[790,127],[826,171],[872,199],[913,261],[980,343],[1000,450],[1000,560],[430,560]],'#445d4e');
- poly(c,[[485,433],[565,284],[621,225],[666,171],[722,97],[738,142],[701,196],[680,256],[625,316],[590,410]],'#8b806b');
- poly(c,[[722,97],[760,136],[790,127],[826,171],[872,199],[913,261],[980,343],[1000,460],[900,420],[837,305],[788,266],[752,196]],'#667566');
- poly(c,[[715,139],[739,143],[763,163],[783,195],[811,230],[839,270],[865,320],[819,292],[776,251],[752,211],[729,198]],'#a29477');
- for(let i=0;i<115;i++){const x=480+(i*97)%500,y=248+(i*53)%235;R(c,x,y,8+i%4*3,4,i%3?'#57765a':'#91a477');R(c,x+3,y-4,5,4,i%3?'#476a50':'#a4b885');}
- // Layered tree crowns and uneven highland terraces.
- for(let i=0;i<44;i++){const x=465+(i*83)%515,y=321+(i*59)%112;R(c,x,y-12,3,12,'#655b44');R(c,x-6,y-17,15,8,'#345b45');R(c,x-4,y-20,11,5,'#5f855b');R(c,x-2,y-21,6,2,'#9bb67a');}
- for(let i=0;i<18;i++){const x=510+(i*71)%430,y=226+(i*37)%140;R(c,x,y,12+i%3*4,2,i%2?'#b09f82':'#667564');}
- // The lake is the one refill location; banks and animated highlights identify it.
- poly(c,[[30,348],[66,300],[145,282],[244,286],[305,310],[333,355],[305,402],[248,425],[138,430],[66,408]],'#324e49');
- poly(c,[[39,350],[78,307],[145,295],[241,298],[292,317],[318,356],[290,393],[238,411],[144,416],[76,399]],'#528e8e');
- poly(c,[[55,351],[83,319],[150,308],[239,311],[277,328],[303,355],[275,382],[233,395],[149,401],[85,387]],'#70b2ad');
- for(let i=0;i<13;i++){const x=73+(i*37+(w.reducedMotion?0:t*9))%205,y=326+(i*23)%65;R(c,x,y,15+i%3*7,2,i%2?'#a7d2c1':'#d2e4c6');}
- // Shore reeds and dark stones anchor the lake in the terrain.
- for(let i=0;i<12;i++){const x=65+i*19,y=404+(i%3)*4;R(c,x,y,2,8,'#4b6e4c');R(c,x+3,y+2,2,5,'#91a86d');}
- // Forest floor and dotted paths provide scale without obstructing targets.
- poly(c,[[0,455],[123,427],[257,450],[369,421],[495,448],[587,422],[670,455],[1000,455],[1000,560],[0,560]],'#67815a');
- for(let i=0;i<50;i++){const x=(i*113)%1000,y=451+(i*41)%100;R(c,x,y,15+i%3*5,3,i%2?'#91a977':'#4d7254');}
- RINJANI_FIRES.forEach((f,i)=>{if(m.fires[i]<=0)return;const flame=w.reducedMotion?0:Math.floor(t*6+i)%4;
-  c.save();c.globalAlpha=.27;R(c,f.x-37,f.y+5,74,8,'#713e31');c.restore();
-  for(let j=0;j<5;j++){const x=f.x-28+j*13,y=f.y-(j%2)*6;R(c,x,y-17-flame,9,22+flame,'#c84e31');R(c,x+3,y-11-flame,4,15+flame,'#f5ba55');}
-  for(let j=0;j<3;j++){const rise=w.reducedMotion?j*15:(t*13+j*18)%60;c.save();c.globalAlpha=.55*(1-rise/85);R(c,f.x-10+j*7+rise*.12,f.y-36-rise,15,10,'#6a7269');c.restore();}
-  R(c,f.x-25,f.y+15,50,5,'#433a31');R(c,f.x-24,f.y+16,48*m.fires[i]/100,3,'#f0a553');
+ // Warm tropical atmosphere and parallax cloud banks.
+ R(c,0,0,1000,560,'#8bb8b2');R(c,0,100,1000,72,'#aac8b3');R(c,0,158,1000,48,'#d2c9a6');
+ for(let i=0;i<9;i++){const x=((i*151-anim*(2+i%3))%1250+1250)%1250-120,y=25+i%4*26;
+  R(c,x,y,105,7,'#c5d8c5');R(c,x+15,y-5,64,5,'#e0e2cd');R(c,x+30,y-9,29,4,'#edf0d9');R(c,x+31,y+7,76,3,'#a9c8b9');}
+ // Distant overlapping volcanic ridges, with atmospheric edges.
+ poly(c,[[0,218],[68,185],[116,178],[176,196],[231,174],[280,186],[344,159],[387,173],[441,201],[515,181],[571,196],[639,162],[696,192],[754,177],[811,196],[889,169],[1000,203],[1000,350],[0,350]],'#759995');
+ poly(c,[[0,252],[80,211],[146,214],[219,192],[296,220],[372,185],[431,212],[492,196],[559,220],[625,197],[681,220],[754,194],[830,221],[912,199],[1000,219],[1000,385],[0,385]],'#607f76');
+ for(let i=0;i<55;i++){const x=(i*97)%1000,y=220+(i*37)%56;R(c,x,y,15+i%4*4,2,i%2?'#7c9c89':'#8eab94');}
+ // The volcano is one contiguous silhouette. Faceted ridges and gullies converge
+ // on an uneven crater, with terraces and forest clipped to the slopes.
+ const mountain:[[number,number],...[number,number][]]=[[392,469],[449,416],[493,351],[532,308],[558,265],[596,238],[620,200],[649,181],[674,145],[701,133],[719,102],[737,114],[750,129],[778,125],[803,146],[828,164],[849,194],[882,213],[910,250],[936,285],[978,322],[1000,351],[1000,530],[392,530]];
+ poly(c,mountain,'#364f48');c.save();c.beginPath();c.moveTo(...mountain[0]);for(const pt of mountain.slice(1))c.lineTo(...pt);c.closePath();c.clip();
+ poly(c,[[394,469],[493,351],[558,265],[620,200],[674,145],[719,102],[725,129],[704,167],[679,202],[655,241],[619,290],[586,358],[552,447],[510,520]],'#7e8270');
+ poly(c,[[510,510],[580,370],[618,290],[665,227],[695,173],[719,117],[737,114],[750,132],[778,125],[791,153],[822,189],[848,228],[888,272],[935,326],[1000,375],[1000,530]],'#747866');
+ poly(c,[[715,132],[735,139],[762,160],[782,201],[804,225],[823,255],[864,295],[895,359],[850,329],[810,303],[773,264],[747,223],[730,189]],'#a29277');
+ poly(c,[[720,130],[706,178],[695,212],[674,246],[665,284],[634,326],[614,375],[638,359],[667,320],[687,274],[708,231],[725,175]],'#555e54');
+ poly(c,[[772,152],[790,166],[802,187],[822,204],[838,227],[857,252],[844,245],[821,231],[802,205],[785,192]],'#525e54');
+ poly(c,[[880,320],[855,305],[823,274],[802,247],[817,280],[844,311],[869,345]],'#4f6257');
+ for(let i=0;i<150;i++){const x=424+(i*79)%580,y=145+(i*47)%345;R(c,x,y,5+i%5*3,2,i%3===0?'#b7a287':i%3===1?'#66766a':'#92917d');}
+ // Interlocking bands of highland woodland, not scattered symbols on empty rock.
+ for(let row=0;row<4;row++)for(let i=0;i<38;i++){
+  const x=390+i*19+(row%2)*9,y=345+row*28+((i*13+row*7)%15),h=12+(i*7+row*3)%12;
+  R(c,x+7,y-h+8,3,h-6,'#554e3c');poly(c,[[x,y-h+11],[x+5,y-h+4],[x+8,y-h],[x+13,y-h+5],[x+17,y-h+12],[x+13,y-h+17],[x+5,y-h+17]],i%3===0?'#355d4a':i%3===1?'#456b50':'#517451');
+  R(c,x+4,y-h+3,8,3,'#78956a');R(c,x+1,y-h+9,5,3,'#668961');R(c,x+10,y-h+12,5,3,'#294f40');
+ }
+ c.restore();
+ // Recessed summit crater and the small lake within its rim.
+ poly(c,[[682,148],[701,132],[719,102],[735,111],[750,128],[777,125],[796,143],[776,141],[758,137],[738,139],[720,128],[705,146]],'#354b47');
+ poly(c,[[701,142],[719,119],[731,128],[741,132],[757,132],[772,133],[783,140],[763,147],[737,147],[719,140]],'#a29980');
+ poly(c,[[720,139],[738,138],[752,140],[764,139],[774,142],[756,146],[737,145]],'#689b93');R(c,738,141,19,2,'#c0d2b9');
+ // Foreground wooded banks wrap around a deeply inset lake.
+ poly(c,[[0,338],[56,316],[109,302],[161,300],[235,302],[298,317],[343,351],[365,389],[396,403],[440,399],[494,418],[551,408],[602,427],[652,411],[697,429],[747,415],[800,431],[857,413],[911,430],[957,418],[1000,432],[1000,560],[0,560]],'#506f50');
+ poly(c,[[18,359],[46,321],[94,300],[149,291],[233,294],[288,307],[329,333],[346,360],[332,393],[302,416],[254,432],[145,438],[87,426],[48,406]],'#344e44');
+ poly(c,[[29,359],[55,329],[99,309],[151,301],[230,303],[282,316],[316,337],[332,359],[320,387],[294,405],[250,420],[146,427],[93,416],[56,399]],'#8f9b72');
+ poly(c,[[38,358],[63,332],[101,318],[151,311],[228,313],[278,324],[307,342],[319,359],[307,380],[284,395],[248,408],[148,415],[98,407],[65,391]],'#3c7776');
+ poly(c,[[48,357],[70,337],[107,325],[154,319],[227,321],[273,331],[297,346],[306,360],[296,375],[275,386],[246,397],[150,404],[101,398],[73,386]],'#559998');
+ poly(c,[[63,356],[83,341],[112,332],[155,327],[224,329],[267,338],[285,349],[292,361],[281,374],[260,384],[220,390],[151,397],[106,390],[82,381]],'#6eb4ac');
+ c.save();c.beginPath();c.moveTo(48,357);for(const p of [[70,337],[107,325],[154,319],[227,321],[273,331],[297,346],[306,360],[296,375],[275,386],[246,397],[150,404],[101,398],[73,386]])c.lineTo(p[0],p[1]);c.closePath();c.clip();
+ for(let i=0;i<28;i++){const x=55+(i*47+anim*(3+i%3))%245,y=333+(i*31)%60;R(c,x,y,6+(i%4)*6,2,i%3?'#a8d8c1':'#d4ead0');R(c,x+5,y+3,9,1,'#77c4b6');}c.restore();
+ // Individual boulders, shore grasses and a few fallen logs give the shore scale.
+ for(let i=0;i<20;i++){const x=42+(i*19)%295,y=409+(i*7)%13;R(c,x,y,12,4,'#65745c');R(c,x+2,y-2,8,3,'#c4bea0');R(c,x+1,y+3,13,2,'#344f42');}
+ for(let i=0;i<23;i++){const x=20+(i*31)%350,y=426+(i*17)%23;R(c,x,y-7,2,9,'#385f45');R(c,x+3,y-11,2,12,'#75945e');R(c,x+6,y-5,2,7,'#a6b879');}
+ // Layered lowland canopy and anchored foreground details.
+ poly(c,[[0,468],[70,447],[130,460],[200,449],[275,464],[348,443],[405,458],[475,442],[540,458],[613,444],[680,457],[755,441],[830,456],[906,442],[1000,458],[1000,560],[0,560]],'#52764e');
+ poly(c,[[0,500],[85,478],[169,491],[247,474],[320,493],[400,473],[480,492],[567,476],[648,493],[728,475],[818,493],[910,476],[1000,487],[1000,560],[0,560]],'#6d8b57');
+ for(let i=0;i<85;i++){const x=(i*67)%1000,y=466+(i*37)%90;R(c,x,y,9+i%4*4,2,i%3?'#8ca570':'#3f6a4b');R(c,x+4,y-3,2,3,'#aec18b');}
+ for(let i=0;i<15;i++){const x=i*76-15,y=482+(i%3)*12;R(c,x+12,y-25,5,27,'#685d42');R(c,x+13,y-23,2,23,'#af8d63');poly(c,[[x,y-23],[x+4,y-33],[x+12,y-38],[x+20,y-34],[x+27,y-24],[x+23,y-15],[x+4,y-15]],i%2?'#3d6b4d':'#315d47');R(c,x+5,y-32,12,4,'#76965e');R(c,x+1,y-23,9,4,'#5f8857');}
+ // Fire burns in the canopy, with animated tongues, embers and rising smoke.
+ RINJANI_FIRES.forEach((f,i)=>{const health=m.fires[i];if(health<=0)return;const strength=.55+.45*health/100;
+  poly(c,[[f.x-42,f.y+7],[f.x-30,f.y-7],[f.x+18,f.y-10],[f.x+42,f.y+5],[f.x+26,f.y+13],[f.x-24,f.y+13]],'#443f32');
+  for(let j=0;j<8;j++){const x=f.x-34+j*9,y=f.y+3-(j%3)*3, flick=still?2:Math.floor((Math.sin(anim*9+j*2+i)*.5+.5)*8),h=(17+(j%3)*5+flick)*strength;
+   poly(c,[[x,y],[x+2,y-h*.65],[x+5,y-h],[x+8,y-h*.48],[x+10,y]],'#b53f2d');poly(c,[[x+2,y],[x+4,y-h*.55],[x+6,y-h*.75],[x+8,y]],'#f1853e');R(c,x+4,y-6,3,6,'#ffd16d');}
+  for(let j=0;j<8;j++){const rise=still?j*9:(anim*(10+j%3*3)+j*13)%85,x=f.x-10+(j%4)*8+rise*.22,y=f.y-27-rise;c.save();c.globalAlpha=.52*(1-rise/108);R(c,x-7,y,15+j%3*4,9,'#59635d');R(c,x-4,y-4,10+j%2*4,5,'#83877a');c.restore();}
+  if(!still)for(let j=0;j<5;j++){const rise=(anim*27+j*21)%60;R(c,f.x-22+(j*13)%48+rise*.15,f.y-15-rise,2,3,'#ffd479');}
+  R(c,f.x-28,f.y+18,56,7,'#293f36');R(c,f.x-26,f.y+20,52*health/100,3,'#ef9c51');
  });
- // Water is released below an open belly hatch; refill intake reaches the lake.
- if(m.action==='spray'){poly(c,[[m.x-12,m.y+6],[m.x+4,m.y+6],[m.x+23,m.y+63],[m.x-31,m.y+63]],'#82c4cc');for(let j=0;j<12;j++){const yy=(j*11+(w.reducedMotion?0:t*75))%55;R(c,m.x-13+(j*17)%27,m.y+8+yy,3,7,j%2?'#dbf4dc':'#b0e1e2');}}
- if(m.action==='refill'){R(c,m.x-5,m.y+8,3,51,'#365e63');R(c,m.x-7,m.y+54,7,9,'#d6e1c5');for(let i=0;i<4;i++)R(c,m.x-24+i*12,m.y+63+(i%2)*3,10,2,'#e0eee0');}
- c.save();c.globalAlpha=.25;R(c,m.x-49,m.y+35,112,9,'#243d31');c.restore();
- helicopter(c,m.x,m.y,.82,t,w.reducedMotion,0,true,0,w);
- if(m.action==='spray'){R(c,m.x-13,m.y+5,17,3,'#293b3b');R(c,m.x-13,m.y+8,16,3,'#d8b79a');}
- text(c,'DANAU · ISI AIR',RINJANI_LAKE.x,457,'#f6efd0',12);text(c,'GUNUNG RINJANI',747,75,'#f6efd0',12);
+ // The actual release footprint matches the targeting calculation; water falls
+ // from a visibly opening hatch, fans outward, and splashes at the ground.
+ const bob=still?0:Math.sin(anim*3)*1.6, hx=m.x,hy=m.y+bob;
+ if(m.action==='spray'){
+  const deploy=ease(m.actionAge/.4),target=RINJANI_FIRES[m.target]??{x:hx,y:m.y+52},impact=target.y,impactX=target.x;
+  c.save();c.globalAlpha=.5*deploy;poly(c,[[hx-8,hy+8],[hx+7,hy+8],[impactX+25,impact+7],[impactX-27,impact+7]],'#b8e4df');c.restore();
+  for(let j=0;j<22;j++){const q=still?(j%8)/8:((anim*1.6+j*.137)%1),spread=3+q*19,x=hx+(impactX-hx)*q+Math.sin(j*17)*spread,y=hy+9+q*(impact-hy-9);R(c,x,y,2+j%2,5+j%4,j%3?'#b9e7e1':'#f0f5d9');}
+  for(let j=0;j<8;j++){const p=still?j/8:(anim*1.3+j/8)%1;R(c,impactX-30+p*60,impact+4+(j%3)*2,4+j%3*2,2,'#e5f4de');}
+ }
+ if(m.action==='refill'){
+  const length=12+43*ease(m.actionAge/.7);R(c,hx-3,hy+9,3,length,'#324e50');R(c,hx,hy+9,1,length,'#9eb6a6');R(c,hx-6,hy+length+6,9,7,'#c4ceba');
+  for(let j=0;j<5;j++){const phase=still?j/5:(anim*1.2+j/5)%1;c.save();c.globalAlpha=(1-phase)*.8;R(c,hx-5-phase*20,hy+length+13+phase*3,10+phase*40,2,'#dff1d8');c.restore();}
+ }
+ // Rotor wash, moving shadow and a gentle hover make the aircraft feel airborne.
+ c.save();c.globalAlpha=.15;R(c,hx-42,m.y+77,85,5,'#203e37');R(c,hx-56,m.y+80,111,3,'#203e37');c.restore();
+ if(!still)for(let i=0;i<7;i++){const q=(anim*.8+i/7)%1;c.save();c.globalAlpha=.18*(1-q);R(c,hx-15-q*52,hy+31+q*10,10+q*30,2,'#dae8cd');R(c,hx+15+q*24,hy+31+q*10,10+q*25,2,'#dae8cd');c.restore();}
+ c.save();c.translate(hx,hy);if(m.facing===-1)c.scale(-1,1);helicopter(c,0,0,.88,t,still,0,true,still?0:Math.sin(anim*1.4)*.018,w);c.restore();
+ // External belly tank / hatch belongs to the same aircraft rig and opens on action.
+ R(c,hx-20,hy+5,39,4,'#443e36');R(c,hx-16,hy+7,30,4,'#b0a78a');R(c,hx-12,hy+10,22,3,'#59645b');
+ if(m.action==='spray'){poly(c,[[hx-11,hy+10],[hx-3,hy+10],[hx-8,hy+16],[hx-15,hy+16]],'#354a48');poly(c,[[hx+1,hy+10],[hx+9,hy+10],[hx+13,hy+16],[hx+6,hy+16]],'#354a48');R(c,hx-4,hy+10,8,3,'#d3e7d6');}
+ // Discrete map labels sit on grounded signboards, rather than floating captions.
+ R(c,93,432,177,19,'#2e4a40');R(c,95,434,173,15,'#456c59');text(c,'DANAU · ISI AIR',RINJANI_LAKE.x,443,'#fff0c8',10);
+ R(c,646,67,190,17,'#304f48');R(c,648,69,186,13,'#567565');text(c,'GUNUNG RINJANI',741,77,'#fff0c8',10);
  c.restore();
 }
