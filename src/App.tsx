@@ -1,3 +1,4 @@
+import { missionTarget, RINJANI_LAKE } from './game/rinjaniMission';
 import { useEffect, useRef, useState, useSyncExternalStore } from 'react';
 import { createPortal } from 'react-dom';
 import { GameEngine } from './game/engine';
@@ -297,7 +298,12 @@ export default function App() {
   };
   const closePanel=()=>engine.setPanel(null);
   const panelTitle=state.panel==='bad_ending'?'Akhir yang buruk':state.panel==='character'?'Buat karakter':state.panel==='island_tutorial'?'Panduan Pulau':state.panel==='strawberry_shop'?`Strawberry ${state.avatar.name}`:state.panel==='bali_donation'?'Posko Donasi Jalan':state.panel==='shop'?'Warung Budi':state.panel==='map'?(state.scene==='bali'?'Peta Kota Singaraja · Bali':state.scene==='lombok'?'Peta Pelabuhan Lombok':'Peta Desa Rantau'):state.panel==='help'?'Bekal petualanganmu':state.panel==='victory'?'Hutan kembali bernapas.':'Permainan dijeda';
-  const canAct=!!state.prompt&&!state.dialogue&&!state.panel;
+  const mission=state.rinjaniMission;
+  const nearLake=!!mission&&Math.hypot(mission.x-RINJANI_LAKE.x,mission.y-RINJANI_LAKE.y)<100;
+  const nearFire=!!mission&&missionTarget(mission)>=0;
+  const missionReady=!!mission&&!mission.action&&!mission.complete&&((nearLake&&mission.water<100)||(nearFire&&mission.water>0));
+  const missionLabel=mission?.action==='refill'?'Mengisi air…':mission?.action==='spray'?'Menyiram api…':nearLake&&(mission?.water??100)<100?'Isi air danau':nearFire&&(mission?.water??0)>0?'Buka katup · Siram':'Terbang ke '+((mission?.water??0)>0?'api':'danau');
+  const canAct=!!state.prompt&&!state.dialogue&&!state.panel&&!mission;
 
   if(!inGame) return <MainMenu engine={engine} state={state} onPlay={()=>setInGame(true)} onJoin={joinRoom} testMode={testMode}/>;
 
@@ -324,18 +330,20 @@ export default function App() {
             <GameCanvas engine={engine}/>
             {engine.world.baliRepairTransitionAge != null && <div className="repair-timeskip" role="status"><span>3 jam kemudian.....</span></div>}
             {state.scene==='bali'&&!state.baliCutsceneActive&&<div className="bali-fund-status" role="status"><strong>{state.baliRoadRepaired?'JALAN SELESAI DIPERBAIKI':state.baliCrewHired?'TIM SEDANG BEKERJA':'DANA PERBAIKAN JALAN'}</strong><span>{state.baliRoadRepaired?'Terima kasih, warga Bali!':state.baliCrewHired?'Lihat tim bekerja':`${formatRupiah(Math.min(state.player.rupiah,BALI_REPAIR_COST))} / ${formatRupiah(BALI_REPAIR_COST)}`}</span></div>}
-            <div className="stage-location"><span className="tiny-square"/>{state.rinjaniRescueActive?'MENUJU GUNUNG RINJANI':state.modernVoyageActive?(state.modernVoyageReturning?'NUSANTARA · LOMBOK KE BALI':'NUSANTARA · BALI KE LOMBOK'):state.voyageActive?(state.voyageReturning?'NUSANTARA · BALI KE KALIMANTAN':'NUSANTARA · KALIMANTAN KE BALI'):state.baliCutsceneActive?'KOTA SINGARAJA · JALAN RUSAK & POSKO DONASI':state.scene==='bali'?'KOTA SINGARAJA · PULAU BALI':state.scene==='lombok'?'DESA RINJANI · LOMBOK':state.cutscene>=0?'KABUT DI UJUNG DESA':state.scene==='house'?`RUMAH PANGGUNG ${state.avatar.name.toUpperCase()}`:'DESA RANTAU'}</div>
+            <div className="stage-location"><span className="tiny-square"/>{mission?'MISI UDARA · RINJANI':state.rinjaniRescueActive?'MENUJU GUNUNG RINJANI':state.modernVoyageActive?(state.modernVoyageReturning?'NUSANTARA · LOMBOK KE BALI':'NUSANTARA · BALI KE LOMBOK'):state.voyageActive?(state.voyageReturning?'NUSANTARA · BALI KE KALIMANTAN':'NUSANTARA · KALIMANTAN KE BALI'):state.baliCutsceneActive?'KOTA SINGARAJA · JALAN RUSAK & POSKO DONASI':state.scene==='bali'?'KOTA SINGARAJA · PULAU BALI':state.scene==='lombok'?'DESA RINJANI · LOMBOK':state.cutscene>=0?'KABUT DI UJUNG DESA':state.scene==='house'?`RUMAH PANGGUNG ${state.avatar.name.toUpperCase()}`:'DESA RANTAU'}</div>
              {!state.discovered&&<div className="canvas-hint"><span className="hint-dot"/>Sentuh atau klik objek untuk berinteraksi</div>}
             {(state.rinjaniRescueActive||state.cutscene>=0||state.voyageActive||state.baliCutsceneActive||state.lombokCutsceneActive||state.uwaisScene!=null||state.modernVoyageActive)&&!state.rinjaniRescueArrived&&<button className="skip-scene" onClick={engine.skipCutscene}>{state.voyageActive||state.modernVoyageActive?'Lewati pelayaran':'Lewati cerita'}<Icon name="chevron" size={13}/></button>}
             {((state.aboardBoat&&!state.voyageActive)||state.scene==='bali')&&!state.baliCutsceneActive&&!state.modernVoyageActive&&state.uwaisScene==null&&!state.dialogue&&<button className="skip-scene" onClick={engine.replayVoyage}>{state.scene==='bali'?'Ulangi adegan Kota Bali':'Berlayar ke Bali lagi'}<Icon name="arrow" size={13}/></button>}
-            {state.rinjaniRescueArrived&&<div className="rescue-arrival" role="status"><strong>GUNUNG RINJANI</strong><span>Helikopter tiba di kawasan Rinjani.</span><button onClick={engine.returnFromRinjaniFlight}>Kembali ke desa</button></div>}
+            {mission&&<div className="rinjani-mission-hud" role="status"><strong>UWAIS · MISI HELIKOPTER</strong><span>Air {Math.round(mission.water)}% · Api {mission.fires.filter(f=>f>0).length}/3</span><small>{mission.action==='refill'?'Mengisi tangki di danau…':mission.action==='spray'?'Katup terbuka · air disemprotkan':mission.water>0?'Terbang sedikit di atas api lalu tekan Siram.':'Terbang ke danau lalu tekan Isi air.'}</small></div>}
+            {mission?.complete&&<div className="rescue-arrival" role="status"><strong>API RINJANI PADAM</strong><span>Uwais dan {state.avatar.name} berhasil memadamkan semua titik api!</span><button onClick={engine.finishRinjaniMission}>Kembali ke desa</button></div>}
             {state.dialogue&&<div className="dialogue" key={state.dialogue.text} role="region" aria-label="Dialog cerita"><PortraitPixelArt portrait={state.dialogue.portrait} avatar={state.avatar} size={48} animated/><div className="dialogue-text"><div><strong>{state.dialogue.speaker}</strong><span>{state.cutscene>=0?`${state.cutscene+1} / ${CUTSCENE.length}`:state.dialogue.role}</span></div><p>{state.dialogue.text}</p></div><button className="dialogue-next" onClick={engine.advanceDialogue} aria-label={state.cutscene>=0||state.uwaisScene!=null||state.rinjaniRescueActive?'Lanjutkan cerita':'Tutup dialog'}><span>{state.cutscene===CUTSCENE.length-1?'Mulai misi':state.cutscene>=0||state.uwaisScene!=null||state.rinjaniRescueActive?'Lanjut':'Tutup'}</span><Icon name="arrow" size={18}/></button></div>}
             {state.scene==='lombok'&&state.rinjaniAnnouncementOpen&&<div className="rinjani-warning" role="alert" aria-live="assertive"><div className="rinjani-warning-icon" aria-hidden="true"><svg viewBox="0 0 40 40" shapeRendering="crispEdges"><path fill="#452925" d="M3 15h8l14-9v28l-14-9H3zM8 26h6v9H8z"/><path fill="#f3db9e" d="M5 17h8l10-6v18l-10-6H5z"/><path fill="#de8c63" d="M13 17h2v7h-2z"/><path fill="#ffe7a7" d="M28 14h3v12h-3zm5-5h3v22h-3z"/></svg></div><div className="rinjani-warning-copy"><span>⚠ PENGUMUMAN PENGERAS SUARA</span><strong>Gunung Rinjani telah terbakar!</strong><p>Tolong semua warga segera dievakuasi ke arah kanan!</p><small>MENJAUHI GUNUNG · MENUJU TIMUR →</small></div><button onClick={engine.dismissRinjaniAnnouncement} aria-label="Tutup pengumuman">×</button></div>}
-            {state.scene==='lombok'&&state.rinjaniEvacuation&&!state.rinjaniAnnouncementOpen&&!state.rinjaniRescueActive&&<div className="rinjani-status">⚠ EVAKUASI · MENUJU KANAN →</div>}
+            {state.rinjaniMissionAvailable&&!state.dialogue&&!state.panel&&<button className="rinjani-resume" onClick={engine.resumeRinjaniMission}>🚁 Misi pemadaman Rinjani</button>}
+            {state.scene==='lombok'&&state.rinjaniEvacuation&&!state.rinjaniAnnouncementOpen&&!state.rinjaniRescueActive&&!mission&&<div className="rinjani-status">⚠ EVAKUASI · MENUJU KANAN →</div>}
             {state.notice&&!state.panel&&<div className={`game-notice notice-${state.notice.tone}`} key={state.notice.id} role="status"><Icon name={state.notice.tone==='success'?'check':state.notice.tone==='error'?'help':'leaf'} size={17}/><span>{state.notice.text}</span></div>}
             <EmoteWheel
               open={emoteWheelOpen}
-              disabled={!!state.rinjaniRescueActive || !!state.panel || !!state.dialogue || state.cutscene >= 0 || !!state.voyageActive || !!state.baliCutsceneActive || !!state.lombokCutsceneActive || state.uwaisScene!=null || !!state.modernVoyageActive}
+              disabled={!!state.rinjaniRescueActive || !!mission || !!state.panel || !!state.dialogue || state.cutscene >= 0 || !!state.voyageActive || !!state.baliCutsceneActive || !!state.lombokCutsceneActive || state.uwaisScene!=null || !!state.modernVoyageActive}
               activeEmote={state.activeEmote ?? null}
               onToggle={() => setEmoteWheelOpen(v => !v)}
               onClose={() => setEmoteWheelOpen(false)}
@@ -345,11 +353,11 @@ export default function App() {
           <div className="console-controls">
             <div className="keyboard-controls"><span className="key-group"><kbd>W</kbd><kbd>A</kbd><kbd>S</kbd><kbd>D</kbd></span><span>Bergerak</span><i/><span className="mouse-control"><svg width="13" height="18" viewBox="0 0 14 18" fill="none" aria-hidden="true"><rect x="1" y="1" width="12" height="16" rx="5" stroke="currentColor"/><path d="M7 1v6M1 7h12" stroke="currentColor"/></svg>Klik untuk berjalan</span></div>
             <MobileJoystick engine={engine} />
-            <button className={`interact-button desktop-action ${canAct?'available':''}`} onClick={()=>engine.interact()} disabled={!canAct}><kbd>E</kbd><span>{state.prompt?.label??'Dekati objek'}</span><Icon name="chevron" size={15}/></button>
-            <button className={`interact-button mobile-action ${canAct || state.dialogue ? 'available' : ''}`} disabled={!!state.panel}
-              onClick={() => { if (state.dialogue) engine.advanceDialogue(); else if (canAct) engine.interact(); else engine.go(currentMission(state).destination); }}>
+            <button className={`interact-button desktop-action ${(canAct||missionReady)?'available':''}`} onClick={()=>engine.interact()} disabled={mission?!missionReady:!canAct}><kbd>E</kbd><span>{mission?missionLabel:state.prompt?.label??'Dekati objek'}</span><Icon name="chevron" size={15}/></button>
+            <button className={`interact-button mobile-action ${canAct || state.dialogue || missionReady ? 'available' : ''}`} disabled={!!state.panel || (!!mission&&!missionReady)}
+              onClick={() => { if(mission)engine.rinjaniWaterAction(); else if (state.dialogue) engine.advanceDialogue(); else if (canAct) engine.interact(); else engine.go(currentMission(state).destination); }}>
               <Icon name={state.dialogue ? 'arrow' : canAct ? 'check' : 'pin'} size={22} />
-              <span>{state.dialogue ? 'Lanjut cerita' : canAct ? state.prompt!.label : currentMission(state).button}</span>
+              <span>{mission?missionLabel:state.dialogue ? 'Lanjut cerita' : canAct ? state.prompt!.label : currentMission(state).button}</span>
             </button>
           </div>
           <div className="console-status"><span className="game-status-dot"/>{state.cutscene>=0?'Cerita sedang berlangsung':state.walking?`${state.avatar.name} sedang menuju tujuan`:state.scene==='house'?'Jelajahi rumah dengan santai.':'Satu langkah lagi untuk hutan kita.'}<span className="save-status"><Icon name="save" size={12}/>{state.saved?'Progres tersimpan':'Simpan otomatis aktif'}</span></div>

@@ -1,3 +1,4 @@
+import type { RinjaniMission } from './rinjaniMission';
 import type { Avatar } from './avatar';
 import type { CollectibleItem, DialogueMessage, FireHotspot, PlayerState, SceneType, ShopItem } from '../types/gameTypes';
 import type { BaliDonationState } from './baliDonation';
@@ -45,6 +46,8 @@ export interface GameWorld {
   avatar?:Avatar;
   rinjaniEvacuation?:boolean;
   cinematicHidePlayer?:boolean;
+  rinjaniMission?:RinjaniMission|null;
+  rinjaniMissionComplete?:boolean;
   rinjaniRescueAge?:number|null;
   rinjaniRescueDone?:boolean;
   rinjaniRescueDialogueShown?:boolean;
@@ -102,6 +105,8 @@ export interface GameWorld {
   uwaisApproachFrom?: number;
 }
 export interface GameSnapshot {
+  rinjaniMission:RinjaniMission|null;
+  rinjaniMissionAvailable:boolean;
   rinjaniRescueActive:boolean;
   rinjaniRescueArrived:boolean;
   rinjaniEvacuation:boolean;

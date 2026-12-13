@@ -258,8 +258,8 @@ test('Uwais arrives after 15 seconds and the flight waits for dialogue and persi
  const game=new GameEngine();game.setAvatar({name:'Ayu',skin:0,outfit:0,hair:0,style:0});const w=game.world;w.scene='lombok';w.lombokShopOpened=true;w.player.rupiah=4_000_000;
  game.update(.01);game.update(14);assert.ok(w.rinjaniRescueAge==null);game.update(1);assert.equal(game.getSnapshot().rinjaniRescueActive,true);
  game.update(7);assert.equal(game.getSnapshot().dialogue?.speaker,'UWAIS');assert.match(game.getSnapshot().dialogue!.text,/Ayu/);
- game.update(20);assert.equal(w.rinjaniRescueAge,7);assert.equal(new GameEngine().getSnapshot().dialogue?.speaker,'UWAIS');game.advanceDialogue();assert.equal(new GameEngine().getSnapshot().dialogue?.speaker,'Ayu');game.advanceDialogue();assert.equal(new GameEngine().getSnapshot().dialogue?.speaker,'UWAIS');game.advanceDialogue();game.advanceDialogue();assert.equal(new GameEngine().getSnapshot().dialogue,null);game.update(30);assert.equal(game.getSnapshot().rinjaniRescueArrived,true);
- const restored=new GameEngine();assert.equal(restored.getSnapshot().rinjaniRescueArrived,true);restored.returnFromRinjaniFlight();assert.equal(restored.getSnapshot().rinjaniRescueActive,false);restored.update(2);assert.equal(restored.getSnapshot().rinjaniRescueActive,false);
+ game.update(20);assert.equal(w.rinjaniRescueAge,7);assert.equal(new GameEngine().getSnapshot().dialogue?.speaker,'UWAIS');game.advanceDialogue();assert.equal(new GameEngine().getSnapshot().dialogue?.speaker,'Ayu');game.advanceDialogue();assert.equal(new GameEngine().getSnapshot().dialogue?.speaker,'UWAIS');game.advanceDialogue();game.advanceDialogue();assert.equal(new GameEngine().getSnapshot().dialogue,null);game.update(30);assert.ok(game.getSnapshot().rinjaniMission);
+ const restored=new GameEngine();assert.ok(restored.getSnapshot().rinjaniMission);assert.equal(restored.getSnapshot().rinjaniRescueActive,false);restored.update(2);assert.ok(restored.getSnapshot().rinjaniMission);
 });
 
 test('admin commands stay local, preserve story and equip resources', () => {
@@ -285,4 +285,27 @@ test('custom avatar emotes stop walking and remote payloads are validated', asyn
   assert.equal(parseRemoteEmote({id:'six_seven',age:1},4,5)?.originX,4);
   assert.equal(parseRemoteEmote({id:'toString',age:1},0,0),null);
   assert.equal(parseRemoteEmote({id:'wave',age:Infinity},0,0),null);
+});
+
+
+test('Rinjani helicopter refills, sprays, completes and persists independently', async () => {
+ const {RINJANI_LAKE,RINJANI_FIRES}=await import('../src/game/rinjaniMission');
+ const store=new Map<string,string>();Object.assign(globalThis,{localStorage:{setItem:(k:string,v:string)=>store.set(k,v),getItem:(k:string)=>store.get(k)??null,removeItem:(k:string)=>store.delete(k)},window:{matchMedia:()=>({matches:false})}});
+ const game=new GameEngine(),w=game.world;w.scene='lombok';w.lombokShopOpened=true;w.rinjaniEvacuation=true;w.rinjaniRescueAge=37;w.player.rupiah=4_000_000;game.update(.01);
+ const m=w.rinjaniMission!;assert.ok(m);const money=w.player.rupiah;
+ game.rinjaniWaterAction();assert.equal(m.action,null);const x=m.x;game.setKey('d',true);game.update(.5);game.setKey('d',false);assert.ok(m.x>x);
+ for(let i=0;i<3;i++)for(let trip=0;trip<2;trip++){
+  m.x=RINJANI_LAKE.x;m.y=RINJANI_LAKE.y;game.rinjaniWaterAction();assert.equal(m.action,'refill');for(let j=0;j<3;j++)game.update(1);assert.equal(Math.round(m.water),100);
+  m.x=RINJANI_FIRES[i].x;m.y=RINJANI_FIRES[i].y-52;game.rinjaniWaterAction();assert.equal(m.action,'spray');for(let j=0;j<3;j++)game.update(1);
+ }
+ assert.equal(m.complete,true);assert.equal(w.rinjaniEvacuation,false);assert.equal(w.player.rupiah,money);assert.equal(new GameEngine().world.rinjaniMission?.complete,true);
+ game.finishRinjaniMission();assert.equal(w.rinjaniMission,null);game.update(1);assert.equal(w.rinjaniEvacuation,false);assert.equal(new GameEngine().world.rinjaniMissionComplete,true);
+});
+
+test('Rinjani mission restores partial progress safely and legacy rescues can start it', () => {
+ const store=new Map<string,string>();Object.assign(globalThis,{localStorage:{setItem:(k:string,v:string)=>store.set(k,v),getItem:(k:string)=>store.get(k)??null,removeItem:(k:string)=>store.delete(k)},window:{matchMedia:()=>({matches:false})}});
+ const game=new GameEngine(),w=game.world;w.scene='lombok';w.lombokShopOpened=true;w.rinjaniEvacuation=true;w.rinjaniRescueDone=true;
+ game.resumeRinjaniMission();assert.ok(w.rinjaniMission);w.rinjaniMission!.x=190;w.rinjaniMission!.y=355;game.rinjaniWaterAction();game.update(1);game.update(1);
+ // Active actions checkpoint their partial progress and reload safely paused.
+ const restored=new GameEngine().world.rinjaniMission!;assert.ok(restored);assert.equal(restored.action,null);assert.ok(restored.water>30&&restored.water<100);
 });
