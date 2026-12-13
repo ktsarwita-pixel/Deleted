@@ -891,6 +891,23 @@ export class GameEngine {
     this.world.player.rupiah = Math.min(Number.MAX_SAFE_INTEGER, this.world.player.rupiah + amount);
     this.publish(true); return true;
   };
+  adminCommand = (command:'house'|'village'|'bali'|'lombok'|'equipment'|'water'|'strawberries'|'clear_money'): boolean => {
+    if(typeof window==='undefined'||!/(?:^|[?&/])admin(?:[=&/]|$)/i.test(window.location.search))return false;
+    const w=this.world,p=w.player;
+    if(command==='equipment'){p.ownsNormalBucket=true;p.ownsBigBucket=true;p.hasNewShoes=true;p.bucketType='big';p.maxWaterUnits=2;p.waterUnits=2;}
+    else if(command==='water'){if(!p.maxWaterUnits)return false;p.waterUnits=p.maxWaterUnits;}
+    else if(command==='strawberries')w.strawberryInventory=Math.min(9999,(w.strawberryInventory??0)+50);
+    else if(command==='clear_money')p.rupiah=0;
+    else {
+      // Never silently skip or corrupt a story sequence or the persistent bad ending.
+      if(w.panel==='bad_ending'||w.rinjaniRescueAge!=null||w.uwaisScene!=null||w.voyageAge!=null||w.modernVoyageAge!=null||w.baliCutsceneAge!=null||w.lombokCutsceneAge!=null||w.baliRepairTransitionAge!=null||w.cutscene>=0)return false;
+      const positions={house:[440,480],village:[516,1100],bali:[880,418],lombok:[270,245]} as const;
+      const pos=positions[command]; if(!pos)return false;
+      this.clearKeys();this.queued=null;w.scene=command;w.aboardBoat=false;w.path=[];w.destination=null;w.action=null;w.emote=null;w.panel=null;w.dialogue=null;
+      p.x=pos[0];p.y=pos[1];p.dir='down';p.isMoving=false;this.updateCamera(1,true);this.refreshPrompt();
+    }
+    this.publish(true);return true;
+  };
   adminVisitBali = () => {
     if (typeof window === 'undefined' || !/(?:^|[?&/])admin(?:[=&/]|$)/i.test(window.location.search)) return;
     const w = this.world; this.clearKeys(); this.queued = null;
@@ -930,7 +947,7 @@ export class GameEngine {
   triggerEmote = (id: EmoteId) => {
     const w = this.world, p = w.player;
     if (this.blocked) return;
-    if (!p.isMoving && !w.action) p.dir = 'down';
+    this.clearKeys();w.path=[];w.destination=null;this.queued=null;p.isMoving=false;p.dir='down';
     w.emote = createActiveEmote(id, p.x, p.y);
     this.publish();
   };

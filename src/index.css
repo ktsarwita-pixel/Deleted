@@ -778,3 +778,7 @@ kbd { font-family: 'IBM Plex Mono',monospace; border: 1px solid #4b563b; backgro
 
 .rescue-arrival { position:absolute; left:50%; bottom:12%; transform:translateX(-50%); min-width:240px; max-width:90%; padding:14px 18px; text-align:center; color:#f5e4bb; background:#182a30ed; border:3px solid #c69061; box-shadow:0 4px #1a2226; font-family:'Press Start 2P',monospace; }
 .rescue-arrival strong,.rescue-arrival span { display:block; line-height:1.8; font-size:9px; }.rescue-arrival span { margin:8px 0; color:#d9d6ba; font-size:7px; }.rescue-arrival button { background:#a64c38; color:#fff0ca; border:2px solid #e9c48d; padding:9px; font:7px/1.8 'Press Start 2P',monospace; }
+
+.local-admin-panel { max-height: min(70vh, 640px); overflow-y: auto; overscroll-behavior: contain; }
+.admin-grid { display:grid; grid-template-columns:repeat(2,minmax(0,1fr)); gap:6px; }
+.admin-grid .button { padding:8px 5px; font-size:11px; }

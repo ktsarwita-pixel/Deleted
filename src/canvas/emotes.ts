@@ -111,6 +111,19 @@ const WORLD_SHELLS: WorldShell[] = [
   { dx:  96, peakH: 166, tLaunch: 2.16, flight: 0.44, cMain: '#7ce8ff', cSub: '#ffd66b', cCore: '#ffffff', pitch: 0.92, kind: 'crown', maxR: 54 },
 ];
 
+/** Single pose mapping shared by every island and every customized avatar. */
+export function emoteVisual(emote: Pick<ActiveEmote,'id'|'age'>) {
+  return {pose:emote.id==='six_seven'?'juggle67' as const:emote.id==='wave'?'wave' as const:'celebrate' as const, frame:Math.floor(emote.age*(emote.id==='six_seven'?7:6))%4};
+}
+export function parseRemoteEmote(value:unknown,x:number,y:number):ActiveEmote|null {
+  if(!value || typeof value!=='object')return null;
+  const v=value as Record<string,unknown>;
+  if(typeof v.id!=='string' || !Object.prototype.hasOwnProperty.call(EMOTE_DURATIONS,v.id) || typeof v.age!=='number' || !Number.isFinite(v.age))return null;
+  const id=v.id as EmoteId,duration=EMOTE_DURATIONS[id];
+  if(v.age<0 || v.age>=duration)return null;
+  return {id,age:v.age,duration,originX:x,originY:y,stageMask:0};
+}
+
 export function createActiveEmote(id: EmoteId, x: number, y: number): ActiveEmote {
   if (id === 'six_seven') soundEngine.playEmote67();
   else if (id === 'wave') soundEngine.playEmoteCheer(true);

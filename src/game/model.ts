@@ -40,7 +40,7 @@ export const SHOP_VISITOR_EXIT = 4.2;
 export const SHOP_VISITOR_WALK_AWAY = 4.8;
 export const SHOP_VISITOR_END = 7.2;
 export interface StrawberryCustomer { age: number; quantity: number; sold: boolean; checked: boolean; variant: number; side: -1 | 1 }
-export interface RemotePlayer { avatar?:Avatar; id:string; name:string; scene:SceneType; x:number; y:number; dir:import('../types/gameTypes').Direction; moving:boolean; frame:number; action:'pour'|'fill'|'pick_strawberry'|null }
+export interface RemotePlayer { emote?:ActiveEmote|null; avatar?:Avatar; id:string; name:string; scene:SceneType; x:number; y:number; dir:import('../types/gameTypes').Direction; moving:boolean; frame:number; action:'pour'|'fill'|'pick_strawberry'|null }
 export interface GameWorld {
   avatar?:Avatar;
   rinjaniEvacuation?:boolean;

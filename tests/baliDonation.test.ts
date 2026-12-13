@@ -261,3 +261,28 @@ test('Uwais arrives after 15 seconds and the flight waits for dialogue and persi
  game.update(20);assert.equal(w.rinjaniRescueAge,7);assert.equal(new GameEngine().getSnapshot().dialogue?.speaker,'UWAIS');game.advanceDialogue();assert.equal(new GameEngine().getSnapshot().dialogue,null);game.update(30);assert.equal(game.getSnapshot().rinjaniRescueArrived,true);
  const restored=new GameEngine();assert.equal(restored.getSnapshot().rinjaniRescueArrived,true);restored.returnFromRinjaniFlight();assert.equal(restored.getSnapshot().rinjaniRescueActive,false);restored.update(2);assert.equal(restored.getSnapshot().rinjaniRescueActive,false);
 });
+
+test('admin commands stay local, preserve story and equip resources', () => {
+  const store=new Map<string,string>();
+  Object.assign(globalThis,{localStorage:{setItem:(k:string,v:string)=>store.set(k,v),getItem:(k:string)=>store.get(k)??null,removeItem:(k:string)=>store.delete(k)},window:{matchMedia:()=>({matches:false}),location:{search:'?admin'}}});
+  const game=new GameEngine();game.world.cutscene=-1;
+  assert.equal(game.adminCommand('equipment'),true);assert.equal(game.world.player.bucketType,'big');assert.equal(game.world.player.waterUnits,2);
+  game.world.player.waterUnits=0;assert.equal(game.adminCommand('water'),true);assert.equal(game.world.player.waterUnits,2);
+  assert.equal(game.adminCommand('strawberries'),true);assert.equal(game.world.strawberryInventory,50);
+  assert.equal(game.adminCommand('lombok'),true);assert.equal(game.world.scene,'lombok');
+  game.world.rinjaniRescueAge=2;assert.equal(game.adminCommand('bali'),false);assert.equal(game.world.scene,'lombok');
+  window.location.search='';assert.equal(game.adminCommand('clear_money'),false);
+});
+
+test('custom avatar emotes stop walking and remote payloads are validated', async () => {
+  const {parseRemoteEmote,emoteVisual}=await import('../src/canvas/emotes');
+  const store=new Map<string,string>();
+  Object.assign(globalThis,{localStorage:{setItem:(k:string,v:string)=>store.set(k,v),getItem:(k:string)=>store.get(k)??null,removeItem:(k:string)=>store.delete(k)},window:{matchMedia:()=>({matches:false}),location:{search:'?admin'}}});
+  const game=new GameEngine();game.world.cutscene=-1;game.world.panel=null;game.world.dialogue=null;
+  game.world.player.isMoving=true;game.world.path=[{x:100,y:100}];game.triggerEmote('wave');
+  assert.equal(game.world.emote?.id,'wave');assert.equal(game.world.player.isMoving,false);assert.equal(game.world.path.length,0);
+  assert.equal(emoteVisual(game.world.emote!).pose,'wave');
+  assert.equal(parseRemoteEmote({id:'six_seven',age:1},4,5)?.originX,4);
+  assert.equal(parseRemoteEmote({id:'toString',age:1},0,0),null);
+  assert.equal(parseRemoteEmote({id:'wave',age:Infinity},0,0),null);
+});

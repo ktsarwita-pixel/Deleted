@@ -6,7 +6,7 @@ import { FILL_DURATION, type GameWorld, type Viewport } from '../game/model';
 import type { CollectibleItem, Direction, FireHotspot, PlayerState, SceneType } from '../types/gameTypes';
 import { getBackground, hash, poly, R, text } from './backgrounds';
 import { createDoorRig, drawHouseBackDoors, drawHouseFrontDoor, drawVillageDoors, updateDoors, type DoorRig } from './doors';
-import { drawEmoteGround, drawEmoteOverlay, emoteHopOffset } from './emotes';
+import { drawEmoteGround, drawEmoteOverlay, emoteHopOffset, emoteVisual } from './emotes';
 import {
   catSprite, chickenSprite, drawBucketLive, drawCharacter, drawShadow,
   handPoint, resetRigs, type FrameSpec, type MotionInfo, type Pose, type Who,
@@ -707,7 +707,7 @@ function playerSpec(w: GameWorld, m: Mem | null, t: number): FrameSpec {
   else if (w.cutscene === 0 && w.scene === 'village' && (w.time % 2.6) < 0.8) pose = 'cough';
   else if (w.emote && !p.isMoving) {
     dir = 'down';
-    pose = w.emote.id === 'six_seven' ? 'juggle67' : w.emote.id === 'wave' ? 'wave' : 'celebrate';
+    pose = emoteVisual(w.emote).pose;
   }
   const emoteFps = w.emote?.id === 'six_seven' ? 7 : 6;
   const frame = (w.emote && !p.isMoving)
@@ -2372,8 +2372,9 @@ export function renderGameWorld(c: CanvasRenderingContext2D, world: GameWorld, v
       case 1: drawPlayer(c, world, pspec, m, t, wind); break;
       case 24: {
         const p=remotePlayers[slot.idx];
-        const spec:FrameSpec={who:'wira',avatar:p.avatar,dir:p.dir,pose:p.action??(p.moving?'walk':'stand'),frame:Math.floor(p.frame/10.5)%8,blink:false,holding:false,newShoes:false,flutter:0,breath:0,mouth:false,glance:0,sway:0};
-        drawShadow(c,p.x,p.y);drawCharacter(c,p.x,p.y,spec);
+        const emote=p.emote&&!p.moving?emoteVisual(p.emote):null;
+        const spec:FrameSpec={who:'wira',avatar:p.avatar,dir:emote?'down':p.dir,pose:p.action??emote?.pose??(p.moving?'walk':'stand'),frame:emote?.frame??Math.floor(p.frame/10.5)%8,blink:false,holding:false,newShoes:false,flutter:0,breath:0,mouth:false,glance:0,sway:0};
+        drawEmoteGround(c,p.emote??null,p.x,p.y,world.reducedMotion);drawShadow(c,p.x,p.y);drawCharacter(c,p.x,p.y,spec);
         c.save();c.font='600 10px sans-serif';c.textAlign='center';c.fillStyle='#18372b';c.fillRect(p.x-34,p.y-102,68,15);c.fillStyle='#fff3d3';c.fillText(p.name,p.x,p.y-91,64);c.restore();break;
       }
       case 2: {
@@ -2535,6 +2536,8 @@ export function renderGameWorld(c: CanvasRenderingContext2D, world: GameWorld, v
     const hopY = emoteHopOffset(world.emote, world.reducedMotion);
     drawEmoteOverlay(c, world.emote, world.player.x, world.player.y, hopY, world.reducedMotion);
   }
+
+  if(!preview)for(const peer of remotePlayers)if(peer.emote)drawEmoteOverlay(c,peer.emote,peer.x,peer.y,0,world.reducedMotion);
 
   const prog = progressOf(world);
   if (village && !preview) {
