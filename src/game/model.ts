@@ -30,7 +30,13 @@ export interface Effect extends Point {
 }
 export interface PlayerAction { type: 'pour' | 'fill' | 'pick_strawberry'; age: number; target: Point }
 export const STRAWBERRY_PRICE = 10000;
-export interface StrawberryCustomer { age: number; quantity: number; sold: boolean; checked: boolean; variant: number }
+export const SHOP_VISITOR_ENTER = 2.4;
+export const SHOP_VISITOR_INSIDE = 3.0;
+export const SHOP_VISITOR_PURCHASE = 3.75;
+export const SHOP_VISITOR_EXIT = 4.2;
+export const SHOP_VISITOR_WALK_AWAY = 4.8;
+export const SHOP_VISITOR_END = 7.2;
+export interface StrawberryCustomer { age: number; quantity: number; sold: boolean; checked: boolean; variant: number; side: -1 | 1 }
 export interface GameWorld {
   scene: SceneType;
   player: PlayerState;

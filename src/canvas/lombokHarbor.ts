@@ -1,7 +1,7 @@
 import { R, poly, text } from './backgrounds';
 import { getFrame } from './sprites';
 import { getArchipelagoAtlas } from './nusantaraVoyage';
-import type { GameWorld, Viewport } from '../game/model';
+import { SHOP_VISITOR_ENTER, SHOP_VISITOR_INSIDE, SHOP_VISITOR_EXIT, SHOP_VISITOR_WALK_AWAY, SHOP_VISITOR_END, type GameWorld, type Viewport } from '../game/model';
 
 // Small integer-pixel lettering avoids antialiased canvas fonts at game zoom.
 const PIXEL_LETTERS: Record<string,string[]> = {
@@ -187,8 +187,16 @@ export function renderLombok(c:CanvasRenderingContext2D,w:GameWorld,v:Viewport) 
       R(c,wx-3,359,40,3,'#66432f');R(c,wx-2,359,38,1,'#e2b17a');
     }
     // Full-height paneled door with individual panes, hardware and entry step.
-    R(c,749,332,27,34,'#402d25');R(c,752,334,21,32,open?'#986744':'#806a53');R(c,754,336,17,11,'#496c67');R(c,756,337,13,8,'#a5cec0');
+    const doorOpen=open && (w.strawberryCustomers ?? []).some(v => (v.age >= SHOP_VISITOR_ENTER-.08 && v.age < SHOP_VISITOR_INSIDE+.08) || (v.age >= SHOP_VISITOR_EXIT-.08 && v.age < SHOP_VISITOR_WALK_AWAY+.08));
+    R(c,749,332,27,34,'#402d25');
+    if (doorOpen) {
+      // A recessed unlit doorway and an open door leaf, instead of walking through a closed door.
+      R(c,752,334,21,32,'#2c2c24');R(c,754,336,17,29,'#373c2d');R(c,755,356,15,8,'#69513b');
+      R(c,749,334,4,32,'#986744');R(c,749,336,3,10,'#a5cec0');R(c,749,349,3,13,'#694532');R(c,751,349,1,2,'#f5db91');
+    } else {
+    R(c,752,334,21,32,open?'#986744':'#806a53');R(c,754,336,17,11,'#496c67');R(c,756,337,13,8,'#a5cec0');
     R(c,761,336,2,11,'#6c4d38');R(c,754,349,17,13,'#694532');R(c,756,351,6,8,'#ae8055');R(c,764,351,5,8,'#ae8055');R(c,769,348,2,3,'#f5db91');
+    }
     R(c,746,365,34,3,'#51392b');R(c,743,368,40,3,'#c9a781');R(c,740,371,46,2,'#e0c49b');
     if(open){
       // Side-hung strawberry sign and warm lanterns frame the entrance.
@@ -293,15 +301,31 @@ export function renderLombok(c:CanvasRenderingContext2D,w:GameWorld,v:Viewport) 
       lombokShadow(c,npc.x+dx,npc.y,28,20);c.drawImage(img,npc.x+dx-36,npc.y-90,72,96);
     });
   });
-  // Actual shoppers walk to the counter and leave carrying a bag only after a sale.
+  // Customers approach on the street, enter through the door, shop, then leave.
   for (const shopper of w.strawberryCustomers ?? []) {
-    const arriving=shopper.age<1.1, leaving=shopper.age>1.6;
-    const x=arriving ? 675+Math.min(1,shopper.age/1.1)*72 : leaving ? 747+Math.min(1,(shopper.age-1.6)) * 82 : 747;
-    const y=407, walking=arriving||leaving, dir=arriving?'right':leaving?'right':'up';
+    const t=shopper.age, side=shopper.side ?? -1;
+    if(t>=SHOP_VISITOR_INSIDE && t<SHOP_VISITOR_EXIT) continue; // inside the shop
+    const entering=t>=SHOP_VISITOR_ENTER && t<SHOP_VISITOR_INSIDE;
+    const exiting=t>=SHOP_VISITOR_EXIT && t<SHOP_VISITOR_WALK_AWAY;
+    let x=770, y=410;
+    if(t<SHOP_VISITOR_ENTER) x=770+side*150*(1-t/SHOP_VISITOR_ENTER);
+    else if(entering) y=410-37*(t-SHOP_VISITOR_ENTER)/(SHOP_VISITOR_INSIDE-SHOP_VISITOR_ENTER);
+    else if(exiting) y=373+37*(t-SHOP_VISITOR_EXIT)/(SHOP_VISITOR_WALK_AWAY-SHOP_VISITOR_EXIT);
+    else x=770+side*150*(t-SHOP_VISITOR_WALK_AWAY)/(SHOP_VISITOR_END-SHOP_VISITOR_WALK_AWAY);
+    const dir=entering?'up':exiting?'down':t<SHOP_VISITOR_ENTER?(side<0?'right':'left'):(side<0?'left':'right');
+    const walking=!w.reducedMotion, opacity=Math.min(1,t/.3,(SHOP_VISITOR_END-t)/.3);
     add(y,()=>{
-      const frame=getFrame({who:people[shopper.variant%people.length],dir,pose:walking&&!w.reducedMotion?'walk':'stand',frame:Math.floor(shopper.age*8)%8,blink:false,holding:false,newShoes:false,flutter:0,breath:0,mouth:false,glance:0,sway:0});
-      lombokShadow(c,x,y,28,20);c.drawImage(frame,Math.round(x)-36,y-90,72,96);
-      if(shopper.sold && leaving){R(c,Math.round(x)+17,y-33,10,11,'#b99669');R(c,Math.round(x)+18,y-32,8,8,'#e3c79a');R(c,Math.round(x)+20,y-36,5,4,'#80633f');R(c,Math.round(x)+20,y-31,4,4,'#db5149');}
+      c.save();c.globalAlpha*=Math.max(0,opacity);
+      // The threshold occludes the character naturally while crossing the doorway.
+      if(entering||exiting){c.beginPath();c.rect(0,373,1600,500);c.clip();}
+      const frame=getFrame({who:people[shopper.variant%people.length],dir,pose:walking?'walk':'stand',frame:Math.floor(t*6)%8,blink:false,holding:false,newShoes:false,flutter:0,breath:0,mouth:false,glance:0,sway:0});
+      lombokShadow(c,x,y,28,20);c.drawImage(frame,Math.round(x)-36,Math.round(y)-90,72,96);
+      if(shopper.sold && t>=SHOP_VISITOR_EXIT){
+        const bx=Math.round(x)+(dir==='left'?-25:dir==='down'?14:15), by=Math.round(y)-32;
+        R(c,bx+2,by-4,6,4,'#85613f');R(c,bx+3,by-3,4,3,'#d4b289');
+        R(c,bx,by,11,10,'#a47b50');R(c,bx+1,by+1,9,8,'#e5c99b');R(c,bx+3,by+2,5,4,'#bf4740');R(c,bx+4,by+1,3,2,'#58874a');
+      }
+      c.restore();
     });
   }
   const p=w.player;add(p.y,()=>{

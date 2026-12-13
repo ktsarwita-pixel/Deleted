@@ -1,4 +1,4 @@
-import { STRAWBERRY_PRICE } from './model';
+import { STRAWBERRY_PRICE, SHOP_VISITOR_PURCHASE, SHOP_VISITOR_END } from './model';
 import { soundEngine } from '../audio/soundEngine';
 import { createActiveEmote, stepActiveEmote, type EmoteId } from '../canvas/emotes';
 import { BALI_INTERACTIONS, BALI_SIZE, LOMBOK_INTERACTIONS, LOMBOK_SIZE, canStand, CUTSCENE, HOUSE_INTERACTIONS, HOUSE_SIZE, INITIAL_COLLECTIBLES, INITIAL_FIRE_HOTSPOTS, VILLAGE_INTERACTIONS, VILLAGE_SIZE } from '../canvas/worldData';
@@ -215,7 +215,7 @@ export class GameEngine {
     const customers = w.strawberryCustomers ?? (w.strawberryCustomers = []);
     for (const customer of customers) {
       customer.age += dt;
-      if (!customer.checked && customer.age >= 1.1) {
+      if (!customer.checked && customer.age >= SHOP_VISITOR_PURCHASE) {
         customer.checked = true;
         if ((w.strawberryShopStock ?? 0) >= customer.quantity) {
           const revenue = customer.quantity * STRAWBERRY_PRICE;
@@ -231,11 +231,11 @@ export class GameEngine {
         }
       }
     }
-    w.strawberryCustomers = customers.filter(customer => customer.age < 2.6);
+    w.strawberryCustomers = customers.filter(customer => customer.age < SHOP_VISITOR_END);
     w.strawberryCustomerClock = (w.strawberryCustomerClock ?? 0) + dt;
     while (w.strawberryCustomerClock >= 3) {
       w.strawberryCustomerClock -= 3;
-      if (Math.random() < .8) w.strawberryCustomers.push({ age: 0, quantity: 5 + Math.floor(Math.random() * 6), sold: false, checked: false, variant: Math.floor(Math.random() * 4) });
+      if (Math.random() < .8) w.strawberryCustomers.push({ age: 0, quantity: 5 + Math.floor(Math.random() * 6), sold: false, checked: false, variant: Math.floor(Math.random() * 4), side: Math.random() < .5 ? -1 : 1 });
     }
   }
 
