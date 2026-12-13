@@ -298,8 +298,8 @@ test('Rinjani helicopter refills, sprays, completes and persists independently',
   m.x=RINJANI_LAKE.x;m.y=RINJANI_LAKE.y-55;game.rinjaniWaterAction();assert.equal(m.action,'refill');for(let j=0;j<3;j++)game.update(1);assert.equal(Math.round(m.water),100);
   m.x=RINJANI_FIRES[i].x;m.y=RINJANI_FIRES[i].y-52;game.rinjaniWaterAction();assert.equal(m.action,'spray');for(let j=0;j<3;j++)game.update(1);
  }
- assert.equal(m.complete,true);assert.equal(w.rinjaniEvacuation,false);assert.equal(w.player.rupiah,money);assert.equal(new GameEngine().world.rinjaniMission?.complete,true);
- game.finishRinjaniMission();assert.equal(w.rinjaniMission,null);game.update(1);assert.equal(w.rinjaniEvacuation,false);assert.equal(new GameEngine().world.rinjaniMissionComplete,true);
+ assert.equal(m.complete,true);assert.equal(w.rinjaniEvacuation,false);assert.equal(w.player.rupiah,money);assert.equal(w.rinjaniMission,null);assert.equal(w.rinjaniDreamAge,0);assert.equal(new GameEngine().world.rinjaniDreamAge,0);
+ game.update(1);assert.equal(w.rinjaniEvacuation,false);assert.equal(new GameEngine().world.rinjaniMissionComplete,true);
 });
 
 test('Rinjani mission restores partial progress safely and legacy rescues can start it', () => {
@@ -315,4 +315,17 @@ test('helicopter faces its direction of travel and refills only above the lake',
  const {newRinjaniMission,stepRinjaniMission,missionAction}=await import('../src/game/rinjaniMission');const m=newRinjaniMission();
  stepRinjaniMission(m,.2,-1,0);assert.equal(m.facing,-1);stepRinjaniMission(m,.2,1,0);assert.equal(m.facing,1);
  m.x=190;m.y=400;assert.equal(missionAction(m),false);m.y=300;assert.equal(missionAction(m),true);assert.equal(m.action,'refill');
+});
+
+
+test('Rinjani return crash, four seconds of black, wake-up and persistence', async () => {
+ const {DREAM_BLACK_START,DREAM_BLACK_END,DREAM_DURATION}=await import('../src/canvas/rinjaniRescue');
+ const store=new Map<string,string>();Object.assign(globalThis,{localStorage:{setItem:(k:string,v:string)=>store.set(k,v),getItem:(k:string)=>store.get(k)??null,removeItem:(k:string)=>store.delete(k)},window:{matchMedia:()=>({matches:false})}});
+ const game=new GameEngine(),w=game.world;w.scene='lombok';w.lombokShopOpened=true;w.rinjaniEvacuation=true;w.rinjaniRescueDone=true;w.player.rupiah=4_500_000;w.rinjaniMission={x:650,y:260,water:0,fires:[0,0,0],action:null,actionAge:0,target:-1,complete:true};
+ const before=w.fires.map(f=>f.intensity);game.update(.1);assert.equal(w.rinjaniDreamAge,0);assert.equal(game.blocked,true);game.setPanel('map');assert.equal(w.panel,null);
+ game.update(3);assert.equal(w.rinjaniDreamAge,3);game.update(DREAM_BLACK_START-3);assert.equal(w.rinjaniDreamAge,DREAM_BLACK_START);
+ game.update(2);assert.equal(new GameEngine().world.rinjaniDreamAge,DREAM_BLACK_START);assert.equal(DREAM_BLACK_END-DREAM_BLACK_START,4);
+ game.update(DREAM_BLACK_END-13);assert.equal(w.rinjaniDreamAge,DREAM_BLACK_END);assert.equal(w.scene,'lombok');game.update(DREAM_DURATION-DREAM_BLACK_END);
+ assert.equal(w.rinjaniDreamAge,null);assert.equal(w.scene,'house');assert.equal(w.player.x,285);assert.equal(w.player.y,365);assert.match(w.dialogue!.text,/mimpi/);assert.equal(w.player.rupiah,4_500_000);assert.deepEqual(w.fires.map(f=>f.intensity),before);
+ const restored=new GameEngine();assert.equal(restored.world.scene,'house');assert.ok(restored.world.rinjaniDreamAge==null);assert.equal(restored.world.rinjaniMissionComplete,true);restored.world.scene='lombok';restored.world.dialogue=null;restored.update(1);assert.equal(restored.world.rinjaniEvacuation,false);
 });

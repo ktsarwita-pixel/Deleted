@@ -843,3 +843,5 @@ html, body, #root { width:100%; min-width:0; }
 .canvas-stage:has(.rinjani-mission-hud) .stage-location,.canvas-stage:has(.rinjani-mission-hud) .canvas-hint { display:none; }
 @media(max-width:520px){.rinjani-mission-hud{top:6px;padding:5px;gap:2px}.rinjani-mission-hud strong{font-size:8px}.rinjani-mission-hud span{font-size:10px}.rinjani-mission-hud small{font-size:9px}}
 .rinjani-resume { position:absolute;top:76px;right:12px;z-index:10;max-width:50%;padding:8px 10px;background:#7d4934;color:#fff1d2;border:2px solid #e8c48c;font:700 10px 'IBM Plex Mono',monospace; }
+
+.canvas-stage.is-dream .stage-location,.canvas-stage.is-dream .emote-wheel,.canvas-stage.is-dream .skip-scene{display:none}

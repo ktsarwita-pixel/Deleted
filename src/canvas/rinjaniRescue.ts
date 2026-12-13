@@ -1,5 +1,5 @@
 import { RINJANI_FIRES, RINJANI_LAKE } from '../game/rinjaniMission';
-import { R, poly, text } from './backgrounds';
+import { R, poly, text, getBackground } from './backgrounds';
 import { getFrame } from './sprites';
 import { renderLombok } from './lombokHarbor';
 import type { GameWorld, Viewport } from '../game/model';
@@ -7,6 +7,9 @@ import type { GameWorld, Viewport } from '../game/model';
 export const RESCUE_DIALOGUE_TIME=7;
 export const RESCUE_FLIGHT_TIME=19;
 export const RESCUE_DURATION=37;
+export const DREAM_BLACK_START=11;
+export const DREAM_BLACK_END=15;
+export const DREAM_DURATION=19;
 const clamp=(v:number)=>Math.max(0,Math.min(1,v));
 const ease=(v:number)=>{v=clamp(v);return v*v*(3-2*v);};
 
@@ -361,4 +364,51 @@ export function renderRinjaniMission(c:CanvasRenderingContext2D,w:GameWorld,v:Vi
  R(c,93,432,177,19,'#2e4a40');R(c,95,434,173,15,'#456c59');text(c,'DANAU · ISI AIR',RINJANI_LAKE.x,443,'#fff0c8',10);
 
  c.restore();
+}
+
+
+/** Return flight, accident and waking in the actual Kalimantan house. */
+export function renderRinjaniDream(c:CanvasRenderingContext2D,w:GameWorld,v:Viewport) {
+ const age=w.rinjaniDreamAge??0,still=w.reducedMotion,width=v.width,height=v.height;
+ c.setTransform(1,0,0,1,0,0);c.imageSmoothingEnabled=false;R(c,0,0,width,height,'#000000');
+ if(age>=DREAM_BLACK_START&&age<DREAM_BLACK_END)return; // A full four seconds of black.
+ if(age>=DREAM_BLACK_END){
+   const wake=age-DREAM_BLACK_END,k=Math.max(.01,Math.min(width/500,height/380));c.save();c.translate(width/2-255*k,height/2-285*k);c.scale(k,k);
+   c.drawImage(getBackground('house'),-200,0);
+   const frame=getFrame({who:'wira',avatar:w.avatar,dir:'down',pose:'stand',frame:0,blink:false,holding:false,newShoes:w.player.hasNewShoes,flutter:0,breath:0,mouth:false,glance:0,sway:0});
+   if(wake<2.1){
+     // The character sits up from beneath the existing quilt, on the real bed.
+     const sit=ease((wake-.35)/1.2);c.save();c.beginPath();c.rect(149,210,63,44+sit*23);c.clip();c.drawImage(frame,153,211-sit*15,57,76);c.restore();
+     R(c,145,254+sit*10,96,10,'#dfbe78');R(c,145,263+sit*10,96,4,'#b34734');
+   } else {
+     const rise=ease((wake-2.1)/1.4),x=181+rise*104,y=301+rise*64;
+     c.drawImage(frame,x-24,y-64,48,64);
+   }
+   c.restore();
+   c.save();c.globalAlpha=1-ease(wake/1.25);R(c,0,0,width,height,'#000000');c.restore();return;
+ }
+ const k=Math.max(.01,Math.min(width/700,height/400));c.save();c.translate((width-700*k)/2,(height-400*k)/2);c.scale(k,k);c.beginPath();c.rect(0,0,700,400);c.clip();
+ R(c,0,0,700,400,'#9bc0ba');R(c,0,120,700,100,'#d7caa7');
+ const drift=still?0:age*12;
+ for(let i=0;i<7;i++){const x=((i*131+drift*(.4+i%3*.1))%850)-70,y=38+(i*27)%100;R(c,x,y,80,5,'#c5d9c8');R(c,x+18,y-5,43,5,'#e8e9d2');}
+ poly(c,[[0,269],[71,240],[142,249],[218,213],[289,240],[358,207],[432,230],[500,195],[566,220],[633,201],[700,226],[700,400],[0,400]],'#789488');
+ poly(c,[[0,293],[90,257],[173,273],[251,239],[334,272],[412,236],[491,260],[571,239],[648,254],[700,244],[700,400],[0,400]],'#62816c');
+ poly(c,[[0,329],[75,307],[148,320],[235,295],[320,316],[399,293],[488,313],[566,293],[644,310],[700,296],[700,400],[0,400]],'#557b59');
+ for(let i=0;i<45;i++){const x=((i*59+drift*1.5)%780)-30,y=315+(i*17)%35;R(c,x,y,13+i%3*4,4,i%2?'#416b4b':'#85a16e');R(c,x+4,y-5,7,6,i%2?'#547d50':'#a1b57e');}
+ poly(c,[[0,366],[90,350],[170,360],[250,345],[335,361],[427,347],[520,360],[603,346],[700,354],[700,400],[0,400]],'#779563');R(c,0,382,700,18,'#537657');
+ const trouble=ease((age-3)/2),fall=ease((age-5.5)/2.9),crash=age>=8.4;
+ const hx=420-age*11,hy=178+fall*185+(crash?0:(still?0:Math.sin(age*2)*2));
+ if(age>=3){
+   // A distinct engine fire begins only after three seconds of normal flight.
+   for(let i=0;i<12;i++){const rise=still?i*6:(age*(14+i%3*3)+i*11)%100;const x=hx+20+rise*.75+(i%3)*5,y=hy-52-rise*.43;c.save();c.globalAlpha=(1-rise/125)*.65;R(c,x,y,13+i%3*3,9,'#505c56');R(c,x+3,y-4,10,5,'#85877a');c.restore();}
+   if(!still)for(let i=0;i<9;i++){const q=(age*35+i*17)%90;R(c,hx+20+q,hy-43+Math.sin(i*3+age)*8+q*.18,3,3,'#f2b45e');}
+ }
+ if(crash){c.save();c.globalAlpha=.35;R(c,hx-85,hy+13,175,9,'#314e3c');c.restore();for(let i=0;i<8;i++){const x=hx-65+i*20,y=hy+13-(i%3)*4;R(c,x,y,9,5,'#8a7150');R(c,x+3,y-4,7,4,'#c1a279');}}
+ c.save();c.translate(hx,hy);c.scale(-1,1);helicopter(c,0,0,1.28,age,still||crash,0,true,still?fall*.25:trouble*Math.sin(age*7)*.035+fall*.25,w);c.restore();
+ if(age>=3){for(let i=0;i<5;i++){const x=hx+2+i*8,y=hy-44-(i%2)*5,h=9+(still?3:Math.floor((Math.sin(age*10+i*2)+1)*5));poly(c,[[x,y],[x+3,y-h],[x+7,y-3],[x+10,y]],'#bb452d');poly(c,[[x+2,y],[x+5,y-h*.65],[x+8,y]],'#ffd078');}}
+ if(crash){for(let i=0;i<7;i++){const rise=still?i*7:((age-8.4)*12+i*11)%70;c.save();c.globalAlpha=.55*(1-rise/100);R(c,hx+5+i%3*8+rise*.3,hy-50-rise,17,10,'#77796b');c.restore();}}
+ R(c,0,0,700,19,'#1a2c2c');R(c,0,382,700,18,'#1a2c2c');
+ text(c,age<3?'PULANG KE LOMBOK':age<8.4?'DARURAT · HELIKOPTER TERBAKAR':'',350,11,'#f4e5bd',9);
+ c.restore();
+ if(age>=9){c.save();c.globalAlpha=ease((age-9)/2);R(c,0,0,width,height,'#000000');c.restore();}
 }

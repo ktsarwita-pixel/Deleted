@@ -48,6 +48,7 @@ export interface GameWorld {
   cinematicHidePlayer?:boolean;
   rinjaniMission?:RinjaniMission|null;
   rinjaniMissionComplete?:boolean;
+  rinjaniDreamAge?:number|null;
   rinjaniRescueAge?:number|null;
   rinjaniRescueDone?:boolean;
   rinjaniRescueDialogueShown?:boolean;
@@ -107,6 +108,7 @@ export interface GameWorld {
 export interface GameSnapshot {
   rinjaniMission:RinjaniMission|null;
   rinjaniMissionAvailable:boolean;
+  rinjaniDreamActive:boolean;
   rinjaniRescueActive:boolean;
   rinjaniRescueArrived:boolean;
   rinjaniEvacuation:boolean;
