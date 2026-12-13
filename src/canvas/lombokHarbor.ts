@@ -623,7 +623,8 @@ export function renderModernVoyage(c:CanvasRenderingContext2D,w:number,h:number,
     const [ax,ay]=P(115.14,-7.96), [bx,by]=P(116.18,-8.12);
     const start=returning?[bx,by]:[ax,ay], end=returning?[ax,ay]:[bx,by];
     const sx=start[0]+(end[0]-start[0])*u, sy=start[1]+(end[1]-start[1])*u;
-    const zoom=Math.min(w/155,(h-72)/100), cx=(ax+bx)/2, cy=(ay+by)/2;
+    const cameraEase=smooth(Math.min((age-6)/1.1,(13-age)/1.1));
+    const zoom=Math.min(w/155,(h-72)/100)*(1.12-.12*cameraEase), cx=(ax+bx)/2+(sx-(ax+bx)/2)*.12, cy=(ay+by)/2+(sy-(ay+by)/2)*.12;
     c.save();c.translate(w/2,h/2);c.scale(zoom,zoom);c.translate(-cx,-cy); c.drawImage(atlas,0,0);
     for(let i=0;i<=20;i++){const q=i/20,xx=start[0]+(end[0]-start[0])*q,yy=start[1]+(end[1]-start[1])*q;R(c,xx,yy,1,1,q<=u?'#ffe083':'#b2d6d0');}
     R(c,ax-2,ay-2,4,4,'#ffd56a');R(c,bx-2,by-2,4,4,'#ffd56a');

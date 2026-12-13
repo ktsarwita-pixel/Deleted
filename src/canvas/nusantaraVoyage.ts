@@ -447,6 +447,23 @@ export function getArchipelagoAtlas(): HTMLCanvasElement {
     ctx.stroke();
   }
 
+  // Satellite-scale settlements: roads and individual tiled roofs stay inside land.
+  // Deliberately tiny, so the coast, route and boat keep their existing scale.
+  for (const [lon,lat,rx,ry] of [[114.62,-3.85,15,8],[115.10,-8.28,13,6],[116.22,-8.48,10,8]] as [number,number,number,number][]) {
+    const [cx,cy]=P(lon,lat);
+    const land=(x:number,y:number)=> x>1&&y>1&&x<MAP_W-2&&y<MAP_H-2&&idMask[y*MAP_W+x]&&idMask[(y+1)*MAP_W+x+1];
+    for(let y=cy-ry;y<=cy+ry;y++) for(let x=cx-rx;x<=cx+rx;x++) {
+      if(!land(x,y))continue;
+      if ((y-cy+ry)%5===0 || (x-cx+rx)%7===0) {ctx.fillStyle='#b4aa86';ctx.fillRect(x,y,1,1);}
+    }
+    for(let y=cy-ry+1;y<cy+ry;y+=4) for(let x=cx-rx+1;x<cx+rx;x+=5) {
+      if(!land(x,y)||!land(x+2,y+1))continue;
+      ctx.fillStyle='#67544a';ctx.fillRect(x+1,y+1,3,2);
+      ctx.fillStyle=(x+y)%3?'#b05d4b':'#d49772';ctx.fillRect(x,y,3,2);
+      ctx.fillStyle='#efc39a';ctx.fillRect(x,y,2,1);
+    }
+  }
+
   // Kalimantan Desa Rantau Pier + Stilt House
   ctx.fillStyle = '#ad824c'; ctx.fillRect(KALIMANTAN_PT.x - 2, KALIMANTAN_PT.y - 8, 4, 9);
   ctx.fillStyle = '#d95338'; ctx.fillRect(KALIMANTAN_PT.x - 6, KALIMANTAN_PT.y - 14, 12, 5);

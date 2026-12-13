@@ -95,7 +95,7 @@ export class GameEngine {
   private save() {
     try {
       localStorage.setItem(SAVE_KEY, JSON.stringify({
-        version: 3, scene: this.world.scene, rinjaniEvacuation:!!this.world.rinjaniEvacuation, tutorialSeen: this.world.tutorialSeen ?? [], player: this.world.player, discovered: this.world.discovered,
+        version: 3, scene: this.world.scene, badEnding:this.world.panel==='bad_ending', rinjaniEvacuation:!!this.world.rinjaniEvacuation, tutorialSeen: this.world.tutorialSeen ?? [], player: this.world.player, discovered: this.world.discovered,
         cutscene: this.world.cutscene, extinguished: this.world.fires.filter(f => f.intensity === 0).map(f => f.id),
         collected: this.world.collectibles.filter(c => c.collected).map(c => c.id), muted: this.world.muted,
         reducedMotion: this.world.reducedMotion, baliSignReplaced: !!this.world.baliSignReplaced, baliCrewHired: !!this.world.baliCrewHired, baliRoadRepaired: !!this.world.baliRoadRepaired, uwaisMet: !!this.world.uwaisMet, uwaisPosition: this.world.uwaisPosition, lombokShopOpened: !!this.world.lombokShopOpened, strawberryInventory: this.world.strawberryInventory ?? 0, strawberryShopStock: this.world.strawberryShopStock ?? 0, strawberryPicked: this.world.strawberryPicked ?? [], strawberrySold: this.world.strawberrySold ?? 0, strawberryRevenue: this.world.strawberryRevenue ?? 0, strawberryLastSale: this.world.strawberryLastSale ?? 0,
@@ -120,6 +120,7 @@ export class GameEngine {
       this.world.scene = data.scene; this.world.player = p;
       this.world.tutorialSeen = Array.isArray(data.tutorialSeen) ? data.tutorialSeen.filter((id: unknown): id is 'kalimantan'|'bali'|'lombok' => id === 'kalimantan' || id === 'bali' || id === 'lombok') : [];
       this.world.rinjaniEvacuation = data.rinjaniEvacuation === true;
+      if(data.badEnding === true) this.world.panel='bad_ending';
       this.world.rinjaniEvacuationAge = this.world.rinjaniEvacuation ? 60 : 0;
       this.world.discovered = !!data.discovered;
       this.world.baliSignReplaced = !!data.baliSignReplaced;
@@ -571,7 +572,9 @@ export class GameEngine {
     if (!back && !w.lombokShopOpened) w.lombokCutsceneAge = 0;
     w.transition = w.reducedMotion ? 0 : .36;
     this.clearKeys(); this.updateCamera(1, true); this.refreshPrompt();
-    this.notify(back ? 'Tiba kembali di Bali.' : 'Selamat datang di Lombok!', 'success'); this.publish(true);
+    if(back && w.rinjaniEvacuation) { w.panel='bad_ending'; w.notice=null; }
+    else this.notify(back ? 'Tiba kembali di Bali.' : 'Selamat datang di Lombok!', 'success');
+    this.publish(true);
   }
   private stepLombokCutscene(dt:number) {
     const w=this.world, p=w.player, previous=w.lombokCutsceneAge ?? 0, age=previous+dt;
@@ -864,7 +867,13 @@ export class GameEngine {
     w.player.x = 880; w.player.y = 418; w.player.isMoving = false; w.player.dir = 'up';
     this.updateCamera(1, true); this.refreshPrompt(); this.publish(true);
   };
+  returnFromBadEnding = () => {
+    const w=this.world;if(w.panel!=='bad_ending')return;
+    w.panel=null;w.scene='lombok';w.player.x=270;w.player.y=245;w.player.dir='down';w.player.isMoving=false;
+    w.path=[];w.destination=null;w.dialogue=null;this.clearKeys();this.updateCamera(1,true);this.refreshPrompt();this.publish(true);
+  };
   setPanel = (panel: Panel) => {
+    if(this.world.panel==='bad_ending')return;
     if (panel && (this.world.baliRepairTransitionAge != null || this.world.uwaisScene != null || this.world.modernVoyageAge != null || this.world.lombokCutsceneAge != null)) return;
     const dismissTutorial = this.world.panel === 'island_tutorial' && panel !== 'island_tutorial';
     if (dismissTutorial) {

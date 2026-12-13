@@ -6,7 +6,7 @@ import type { ActiveEmote, EmoteId } from '../canvas/emotes';
 export type IslandId = 'kalimantan' | 'bali' | 'lombok';
 export function islandForScene(scene: SceneType): IslandId { return scene === 'bali' ? 'bali' : scene === 'lombok' ? 'lombok' : 'kalimantan'; }
 export interface Point { x: number; y: number }
-export type Panel = 'shop' | 'map' | 'help' | 'pause' | 'victory' | 'bali_donation' | 'strawberry_shop' | 'island_tutorial' | 'character' | null;
+export type Panel = 'shop' | 'map' | 'help' | 'pause' | 'victory' | 'bali_donation' | 'strawberry_shop' | 'island_tutorial' | 'character' | 'bad_ending' | null;
 export type Destination = 'exit' | 'savings' | 'wallet' | 'radio' | 'window' | 'home' | 'shop' | 'lake' | 'canal' | 'stream' | 'fire' | 'chief' | 'boat' | 'bali_shop' | 'bali_road' | 'bali_boat' | 'lombok_boat' | 'bali_ferry' | 'lombok_shop' | 'lombok_farm';
 
 /**

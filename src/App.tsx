@@ -295,7 +295,7 @@ export default function App() {
     catch { engine.notify('Peramban tidak mengizinkan layar penuh.'); }
   };
   const closePanel=()=>engine.setPanel(null);
-  const panelTitle=state.panel==='character'?'Buat karakter':state.panel==='island_tutorial'?'Panduan Pulau':state.panel==='strawberry_shop'?'Strawberry Wira':state.panel==='bali_donation'?'Posko Donasi Jalan':state.panel==='shop'?'Warung Budi':state.panel==='map'?(state.scene==='bali'?'Peta Kota Singaraja · Bali':state.scene==='lombok'?'Peta Pelabuhan Lombok':'Peta Desa Rantau'):state.panel==='help'?'Bekal petualanganmu':state.panel==='victory'?'Hutan kembali bernapas.':'Permainan dijeda';
+  const panelTitle=state.panel==='bad_ending'?'Akhir yang buruk':state.panel==='character'?'Buat karakter':state.panel==='island_tutorial'?'Panduan Pulau':state.panel==='strawberry_shop'?'Strawberry Wira':state.panel==='bali_donation'?'Posko Donasi Jalan':state.panel==='shop'?'Warung Budi':state.panel==='map'?(state.scene==='bali'?'Peta Kota Singaraja · Bali':state.scene==='lombok'?'Peta Pelabuhan Lombok':'Peta Desa Rantau'):state.panel==='help'?'Bekal petualanganmu':state.panel==='victory'?'Hutan kembali bernapas.':'Permainan dijeda';
   const canAct=!!state.prompt&&!state.dialogue&&!state.panel;
 
   if(!inGame) return <MainMenu engine={engine} state={state} onPlay={()=>setInGame(true)} onJoin={joinRoom} testMode={testMode}/>;
@@ -357,7 +357,8 @@ export default function App() {
       <footer className="site-footer"><span><Icon name="leaf" size={15}/>Hutan yang kita jaga, masa depan yang kita punya.</span><span className="language"><i/>Bahasa Indonesia</span></footer>
     </main>
 
-    {state.panel&&createPortal(<Modal title={panelTitle} eyebrow={state.panel==='shop'?'PERLENGKAPAN WARGA':state.panel==='victory'?'MISI SELESAI 100%':'KARHUTLA / PETUALANGAN WIRA'} onClose={closePanel} wide={state.panel==='shop'||state.panel==='map'||state.panel==='strawberry_shop'||state.panel==='character'}>
+    {state.panel&&createPortal(<Modal title={panelTitle} eyebrow={state.panel==='shop'?'PERLENGKAPAN WARGA':state.panel==='victory'?'MISI SELESAI 100%':'KARHUTLA / PETUALANGAN WIRA'} onClose={state.panel==='bad_ending'?engine.returnFromBadEnding:closePanel} wide={state.panel==='shop'||state.panel==='map'||state.panel==='strawberry_shop'||state.panel==='character'}>
+      {state.panel==='bad_ending'&&<div className="bad-ending"><div className="bad-ending-art" aria-hidden="true">▲ <span>♨</span> ▲</div><span className="bad-ending-label">AKHIR YANG BURUK</span><h3>Rinjani masih terbakar.</h3><p>Wira meninggalkan Lombok saat kebakaran masih berlangsung. Desa dan gunung masih membutuhkan pertolongan.</p><button className="button button-primary" onClick={engine.returnFromBadEnding}>Kembali ke Lombok <Icon name="arrow" size={17}/></button><small>Progresmu tetap tersimpan.</small></div>}
       {state.panel==='character'&&<CharacterCreator avatar={state.avatar} onCancel={closePanel} onSave={a=>{engine.setAvatar(a);closePanel();}}/>}
       {state.panel==='island_tutorial'&&<IslandTutorial state={state} onClose={closePanel}/>}
       {state.panel==='strawberry_shop'&&<div className="strawberry-shop-panel">

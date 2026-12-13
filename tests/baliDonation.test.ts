@@ -231,3 +231,12 @@ test('shop sale can trigger Rinjani alarm immediately and prevents further custo
   assert.equal(w.player.rupiah,4_000_000);assert.equal(w.rinjaniEvacuation,true);assert.equal(w.panel,null);
   const after=w.player.rupiah;game.update(20);assert.equal(w.player.rupiah,after);assert.equal(w.strawberryCustomers!.length,1);
 });
+
+test('leaving burning Lombok produces a persistent bad ending even when voyage is skipped', () => {
+  const store=new Map<string,string>();Object.assign(globalThis,{localStorage:{setItem:(k:string,v:string)=>store.set(k,v),getItem:(k:string)=>store.get(k)??null,removeItem:(k:string)=>store.delete(k)},window:{matchMedia:()=>({matches:false})}});
+  const game=new GameEngine();const w=game.world;w.scene='lombok';w.lombokShopOpened=true;w.rinjaniEvacuation=true;w.player.x=270;w.player.y=220;
+  game.interact('lombok_boat');assert.equal(w.modernVoyageReturning,true);game.skipCutscene();assert.equal(w.scene,'bali');assert.equal(w.panel,'bad_ending');
+  game.setPanel(null);assert.equal(w.panel,'bad_ending');const restored=new GameEngine();assert.equal(restored.world.panel,'bad_ending');
+  restored.returnFromBadEnding();assert.equal(restored.world.scene,'lombok');assert.equal(restored.world.panel,null);assert.equal(restored.world.rinjaniEvacuation,true);
+  assert.equal(new GameEngine().world.scene,'lombok');
+});
