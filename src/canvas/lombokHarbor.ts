@@ -293,6 +293,17 @@ export function renderLombok(c:CanvasRenderingContext2D,w:GameWorld,v:Viewport) 
       lombokShadow(c,npc.x+dx,npc.y,28,20);c.drawImage(img,npc.x+dx-36,npc.y-90,72,96);
     });
   });
+  // Actual shoppers walk to the counter and leave carrying a bag only after a sale.
+  for (const shopper of w.strawberryCustomers ?? []) {
+    const arriving=shopper.age<1.1, leaving=shopper.age>1.6;
+    const x=arriving ? 675+Math.min(1,shopper.age/1.1)*72 : leaving ? 747+Math.min(1,(shopper.age-1.6)) * 82 : 747;
+    const y=407, walking=arriving||leaving, dir=arriving?'right':leaving?'right':'up';
+    add(y,()=>{
+      const frame=getFrame({who:people[shopper.variant%people.length],dir,pose:walking&&!w.reducedMotion?'walk':'stand',frame:Math.floor(shopper.age*8)%8,blink:false,holding:false,newShoes:false,flutter:0,breath:0,mouth:false,glance:0,sway:0});
+      lombokShadow(c,x,y,28,20);c.drawImage(frame,Math.round(x)-36,y-90,72,96);
+      if(shopper.sold && leaving){R(c,Math.round(x)+17,y-33,10,11,'#b99669');R(c,Math.round(x)+18,y-32,8,8,'#e3c79a');R(c,Math.round(x)+20,y-36,5,4,'#80633f');R(c,Math.round(x)+20,y-31,4,4,'#db5149');}
+    });
+  }
   const p=w.player;add(p.y,()=>{
     const pick=w.action?.type==='pick_strawberry' ? w.action : null;
     const frame=getFrame({who:'wira',dir:p.dir,pose:pick?'pick_strawberry':p.isMoving?'walk':'stand',frame:pick?Math.min(7,Math.floor(pick.age/0.2)):Math.floor(p.animFrame/10.5)%8,blink:false,holding:false,newShoes:p.hasNewShoes,flutter:0,breath:0,mouth:false,glance:0,sway:0});

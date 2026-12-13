@@ -150,6 +150,13 @@ test('Lombok first arrival, strawberry harvest, sale and persistence', () => {
   game.update(.6);assert.equal(game.world.action?.type,'pick_strawberry');game.update(1.01);assert.equal(game.world.action,null);
   const restored=new GameEngine();assert.equal(restored.world.strawberryInventory,5);assert.deepEqual(restored.world.strawberryPicked,['strawberry_0']);
   const old=game.world.player.rupiah;game.world.player.x=770;game.world.player.y=393;game.interact('lombok_shop');
-  assert.equal(game.world.player.rupiah,old+5000);assert.equal(game.world.strawberryInventory,0);assert.deepEqual(game.world.strawberryPicked,[]);
+  assert.equal(game.world.panel,'strawberry_shop');assert.equal(game.world.player.rupiah,old);
+  const random=Math.random;
+  try { Math.random=()=>0; game.world.strawberryCustomerClock=0; game.update(3); assert.equal(game.world.strawberryCustomers?.length,1); game.update(1.1);
+    assert.equal(game.world.player.rupiah,old+50000);assert.equal(game.world.strawberryInventory,0);assert.deepEqual(game.world.strawberryPicked,[]);assert.equal(game.world.strawberrySold,5);
+    game.world.strawberryInventory=4;game.world.strawberryCustomerClock=0;game.world.strawberryCustomers=[];game.update(3);game.update(1.1);assert.equal(game.world.strawberryInventory,4);assert.equal(game.world.player.rupiah,old+50000);
+    Math.random=()=>.99;game.world.strawberryCustomers=[];game.world.strawberryCustomerClock=0;game.update(3);assert.equal(game.world.strawberryCustomers?.length,0);
+  } finally { Math.random=random; }
+  assert.equal(new GameEngine().world.strawberryRevenue,50000);
   assert.equal(new GameEngine().world.lombokShopOpened,true);
 });

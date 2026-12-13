@@ -703,3 +703,15 @@ kbd { font-family: 'IBM Plex Mono',monospace; border: 1px solid #4b563b; backgro
 .repair-timeskip span { font-family:'Press Start 2P',monospace; font-size:clamp(12px,2vw,19px); text-align:center; line-height:1.8; padding:20px; animation:repair-title 4.2s linear forwards; }
 @keyframes repair-screen { 0% {opacity:0} 20%,75% {opacity:1} 100% {opacity:0} }
 @keyframes repair-title { 0%,20% {opacity:0} 32%,65% {opacity:1} 75%,100% {opacity:0} }
+
+.strawberry-shop-panel { display:grid; gap:16px; }
+.berry-shop-banner { display:flex; align-items:center; gap:15px; padding:18px; border:1px solid #76594e; background:#3a2928; }
+.berry-icon { font-size:38px; } .berry-shop-banner div { flex:1; } .berry-shop-banner h3 { margin:5px 0; color:#fff2df; font-size:19px; }
+.berry-shop-banner small,.berry-shop-stats small { display:block; color:#dfaa96; font-size:10px; letter-spacing:.08em; }
+.berry-shop-banner span:not(.berry-icon) { font-size:12px; color:#dbc1ac; } .berry-shop-banner>strong { color:#f5ddaa; font-size:15px; text-align:right; }
+.berry-shop-banner>strong small { display:inline; letter-spacing:0; }
+.berry-shop-stats { display:grid; grid-template-columns:repeat(3,1fr); gap:8px; }
+.berry-shop-stats div { padding:13px; background:#26362a; border:1px solid #4b604a; } .berry-shop-stats strong { display:block; color:#f5e9d2; margin-top:8px; font-size:16px; } .berry-shop-stats em { font-size:11px; font-style:normal; color:#aabca2; }
+.berry-shop-status { display:flex; align-items:flex-start; gap:10px; color:#e6e7d3; font-size:13px; } .berry-shop-status .game-status-dot { margin-top:6px; flex:none; }
+.berry-shop-status p { color:#aebda5; line-height:1.5; margin:5px 0 0; } .berry-shop-last { color:#e8c98e; font-size:12px; }
+@media(max-width:480px) { .berry-shop-banner { flex-wrap:wrap; } .berry-shop-stats { grid-template-columns:1fr 1fr; } .berry-shop-stats div:last-child { grid-column:span 2; } }

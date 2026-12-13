@@ -3,7 +3,7 @@ import type { BaliDonationState } from './baliDonation';
 import type { ActiveEmote, EmoteId } from '../canvas/emotes';
 
 export interface Point { x: number; y: number }
-export type Panel = 'shop' | 'map' | 'help' | 'pause' | 'victory' | 'bali_donation' | null;
+export type Panel = 'shop' | 'map' | 'help' | 'pause' | 'victory' | 'bali_donation' | 'strawberry_shop' | null;
 export type Destination = 'exit' | 'savings' | 'wallet' | 'radio' | 'window' | 'home' | 'shop' | 'lake' | 'canal' | 'stream' | 'fire' | 'chief' | 'boat' | 'bali_shop' | 'bali_road' | 'bali_boat' | 'lombok_boat' | 'bali_ferry' | 'lombok_shop' | 'lombok_farm';
 
 /**
@@ -29,6 +29,8 @@ export interface Effect extends Point {
   gravity: number;
 }
 export interface PlayerAction { type: 'pour' | 'fill' | 'pick_strawberry'; age: number; target: Point }
+export const STRAWBERRY_PRICE = 10000;
+export interface StrawberryCustomer { age: number; quantity: number; sold: boolean; checked: boolean; variant: number }
 export interface GameWorld {
   scene: SceneType;
   player: PlayerState;
@@ -68,6 +70,11 @@ export interface GameWorld {
   lombokShopOpened?: boolean;
   strawberryInventory?: number;
   strawberryPicked?: string[];
+  strawberryCustomers?: StrawberryCustomer[];
+  strawberryCustomerClock?: number;
+  strawberrySold?: number;
+  strawberryRevenue?: number;
+  strawberryLastSale?: number;
   uwaisSceneAge?: number;
   uwaisApproachFrom?: number;
 }
@@ -93,6 +100,9 @@ export interface GameSnapshot {
   lombokCutsceneActive?: boolean;
   lombokShopOpened?: boolean;
   strawberryInventory?: number;
+  strawberrySold?: number;
+  strawberryRevenue?: number;
+  strawberryLastSale?: number;
   uwaisMet?: boolean;
   voyageReturning?: boolean;
   baliCutsceneActive?: boolean;

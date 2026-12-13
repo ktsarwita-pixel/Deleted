@@ -1,7 +1,7 @@
 import { useEffect, useRef, useState, useSyncExternalStore } from 'react';
 import { createPortal } from 'react-dom';
 import { GameEngine } from './game/engine';
-import type { Destination, GameSnapshot } from './game/model';
+import { STRAWBERRY_PRICE, type Destination, type GameSnapshot } from './game/model';
 import { BALI_REPAIR_COST } from './game/baliDonation';
 import { BALI_SIZE, CUTSCENE, LOMBOK_SIZE, VILLAGE_SIZE } from './canvas/worldData';
 import { renderGameWorld, warmupWorldAssets } from './canvas/pixelRenderer';
@@ -52,7 +52,7 @@ function MobileJoystick({ engine }: { engine: GameEngine }) {
 }
 
 function currentMission(s: GameSnapshot): { number: string; title: string; description: string; button: string; destination: Destination; icon: IconName } {
-  if (s.scene === 'lombok') return s.strawberryInventory ? {number:'LOMBOK',title:'Jual stroberi!',description:`Bawa ${s.strawberryInventory} stroberi ke toko Strawberry Wira.`,button:'Menuju toko',destination:'lombok_shop',icon:'pin'} : {number:'LOMBOK',title:'Panen stroberi!',description:'Petik stroberi di kebun lama, lalu jual di toko Strawberry Wira.',button:'Menuju kebun',destination:'lombok_farm',icon:'leaf'};
+  if (s.scene === 'lombok') return s.strawberryInventory ? {number:'LOMBOK',title:'Toko sedang buka!',description:`${s.strawberryInventory} stroberi tersedia untuk pembeli di toko.`,button:'Menuju toko',destination:'lombok_shop',icon:'pin'} : {number:'LOMBOK',title:'Panen stroberi!',description:'Petik stroberi di kebun lama, lalu jual di toko Strawberry Wira.',button:'Menuju kebun',destination:'lombok_farm',icon:'leaf'};
   if (s.scene === 'bali') {
     return {
       number: 'BALI',
@@ -223,7 +223,7 @@ export default function App() {
     catch { engine.notify('Peramban tidak mengizinkan layar penuh.'); }
   };
   const closePanel=()=>engine.setPanel(null);
-  const panelTitle=state.panel==='bali_donation'?'Posko Donasi Jalan':state.panel==='shop'?'Warung Budi':state.panel==='map'?(state.scene==='bali'?'Peta Kota Singaraja · Bali':state.scene==='lombok'?'Peta Pelabuhan Lombok':'Peta Desa Rantau'):state.panel==='help'?'Bekal petualanganmu':state.panel==='victory'?'Hutan kembali bernapas.':'Permainan dijeda';
+  const panelTitle=state.panel==='strawberry_shop'?'Strawberry Wira':state.panel==='bali_donation'?'Posko Donasi Jalan':state.panel==='shop'?'Warung Budi':state.panel==='map'?(state.scene==='bali'?'Peta Kota Singaraja · Bali':state.scene==='lombok'?'Peta Pelabuhan Lombok':'Peta Desa Rantau'):state.panel==='help'?'Bekal petualanganmu':state.panel==='victory'?'Hutan kembali bernapas.':'Permainan dijeda';
   const canAct=!!state.prompt&&!state.dialogue&&!state.panel;
 
   return <div className={`app-shell ${state.reducedMotion?'reduce-motion':''}`}>
@@ -241,7 +241,7 @@ export default function App() {
       <div className="page-intro"><div><div className="eyebrow intro-eyebrow"><span/>SEBUAH PETUALANGAN PIXEL</div><h1>Petualangan Wira<span>.</span></h1><p>Rumah adalah awal. Hutan adalah tujuan.</p></div><div className="season"><Icon name="sun" size={29}/><div><span>Musim kemarau</span><small>Hari 01 di Kalimantan</small></div></div></div>
       <div className="workspace">
         <section className="game-console" ref={consoleRef} aria-label="Permainan Karhutla">
-          <div className="console-header"><div className="location"><Icon name={state.scene==='house'?'home':'pin'} size={17}/><strong>{state.scene==='house'?'Rumah Wira':state.scene==='bali'?'Kota Singaraja':'Desa Rantau'}</strong><span className="location-divider"/><span className="location-caption">{state.scene==='house'?'Awal sebuah perjalanan':state.scene==='bali'?'Pulau Bali, Indonesia':'Kalimantan, Indonesia'}</span></div><div className="console-tools"><span className="chapter">BAB {state.scene==='bali'?'03':state.discovered?'02':'01'}</span><button className="console-reset-button" onClick={()=>{setEmoteWheelOpen(false);setResetConfirmOpen(true);}} aria-label="Reset permainan" title="Ulang permainan dari awal"><Icon name="reset" size={13}/><span>Reset</span></button><button className="icon-button" onClick={toggleFullscreen} aria-label={isFullscreen?'Keluar layar penuh':'Layar penuh'}><Icon name="expand" size={17}/></button></div></div>
+          <div className="console-header"><div className="location"><Icon name={state.scene==='house'?'home':'pin'} size={17}/><strong>{state.scene==='house'?'Rumah Wira':state.scene==='bali'?'Kota Singaraja':state.scene==='lombok'?'Pelabuhan Lombok':'Desa Rantau'}</strong><span className="location-divider"/><span className="location-caption">{state.scene==='house'?'Awal sebuah perjalanan':state.scene==='bali'?'Pulau Bali, Indonesia':state.scene==='lombok'?'Pulau Lombok, Indonesia':'Kalimantan, Indonesia'}</span></div><div className="console-tools"><span className="chapter">BAB {state.scene==='bali'?'03':state.discovered?'02':'01'}</span><button className="console-reset-button" onClick={()=>{setEmoteWheelOpen(false);setResetConfirmOpen(true);}} aria-label="Reset permainan" title="Ulang permainan dari awal"><Icon name="reset" size={13}/><span>Reset</span></button><button className="icon-button" onClick={toggleFullscreen} aria-label={isFullscreen?'Keluar layar penuh':'Layar penuh'}><Icon name="expand" size={17}/></button></div></div>
           <div className="mobile-wallet"><span><RupiahCoinIcon size={19}/>Uang Wira</span><strong>{formatRupiah(state.player.rupiah)}</strong>{state.player.bucketType!=='none'&&<span className="mobile-water"><Icon name="drop" size={15}/>{state.player.waterUnits}/{state.player.maxWaterUnits}</span>}</div>
           <div className={`canvas-stage ${(state.cutscene>=0||state.voyageActive||state.baliCutsceneActive||state.lombokCutsceneActive||state.uwaisScene!=null||state.modernVoyageActive)?'is-cinematic':''}`}>
             <GameCanvas engine={engine}/>
@@ -280,6 +280,13 @@ export default function App() {
     </main>
 
     {state.panel&&createPortal(<Modal title={panelTitle} eyebrow={state.panel==='shop'?'PERLENGKAPAN WARGA':state.panel==='victory'?'MISI SELESAI 100%':'KARHUTLA / PETUALANGAN WIRA'} onClose={closePanel} wide={state.panel==='shop'||state.panel==='map'}>
+      {state.panel==='strawberry_shop'&&<div className="strawberry-shop-panel">
+        <div className="berry-shop-banner"><span className="berry-icon" aria-hidden="true">🍓</span><div><small>STRAWBERRY WIRA · LOMBOK</small><h3>Stroberi segar</h3><span>Dipetik dari kebun Wira</span></div><strong>{formatRupiah(STRAWBERRY_PRICE)}<small> / buah</small></strong></div>
+        <div className="berry-shop-stats"><div><small>STOK TERSEDIA</small><strong>{state.strawberryInventory ?? 0} <em>buah</em></strong></div><div><small>TERJUAL</small><strong>{state.strawberrySold ?? 0} <em>buah</em></strong></div><div><small>HASIL PENJUALAN</small><strong>{formatRupiah(state.strawberryRevenue ?? 0)}</strong></div></div>
+        <div className="berry-shop-status"><span className="game-status-dot"/><div><strong>{(state.strawberryInventory ?? 0) < 5 ? 'Stok kurang' : 'Toko buka untuk pembeli'}</strong><p>Pembeli berpeluang datang setiap 3 detik dan membeli 5–10 buah. Jika stok tidak cukup, mereka pergi tanpa membeli.</p></div></div>
+        <div className="berry-shop-last">{state.strawberryLastSale ? `Penjualan terakhir: ${state.strawberryLastSale} buah · ${formatRupiah(state.strawberryLastSale*STRAWBERRY_PRICE)}` : 'Belum ada penjualan.'}</div>
+        <button className="button button-primary" onClick={closePanel}>Kembali ke permainan</button>
+      </div>}
       {state.panel==='bali_donation'&&<div className="bali-fund-panel">
         <p className="modal-description">{state.baliRoadRepaired?'Jalan telah diperbaiki dan kendaraan kembali melintas.':state.baliCrewHired?'Tim sedang bekerja memperbaiki jalan.':'Tunggu di dekat posko. Setiap kesempatan memiliki 50% kemungkinan warga datang dan memberikan Rp 50.000,00 ke uang Wira. Gunakan uang Wira untuk menyewa tim.'}</p>
         <div className="bali-fund-numbers"><span>Uang tersedia<strong>{formatRupiah(state.player.rupiah)}</strong></span><span>Biaya tim<strong>{formatRupiah(BALI_REPAIR_COST)}</strong></span></div>

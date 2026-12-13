@@ -1,3 +1,4 @@
+import { STRAWBERRY_PRICE } from './model';
 import { soundEngine } from '../audio/soundEngine';
 import { createActiveEmote, stepActiveEmote, type EmoteId } from '../canvas/emotes';
 import { BALI_INTERACTIONS, BALI_SIZE, LOMBOK_INTERACTIONS, LOMBOK_SIZE, canStand, CUTSCENE, HOUSE_INTERACTIONS, HOUSE_SIZE, INITIAL_COLLECTIBLES, INITIAL_FIRE_HOTSPOTS, VILLAGE_INTERACTIONS, VILLAGE_SIZE } from '../canvas/worldData';
@@ -66,7 +67,7 @@ export class GameEngine {
     return { scene: w.scene, player: { ...w.player }, progress: this.progress, discovered: w.discovered, cutscene: w.cutscene,
       dialogue: w.dialogue, panel: w.panel, prompt: w.prompt ? { id: w.prompt.id, label: w.prompt.label } : null,
       walking: w.path.length > 0, muted: w.muted, reducedMotion: w.reducedMotion, notice: w.notice, saved: this.saved,
-      activeEmote: w.emote?.id ?? null, aboardBoat: !!w.aboardBoat, voyageActive: w.voyageAge != null, voyageReturning: !!w.voyageReturning, baliCutsceneActive: w.baliCutsceneAge != null, baliSignReplaced: !!w.baliSignReplaced, baliCrewHired: !!w.baliCrewHired, baliRoadRepaired: !!w.baliRoadRepaired, uwaisMet: !!w.uwaisMet, modernVoyageActive: w.modernVoyageAge != null, modernVoyageReturning: !!w.modernVoyageReturning, lombokCutsceneActive: w.lombokCutsceneAge != null, lombokShopOpened: !!w.lombokShopOpened, strawberryInventory: w.strawberryInventory ?? 0, uwaisScene: w.uwaisScene ?? null };
+      activeEmote: w.emote?.id ?? null, aboardBoat: !!w.aboardBoat, voyageActive: w.voyageAge != null, voyageReturning: !!w.voyageReturning, baliCutsceneActive: w.baliCutsceneAge != null, baliSignReplaced: !!w.baliSignReplaced, baliCrewHired: !!w.baliCrewHired, baliRoadRepaired: !!w.baliRoadRepaired, uwaisMet: !!w.uwaisMet, modernVoyageActive: w.modernVoyageAge != null, modernVoyageReturning: !!w.modernVoyageReturning, lombokCutsceneActive: w.lombokCutsceneAge != null, lombokShopOpened: !!w.lombokShopOpened, strawberryInventory: w.strawberryInventory ?? 0, strawberrySold: w.strawberrySold ?? 0, strawberryRevenue: w.strawberryRevenue ?? 0, strawberryLastSale: w.strawberryLastSale ?? 0, uwaisScene: w.uwaisScene ?? null };
   }
   private publish(save = false) {
     if (save) this.save();
@@ -80,7 +81,7 @@ export class GameEngine {
         version: 3, scene: this.world.scene, player: this.world.player, discovered: this.world.discovered,
         cutscene: this.world.cutscene, extinguished: this.world.fires.filter(f => f.intensity === 0).map(f => f.id),
         collected: this.world.collectibles.filter(c => c.collected).map(c => c.id), muted: this.world.muted,
-        reducedMotion: this.world.reducedMotion, baliSignReplaced: !!this.world.baliSignReplaced, baliCrewHired: !!this.world.baliCrewHired, baliRoadRepaired: !!this.world.baliRoadRepaired, uwaisMet: !!this.world.uwaisMet, uwaisPosition: this.world.uwaisPosition, lombokShopOpened: !!this.world.lombokShopOpened, strawberryInventory: this.world.strawberryInventory ?? 0, strawberryPicked: this.world.strawberryPicked ?? [],
+        reducedMotion: this.world.reducedMotion, baliSignReplaced: !!this.world.baliSignReplaced, baliCrewHired: !!this.world.baliCrewHired, baliRoadRepaired: !!this.world.baliRoadRepaired, uwaisMet: !!this.world.uwaisMet, uwaisPosition: this.world.uwaisPosition, lombokShopOpened: !!this.world.lombokShopOpened, strawberryInventory: this.world.strawberryInventory ?? 0, strawberryPicked: this.world.strawberryPicked ?? [], strawberrySold: this.world.strawberrySold ?? 0, strawberryRevenue: this.world.strawberryRevenue ?? 0, strawberryLastSale: this.world.strawberryLastSale ?? 0,
       }));
       this.saved = true;
     } catch { this.saved = false; }
@@ -107,6 +108,9 @@ export class GameEngine {
       this.world.uwaisMet = !!data.uwaisMet;
       this.world.lombokShopOpened = !!data.lombokShopOpened;
       this.world.strawberryInventory = Math.max(0,Math.min(999,Math.floor(Number(data.strawberryInventory)||0)));
+      this.world.strawberrySold = Math.max(0, Math.floor(Number(data.strawberrySold)||0));
+      this.world.strawberryRevenue = Math.max(0, Math.floor(Number(data.strawberryRevenue)||0));
+      this.world.strawberryLastSale = Math.max(0, Math.floor(Number(data.strawberryLastSale)||0));
       this.world.strawberryPicked = Array.isArray(data.strawberryPicked) ? data.strawberryPicked.filter((v:unknown) => typeof v === 'string' && /^strawberry_[0-4]$/.test(v)) : [];
       if (data.scene === 'lombok' && !this.world.lombokShopOpened) this.world.lombokCutsceneAge = 0;
       if (Number.isFinite(data.uwaisPosition?.x) && Number.isFinite(data.uwaisPosition?.y)) this.world.uwaisPosition = data.uwaisPosition;
@@ -189,10 +193,41 @@ export class GameEngine {
     this.view.x += (tx - this.view.x) * lerp; this.view.y += (ty - this.view.y) * lerp;
   }
 
+  // A new attempt every three seconds; purchases occur when each visitor reaches the counter.
+  private stepStrawberryShop(dt: number) {
+    const w = this.world;
+    const customers = w.strawberryCustomers ?? (w.strawberryCustomers = []);
+    for (const customer of customers) {
+      customer.age += dt;
+      if (!customer.checked && customer.age >= 1.1) {
+        customer.checked = true;
+        if ((w.strawberryInventory ?? 0) >= customer.quantity) {
+          const revenue = customer.quantity * STRAWBERRY_PRICE;
+          w.strawberryInventory = (w.strawberryInventory ?? 0) - customer.quantity;
+          w.player.rupiah += revenue;
+          w.strawberrySold = (w.strawberrySold ?? 0) + customer.quantity;
+          w.strawberryRevenue = (w.strawberryRevenue ?? 0) + revenue;
+          w.strawberryLastSale = customer.quantity;
+          w.strawberryPicked = []; customer.sold = true;
+          soundEngine.playCoinCollect();
+          this.notify(`Terjual ${customer.quantity} stroberi: +${formatRupiah(revenue)}!`, 'success');
+          this.publish(true);
+        }
+      }
+    }
+    w.strawberryCustomers = customers.filter(customer => customer.age < 2.6);
+    w.strawberryCustomerClock = (w.strawberryCustomerClock ?? 0) + dt;
+    while (w.strawberryCustomerClock >= 3) {
+      w.strawberryCustomerClock -= 3;
+      if (Math.random() < .8) w.strawberryCustomers.push({ age: 0, quantity: 5 + Math.floor(Math.random() * 6), sold: false, checked: false, variant: Math.floor(Math.random() * 4) });
+    }
+  }
+
   // Mutable world data stays out of React; only meaningful UI changes publish snapshots.
   update(dt: number) {
     const w = this.world, p = w.player;
-    if (w.panel) { p.isMoving = false; return; }
+    if (w.scene === 'lombok' && w.lombokShopOpened && w.lombokCutsceneAge == null && !w.dialogue && (!w.panel || w.panel === 'strawberry_shop')) this.stepStrawberryShop(dt);
+    if (w.panel) { if (w.panel === 'strawberry_shop') w.time += dt; p.isMoving = false; return; }
     w.time += dt;
     w.transition = Math.max(0, w.transition - dt);
     if (w.modernVoyageAge != null) {
@@ -680,12 +715,8 @@ export class GameEngine {
       this.burst(target.x,target.y-18,12,'#e75c58');soundEngine.playCoinCollect();
       this.notify(`Memetik 5 stroberi! Dibawa: ${w.strawberryInventory}.`, 'success');
     } else if (target.kind === 'lombok_shop') {
-      const amount=w.strawberryInventory ?? 0;
       if (!w.lombokShopOpened) {this.notify('Toko belum dibuka.', 'info');return;}
-      if (!amount) {this.notify('Petik stroberi di kebun lama terlebih dahulu.', 'info');return;}
-      const income=amount*1000;p.rupiah+=income;w.strawberryInventory=0;w.strawberryPicked=[];
-      soundEngine.playCoinCollect();this.burst(target.x,target.y-35,14,'#ffd578');
-      this.notify(`${amount} stroberi terjual: +${formatRupiah(income)}. Kebun siap dipanen lagi!`, 'success');
+      w.panel='strawberry_shop';
     } else if (target.kind === 'bali_ferry' || target.kind === 'lombok_boat') {
       w.modernVoyageReturning = target.kind === 'lombok_boat'; w.modernVoyageAge = 0;
       w.path = []; w.destination = null; w.prompt = null; p.isMoving = false;
