@@ -11,7 +11,7 @@ const clamp=(v:number)=>Math.max(0,Math.min(1,v));
 const ease=(v:number)=>{v=clamp(v);return v*v*(3-2*v);};
 
 /** Crisp, layered firefighting helicopter. All components share the same aircraft rig. */
-function helicopter(c:CanvasRenderingContext2D,x:number,y:number,scale:number,t:number,reduced:boolean,door=0,crew=false,bank=0,w?:GameWorld) {
+function helicopter(c:CanvasRenderingContext2D,x:number,y:number,scale:number,t:number,reduced:boolean,door=0,crew=false,bank=0,w?:GameWorld,cabinActor?:()=>void) {
  c.save();c.translate(Math.round(x),Math.round(y));c.rotate(reduced?0:bank);c.scale(scale,scale);
  // Far skid and supports are behind the hull; near skid is painted last.
  // Far landing gear is offset in depth; the near skid is added over the cabin.
@@ -61,22 +61,25 @@ function helicopter(c:CanvasRenderingContext2D,x:number,y:number,scale:number,t:
  for(let i=0;i<7;i++)R(c,-36+i*12,-5,2,1,'#f2b495');
  R(c,-28,-39,15,3,'#302e2e');for(let i=0;i<5;i++)R(c,-27+i*3,-39,1,2,'#9c8675');R(c,-3,-41,15,3,'#333636');R(c,-2,-40,12,1,'#c4b6a0');
  R(c,9,-42,5,3,'#623234');R(c,10,-44,3,2,Math.floor(t*2)%2||reduced?'#ffc46b':'#bc5745');
- // Sliding cabin door, including recessed interior when open.
- R(c,-28,-31,37,30,'#5a2c2b');R(c,-26,-29,33,26,door>.1?'#263d3c':'#b64235');
- if(door>.1){
-   R(c,-24,-27,28,18,'#293a3b');R(c,-22,-26,5,16,'#50645f');R(c,-16,-17,18,2,'#82918a');R(c,-22,-4,25,2,'#d3b496');
-   R(c,-28,-30,Math.round(door*15),27,'#c84b3b');R(c,-26,-28,Math.max(1,Math.round(door*15)-4),10,'#5b9296');
- } else {
-   R(c,-25,-29,30,14,'#2a515a');R(c,-23,-27,26,10,'#7cb7b2');R(c,-21,-26,12,2,'#d2e8d7');R(c,-17,-19,15,1,'#a0d1c8');
-   if(crew&&w){c.save();c.beginPath();c.rect(-23,-27,26,10);c.clip();const passenger=getFrame({who:'wira',avatar:w.avatar,dir:'right',pose:'stand',frame:0,blink:false,holding:false,newShoes:w.player.hasNewShoes,flutter:0,breath:0,mouth:false,glance:0,sway:0});c.drawImage(passenger,-29,-37,40,53.333);c.restore();}
-   R(c,-25,-15,30,1,'#eac9a3');R(c,-25,-29,1,25,'#f08e72');
-   R(c,-24,-9,27,4,'#f0dfc7');R(c,-14,-12,5,10,'#f0dfc7');
-   R(c,-27,-32,1,29,'#f3a183');R(c,5,-31,1,28,'#722d29');R(c,-22,-3,24,1,'#e27458');
- }
+ // The whole glazed door slides along its rails. The opening and the actor
+ // behind it are clipped by the fixed cabin aperture, not by screen coordinates.
+ R(c,-29,-32,39,30,'#552e2c');R(c,-27,-30,34,26,'#263c3b');
+ R(c,-25,-28,30,20,'#304a49');R(c,-24,-27,6,17,'#526a60');
+ R(c,-17,-18,19,2,'#81958a');R(c,-22,-6,25,3,'#6e7b6d');R(c,-25,-3,31,2,'#d7b997');
+ if(cabinActor){c.save();c.beginPath();c.rect(-26,-30,33,27);c.clip();cabinActor();c.restore();}
+ c.save();c.beginPath();c.rect(-45,-32,52,30);c.clip();
+ const slide=Math.round(clamp(door)*33),panelX=-26-slide;
+ R(c,panelX,-30,33,27,'#9e3931');R(c,panelX+1,-29,31,25,'#d35340');
+ R(c,panelX+2,-28,29,14,'#294c51');R(c,panelX+4,-26,25,10,'#78b2ad');
+ if(crew&&w&&door<.08){c.save();c.beginPath();c.rect(panelX+4,-26,25,10);c.clip();const passenger=getFrame({who:'wira',avatar:w.avatar,dir:'right',pose:'stand',frame:0,blink:false,holding:false,newShoes:w.player.hasNewShoes,flutter:0,breath:0,mouth:false,glance:0,sway:0});c.drawImage(passenger,panelX-2,-37,40,53.333);c.restore();}
+ R(c,panelX+5,-25,12,2,'#d5e7d5');R(c,panelX+3,-14,27,1,'#f4c5a5');
+ R(c,panelX+2,-10,29,4,'#f3e1c8');R(c,panelX+12,-13,5,10,'#f3e1c8');
+ R(c,panelX+1,-29,1,25,'#ff9d7b');R(c,panelX+31,-29,2,25,'#73312d');
+ R(c,panelX+25,-13,4,2,'#f8dfb7');R(c,panelX+2,-4,28,1,'#f18c69');c.restore();
  // Sliding rail, rubber seals, handle, step and individual fasteners.
  R(c,-30,-33,39,2,'#f5b895');R(c,-29,-32,37,1,'#693631');
  R(c,-30,-3,37,2,'#632e2c');R(c,-28,-2,33,1,'#e58b69');
- R(c,7,-33,3,31,'#db8c6e');R(c,1,-13,4,2,'#f4e4bc');
+ R(c,7,-33,3,31,'#db8c6e');
  R(c,-32,-28,2,2,'#f6c2a0');R(c,-32,-23,2,2,'#f6c2a0');R(c,-32,-18,2,2,'#f6c2a0');
  for(let i=0;i<6;i++)R(c,-24+i*5,-5,1,1,'#ffd9b3');
  R(c,-23,4,26,2,'#3c4b46');R(c,-20,4,21,1,'#d5c7a8');
@@ -105,15 +108,10 @@ function helicopter(c:CanvasRenderingContext2D,x:number,y:number,scale:number,t:
  R(c,-span,-48,span-9,2,'#3b4948');R(c,0,-48,span,2,'#dfdfc8');R(c,-span+7,-49,Math.max(4,span-20),1,'#eee9d3');R(c,13,-49,Math.max(4,span-22),1,'#687875');
  c.restore();
 }
-function person(c:CanvasRenderingContext2D,who:'uwais'|'wira',x:number,y:number,walking:boolean,age:number,w:GameWorld,dir:'left'|'right',portal=0) {
+function person(c:CanvasRenderingContext2D,who:'uwais'|'wira',x:number,y:number,walking:boolean,age:number,w:GameWorld,dir:'left'|'right',depth=0) {
  const frame=getFrame({who,avatar:who==='wira'?w.avatar:undefined,dir,pose:walking?'walk':'stand',frame:walking?Math.floor(age*9)%8:0,blink:false,holding:false,newShoes:who==='wira'&&w.player.hasNewShoes,flutter:0,breath:0,mouth:false,glance:0,sway:0});
- c.save();
- // A step onto the skid is followed by a move away from camera, through the
- // actual opening. The cabin frame occludes the actor rather than erasing them.
- const depth=ease(portal),size=1-depth*.35;
- if(portal>.02){const margin=(1-depth)*90;c.beginPath();c.rect(602-margin,416-margin,49+margin*2,50+margin*2);c.clip();}
- if(portal<.1){c.save();c.globalAlpha=.2*(1-portal*10);R(c,x-13,y-3,27,5,'#263e39');c.restore();}
- c.drawImage(frame,Math.round(x-36*size),Math.round(y-96*size),72*size,96*size);c.restore();
+ const size=1-ease(depth)*.35;
+ c.drawImage(frame,Math.round(x-36*size),Math.round(y-96*size),72*size,96*size);
 }
 
 export function renderRinjaniRescue(c:CanvasRenderingContext2D,w:GameWorld,v:Viewport) {
@@ -137,25 +135,38 @@ export function renderRinjaniRescue(c:CanvasRenderingContext2D,w:GameWorld,v:Vie
      const strength=clamp(1-altitude/120);
      for(let i=0;i<18;i++){const phase=(age*.75+i/18)%1,side=i%2?1:-1;const xx=hx+side*(35+phase*115),yy=486-(i%4)*3-phase*14;c.save();c.globalAlpha=strength*(1-phase)*.35;R(c,xx,yy,5+(i%3)*4,2,i%2?'#e1d7b6':'#9aab97');c.restore();}
    }
-   helicopter(c,hx,hy,1.8,age,reduced,door,age>=14.4,depart*.035,w);
-   // Walk to the doorway, step onto the skid, then pass behind its frame.
-   // Reversing the same trajectory gives Uwais a grounded exit.
-   const out=ease((age-5.05)/1.7), uwaisIn=ease((age-8.25)/2.35);
-   const drawBoard=(who:'uwais'|'wira',fromX:number,fromY:number,amount:number,dir:'left'|'right')=>{
+   // Work out both characters before drawing the aircraft, then composite the
+   // doorway part inside the cabin and the remaining body in front of the hull.
+   type BoardingActor={who:'uwais'|'wira';x:number;y:number;moving:boolean;dir:'left'|'right';depth:number};
+   const actors:BoardingActor[]=[];
+   const board=(who:'uwais'|'wira',fromX:number,fromY:number,amount:number,dir:'left'|'right')=>{
      const walk=ease(amount/.67),step=ease((amount-.67)/.33);
-     const x=fromX+(627-fromX)*walk,y=fromY-12*ease((amount-.54)/.2)-5*step;
-     if(amount<.998)person(c,who,x,y,!reduced && amount>0.01,age,w,dir,step);
+     if(amount<.998)actors.push({who,x:fromX+(627-fromX)*walk,y:fromY-12*ease((amount-.54)/.2)-5*step,moving:!reduced&&amount>0.01,dir,depth:step});
    };
-   if(age>=5.05 && age<10.65){
-     if(age<6.75)drawBoard('uwais',785,482,1-out,'right');
-     else if(age<=8.25)person(c,'uwais',785,482,false,age,w,'right');
-     else drawBoard('uwais',785,482,uwaisIn,'left');
+   const out=ease((age-5.05)/1.7),uwaisIn=ease((age-8.25)/2.35);
+   if(age>=5.05&&age<10.65){
+     if(age<6.75)board('uwais',785,482,1-out,'right');
+     else if(age<=8.25)actors.push({who:'uwais',x:785,y:482,moving:false,dir:'right',depth:0});
+     else board('uwais',785,482,uwaisIn,'left');
    }
    const playerIn=ease((age-10.7)/2.9);
-   if(age<10.7)person(c,'wira',px,py,!reduced&&age<6.1,age,w,age>=6.1?'left':start.x>destination?'left':'right');
-   else if(age<13.65)drawBoard('wira',px,py,playerIn,'left');
-   // Foreground door jamb and threshold conceal the last step into the cabin.
-   if(door>.1){R(c,600,416,4,50,'#81352e');R(c,651,416,4,50,'#db8c6e');R(c,602,465,49,3,'#e6b895');}
+   if(age<10.7)actors.push({who:'wira',x:px,y:py,moving:!reduced&&age<6.1,dir:age>=6.1?'left':start.x>destination?'left':'right',depth:0});
+   else if(age<13.65)board('wira',px,py,playerIn,'left');
+   const paint=(a:BoardingActor)=>person(c,a.who,a.x,a.y,a.moving,age,w,a.dir,a.depth);
+   helicopter(c,hx,hy,1.8,age,reduced,door,age>=14.4,depart*.035,w,()=>{
+     c.save();c.scale(1/1.8,1/1.8);c.translate(-hx,-hy);
+     for(const actor of actors)if(actor.depth>0)paint(actor);c.restore();
+   });
+   for(const actor of actors){
+     c.save();
+     if(actor.depth>0){
+       // The hull hides body parts outside the doorway; the aperture itself
+       // was already painted inside the cabin behind the door and frame.
+       c.beginPath();c.rect(-5000,-5000,10000,10000);c.rect(hx-48*1.8,hy-42*1.8,108*1.8,56*1.8);c.clip('evenodd');
+       c.globalAlpha=1-ease(actor.depth);
+     } else {c.save();c.globalAlpha=.2;R(c,actor.x-13,actor.y-3,27,5,'#263e39');c.restore();}
+     paint(actor);c.restore();
+   }
    c.setTransform(1,0,0,1,0,0);
    // Discreet cinema mattes frame the action without covering dialogue controls.
    const matte=Math.min(14,Math.round(height*.025));
@@ -250,15 +261,11 @@ export function renderRinjaniRescue(c:CanvasRenderingContext2D,w:GameWorld,v:Vie
 }
 
 
-/** Side-on mountain rescue, rendered in the same crisp pixel language as Lombok. */
-export function renderRinjaniMission(c:CanvasRenderingContext2D,w:GameWorld,v:Viewport) {
- const m=w.rinjaniMission;if(!m)return;
- const t=w.time, still=w.reducedMotion, anim=still?0:t;
- c.setTransform(1,0,0,1,0,0);c.imageSmoothingEnabled=false;R(c,0,0,v.width,v.height,'#243e3d');
- const k=Math.max(.01,Math.min(v.width/1000,v.height/560));c.save();c.translate((v.width-1000*k)/2,(v.height-560*k)/2);c.scale(k,k);c.beginPath();c.rect(0,0,1000,560);c.clip();
+let cachedRinjaniLandscape:HTMLCanvasElement|null=null;
+function paintRinjaniLandscape(c:CanvasRenderingContext2D) {
  // Warm tropical atmosphere and parallax cloud banks.
  R(c,0,0,1000,560,'#8bb8b2');R(c,0,100,1000,72,'#aac8b3');R(c,0,158,1000,48,'#d2c9a6');
- for(let i=0;i<9;i++){const x=((i*151-anim*(2+i%3))%1250+1250)%1250-120,y=25+i%4*26;
+ for(let i=0;i<9;i++){const x=((i*151-0)%1250+1250)%1250-120,y=25+i%4*26;
   R(c,x,y,105,7,'#c5d8c5');R(c,x+15,y-5,64,5,'#e0e2cd');R(c,x+30,y-9,29,4,'#edf0d9');R(c,x+31,y+7,76,3,'#a9c8b9');}
  // Distant overlapping volcanic ridges, with atmospheric edges.
  poly(c,[[0,218],[68,185],[116,178],[176,196],[231,174],[280,186],[344,159],[387,173],[441,201],[515,181],[571,196],[639,162],[696,192],[754,177],[811,196],[889,169],[1000,203],[1000,350],[0,350]],'#759995');
@@ -286,6 +293,9 @@ export function renderRinjaniMission(c:CanvasRenderingContext2D,w:GameWorld,v:Vi
  poly(c,[[682,148],[701,132],[719,102],[735,111],[750,128],[777,125],[796,143],[776,141],[758,137],[738,139],[720,128],[705,146]],'#354b47');
  poly(c,[[701,142],[719,119],[731,128],[741,132],[757,132],[772,133],[783,140],[763,147],[737,147],[719,140]],'#a29980');
  poly(c,[[720,139],[738,138],[752,140],[764,139],[774,142],[756,146],[737,145]],'#689b93');R(c,738,141,19,2,'#c0d2b9');
+ // Continuous foothills fill the valley between the water and the massif.
+ poly(c,[[0,320],[58,288],[116,277],[176,294],[239,270],[300,292],[351,279],[402,299],[464,276],[530,297],[581,280],[644,304],[695,293],[752,311],[818,296],[889,314],[941,299],[1000,310],[1000,500],[0,500]],'#5a7962');
+ for(let row=0;row<3;row++)for(let i=0;i<54;i++){const x=(i*127+row*53)%1010-5,y=294+row*24+(i*37+row*11)%21,h=11+(i*7+row*5)%8;R(c,x+6,y-8,3,10,'#5a5941');R(c,x,y-h,13+i%4,8,i%3?'#476c52':'#688866');R(c,x+3,y-h-3,8,4,'#8aa67a');}
  // Foreground wooded banks wrap around a deeply inset lake.
  poly(c,[[0,338],[56,316],[109,302],[161,300],[235,302],[298,317],[343,351],[365,389],[396,403],[440,399],[494,418],[551,408],[602,427],[652,411],[697,429],[747,415],[800,431],[857,413],[911,430],[957,418],[1000,432],[1000,560],[0,560]],'#506f50');
  poly(c,[[18,359],[46,321],[94,300],[149,291],[233,294],[288,307],[329,333],[346,360],[332,393],[302,416],[254,432],[145,438],[87,426],[48,406]],'#344e44');
@@ -294,7 +304,7 @@ export function renderRinjaniMission(c:CanvasRenderingContext2D,w:GameWorld,v:Vi
  poly(c,[[48,357],[70,337],[107,325],[154,319],[227,321],[273,331],[297,346],[306,360],[296,375],[275,386],[246,397],[150,404],[101,398],[73,386]],'#559998');
  poly(c,[[63,356],[83,341],[112,332],[155,327],[224,329],[267,338],[285,349],[292,361],[281,374],[260,384],[220,390],[151,397],[106,390],[82,381]],'#6eb4ac');
  c.save();c.beginPath();c.moveTo(48,357);for(const p of [[70,337],[107,325],[154,319],[227,321],[273,331],[297,346],[306,360],[296,375],[275,386],[246,397],[150,404],[101,398],[73,386]])c.lineTo(p[0],p[1]);c.closePath();c.clip();
- for(let i=0;i<28;i++){const x=55+(i*47+anim*(3+i%3))%245,y=333+(i*31)%60;R(c,x,y,6+(i%4)*6,2,i%3?'#a8d8c1':'#d4ead0');R(c,x+5,y+3,9,1,'#77c4b6');}c.restore();
+ for(let i=0;i<28;i++){const x=55+(i*47+0)%245,y=333+(i*31)%60;R(c,x,y,6+(i%4)*6,2,i%3?'#a8d8c1':'#d4ead0');R(c,x+5,y+3,9,1,'#77c4b6');}c.restore();
  // Individual boulders, shore grasses and a few fallen logs give the shore scale.
  for(let i=0;i<20;i++){const x=42+(i*19)%295,y=409+(i*7)%13;R(c,x,y,12,4,'#65745c');R(c,x+2,y-2,8,3,'#c4bea0');R(c,x+1,y+3,13,2,'#344f42');}
  for(let i=0;i<23;i++){const x=20+(i*31)%350,y=426+(i*17)%23;R(c,x,y-7,2,9,'#385f45');R(c,x+3,y-11,2,12,'#75945e');R(c,x+6,y-5,2,7,'#a6b879');}
@@ -303,6 +313,22 @@ export function renderRinjaniMission(c:CanvasRenderingContext2D,w:GameWorld,v:Vi
  poly(c,[[0,500],[85,478],[169,491],[247,474],[320,493],[400,473],[480,492],[567,476],[648,493],[728,475],[818,493],[910,476],[1000,487],[1000,560],[0,560]],'#6d8b57');
  for(let i=0;i<85;i++){const x=(i*67)%1000,y=466+(i*37)%90;R(c,x,y,9+i%4*4,2,i%3?'#8ca570':'#3f6a4b');R(c,x+4,y-3,2,3,'#aec18b');}
  for(let i=0;i<15;i++){const x=i*76-15,y=482+(i%3)*12;R(c,x+12,y-25,5,27,'#685d42');R(c,x+13,y-23,2,23,'#af8d63');poly(c,[[x,y-23],[x+4,y-33],[x+12,y-38],[x+20,y-34],[x+27,y-24],[x+23,y-15],[x+4,y-15]],i%2?'#3d6b4d':'#315d47');R(c,x+5,y-32,12,4,'#76965e');R(c,x+1,y-23,9,4,'#5f8857');}
+}
+function rinjaniLandscape(c:CanvasRenderingContext2D) {
+ if(typeof document==='undefined'){paintRinjaniLandscape(c);return;}
+ if(!cachedRinjaniLandscape){const canvas=document.createElement('canvas');canvas.width=1000;canvas.height=560;const ctx=canvas.getContext('2d');if(!ctx){paintRinjaniLandscape(c);return;}ctx.imageSmoothingEnabled=false;paintRinjaniLandscape(ctx);cachedRinjaniLandscape=canvas;}
+ c.drawImage(cachedRinjaniLandscape,0,0);
+}
+
+/** Side-on mountain rescue, rendered in the same crisp pixel language as Lombok. */
+export function renderRinjaniMission(c:CanvasRenderingContext2D,w:GameWorld,v:Viewport) {
+ const m=w.rinjaniMission;if(!m)return;
+ const t=w.time, still=w.reducedMotion, anim=still?0:t;
+ c.setTransform(1,0,0,1,0,0);c.imageSmoothingEnabled=false;R(c,0,0,v.width,v.height,'#243e3d');
+ const k=Math.max(.01,Math.min(v.width/1000,v.height/560));c.save();c.translate((v.width-1000*k)/2,(v.height-560*k)/2);c.scale(k,k);c.beginPath();c.rect(0,0,1000,560);c.clip();
+ rinjaniLandscape(c);
+ // Small animated surface glints, over the cached lake rather than redrawing terrain.
+ if(!still)for(let i=0;i<12;i++){const x=85+(i*41+anim*(4+i%3))%185,y=338+(i*19)%48;R(c,x,y,7+i%3*3,2,'#cce8d2');}
  // Fire burns in the canopy, with animated tongues, embers and rising smoke.
  RINJANI_FIRES.forEach((f,i)=>{const health=m.fires[i];if(health<=0)return;const strength=.55+.45*health/100;
   poly(c,[[f.x-42,f.y+7],[f.x-30,f.y-7],[f.x+18,f.y-10],[f.x+42,f.y+5],[f.x+26,f.y+13],[f.x-24,f.y+13]],'#443f32');
@@ -325,8 +351,7 @@ export function renderRinjaniMission(c:CanvasRenderingContext2D,w:GameWorld,v:Vi
   const length=12+43*ease(m.actionAge/.7);R(c,hx-3,hy+9,3,length,'#324e50');R(c,hx,hy+9,1,length,'#9eb6a6');R(c,hx-6,hy+length+6,9,7,'#c4ceba');
   for(let j=0;j<5;j++){const phase=still?j/5:(anim*1.2+j/5)%1;c.save();c.globalAlpha=(1-phase)*.8;R(c,hx-5-phase*20,hy+length+13+phase*3,10+phase*40,2,'#dff1d8');c.restore();}
  }
- // Rotor wash, moving shadow and a gentle hover make the aircraft feel airborne.
- c.save();c.globalAlpha=.15;R(c,hx-42,m.y+77,85,5,'#203e37');R(c,hx-56,m.y+80,111,3,'#203e37');c.restore();
+ // Rotor wash and a gentle hover make the aircraft feel airborne; no floating ground shadow.
  if(!still)for(let i=0;i<7;i++){const q=(anim*.8+i/7)%1;c.save();c.globalAlpha=.18*(1-q);R(c,hx-15-q*52,hy+31+q*10,10+q*30,2,'#dae8cd');R(c,hx+15+q*24,hy+31+q*10,10+q*25,2,'#dae8cd');c.restore();}
  c.save();c.translate(hx,hy);if(m.facing===-1)c.scale(-1,1);helicopter(c,0,0,.88,t,still,0,true,still?0:Math.sin(anim*1.4)*.018,w);c.restore();
  // External belly tank / hatch belongs to the same aircraft rig and opens on action.
@@ -334,6 +359,6 @@ export function renderRinjaniMission(c:CanvasRenderingContext2D,w:GameWorld,v:Vi
  if(m.action==='spray'){poly(c,[[hx-11,hy+10],[hx-3,hy+10],[hx-8,hy+16],[hx-15,hy+16]],'#354a48');poly(c,[[hx+1,hy+10],[hx+9,hy+10],[hx+13,hy+16],[hx+6,hy+16]],'#354a48');R(c,hx-4,hy+10,8,3,'#d3e7d6');}
  // Discrete map labels sit on grounded signboards, rather than floating captions.
  R(c,93,432,177,19,'#2e4a40');R(c,95,434,173,15,'#456c59');text(c,'DANAU · ISI AIR',RINJANI_LAKE.x,443,'#fff0c8',10);
- R(c,646,67,190,17,'#304f48');R(c,648,69,186,13,'#567565');text(c,'GUNUNG RINJANI',741,77,'#fff0c8',10);
+
  c.restore();
 }
