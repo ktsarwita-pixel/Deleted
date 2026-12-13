@@ -188,14 +188,15 @@ export function renderLombok(c:CanvasRenderingContext2D,w:GameWorld,v:Viewport) 
     }
     // Full-height paneled door with individual panes, hardware and entry step.
     const doorOpen=open && (w.strawberryCustomers ?? []).some(v => (v.age >= SHOP_VISITOR_ENTER-.08 && v.age < SHOP_VISITOR_INSIDE+.08) || (v.age >= SHOP_VISITOR_EXIT-.08 && v.age < SHOP_VISITOR_WALK_AWAY+.08));
-    R(c,749,332,27,34,'#402d25');
+    // Portal is aligned with the customers' path and sized for a citizen silhouette.
+    R(c,748,332,44,34,'#402d25');
     if (doorOpen) {
-      // A recessed unlit doorway and an open door leaf, instead of walking through a closed door.
-      R(c,752,334,21,32,'#2c2c24');R(c,754,336,17,29,'#373c2d');R(c,755,356,15,8,'#69513b');
-      R(c,749,334,4,32,'#986744');R(c,749,336,3,10,'#a5cec0');R(c,749,349,3,13,'#694532');R(c,751,349,1,2,'#f5db91');
+      R(c,751,334,38,32,'#2c2c24');R(c,753,336,34,29,'#373c2d');R(c,754,356,32,8,'#69513b');
+      R(c,748,334,4,32,'#986744');R(c,748,336,3,10,'#a5cec0');R(c,748,349,3,13,'#694532');R(c,750,349,1,2,'#f5db91');
     } else {
-    R(c,752,334,21,32,open?'#986744':'#806a53');R(c,754,336,17,11,'#496c67');R(c,756,337,13,8,'#a5cec0');
-    R(c,761,336,2,11,'#6c4d38');R(c,754,349,17,13,'#694532');R(c,756,351,6,8,'#ae8055');R(c,764,351,5,8,'#ae8055');R(c,769,348,2,3,'#f5db91');
+      R(c,751,334,38,32,open?'#986744':'#806a53');
+      R(c,754,336,32,11,'#496c67');R(c,756,337,28,8,'#a5cec0');R(c,769,336,2,11,'#6c4d38');
+      R(c,754,349,32,13,'#694532');R(c,756,351,12,8,'#ae8055');R(c,772,351,12,8,'#ae8055');R(c,782,348,2,3,'#f5db91');
     }
     R(c,746,365,34,3,'#51392b');R(c,743,368,40,3,'#c9a781');R(c,740,371,46,2,'#e0c49b');
     if(open){
@@ -205,7 +206,7 @@ export function renderLombok(c:CanvasRenderingContext2D,w:GameWorld,v:Viewport) 
       // Fruit crates, woven baskets and flower planters at the storefront.
       for(const bx of [706,814]){R(c,bx,357,20,8,'#68432e');R(c,bx+1,358,18,6,'#b58355');R(c,bx+2,360,16,1,'#775033');for(let j=0;j<3;j++){R(c,bx+2+j*6,354,5,5,'#bd3637');R(c,bx+3+j*6,355,3,3,'#ef5b4d');R(c,bx+3+j*6,353,3,2,'#568747');}}
       for(const fx of [704,832]){R(c,fx,361,5,4,'#a65d3e');R(c,fx-2,358,9,3,'#548447');R(c,fx,356,2,2,'#f4c4b3');R(c,fx+4,357,2,2,'#fff0c4');}
-      R(c,756,356,17,7,'#ede4c5');pixelLabel(c,'OPEN',764,360,'#863b35');
+      R(c,711,351,17,7,'#ede4c5');pixelLabel(c,'OPEN',719,355,'#863b35');
     }else{
       // Keep the abandoned-shop state distinct until Wira claims it.
       R(c,713,341,26,3,'#8d775a');R(c,788,344,26,3,'#8d775a');R(c,790,347,1,6,'#6e6252');
@@ -314,10 +315,16 @@ export function renderLombok(c:CanvasRenderingContext2D,w:GameWorld,v:Viewport) 
     else x=770+side*150*(t-SHOP_VISITOR_WALK_AWAY)/(SHOP_VISITOR_END-SHOP_VISITOR_WALK_AWAY);
     const dir=entering?'up':exiting?'down':t<SHOP_VISITOR_ENTER?(side<0?'right':'left'):(side<0?'left':'right');
     const walking=!w.reducedMotion, opacity=Math.min(1,t/.3,(SHOP_VISITOR_END-t)/.3);
-    add(y,()=>{
-      c.save();c.globalAlpha*=Math.max(0,opacity);
-      // The threshold occludes the character naturally while crossing the doorway.
-      if(entering||exiting){c.beginPath();c.rect(0,373,1600,500);c.clip();}
+    // Keep crossing actors in front of the facade; the aperture below masks the wall.
+    add(entering||exiting ? Math.max(374,y) : y,()=>{
+      c.save();
+      const portalFade=entering ? Math.min(1,(SHOP_VISITOR_INSIDE-t)/.16) : exiting ? Math.min(1,(t-SHOP_VISITOR_EXIT)/.16) : 1;
+      c.globalAlpha*=Math.max(0,opacity*portalFade);
+      if(entering||exiting){
+        // Union of doorway and pavement: head and torso remain visible in the opening,
+        // while the wall and door frame hide anything outside the aperture.
+        c.beginPath();c.rect(748,312,43,61);c.rect(0,373,1600,500);c.clip();
+      }
       const frame=getFrame({who:people[shopper.variant%people.length],dir,pose:walking?'walk':'stand',frame:Math.floor(t*6)%8,blink:false,holding:false,newShoes:false,flutter:0,breath:0,mouth:false,glance:0,sway:0});
       lombokShadow(c,x,y,28,20);c.drawImage(frame,Math.round(x)-36,Math.round(y)-90,72,96);
       if(shopper.sold && t>=SHOP_VISITOR_EXIT){
