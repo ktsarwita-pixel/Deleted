@@ -13,7 +13,9 @@ const ease=(v:number)=>{v=clamp(v);return v*v*(3-2*v);};
 function helicopter(c:CanvasRenderingContext2D,x:number,y:number,scale:number,t:number,reduced:boolean,door=0,crew=false,bank=0,w?:GameWorld) {
  c.save();c.translate(Math.round(x),Math.round(y));c.rotate(reduced?0:bank);c.scale(scale,scale);
  // Far skid and supports are behind the hull; near skid is painted last.
- R(c,-30,0,4,9,'#263a3a');R(c,22,0,4,9,'#263a3a');R(c,-39,7,90,3,'#53655f');
+ // Far landing gear is offset in depth; the near skid is added over the cabin.
+ poly(c,[[-29,1],[-25,-1],[-21,7],[-25,8]],'#354843');poly(c,[[18,0],[22,-2],[26,6],[22,8]],'#354843');
+ poly(c,[[-38,7],[-32,5],[48,5],[54,3],[50,8],[-37,10]],'#354e4a');R(c,-32,6,77,1,'#91a9a1');
  // Tapered tail boom, fin and tailplane all attach to the fuselage.
  poly(c,[[-36,-23],[-91,-30],[-99,-40],[-105,-41],[-106,-17],[-42,-7]],'#302d2b');
  poly(c,[[-39,-23],[-93,-29],[-101,-37],[-102,-20],[-42,-11]],'#9f302e');
@@ -30,6 +32,10 @@ function helicopter(c:CanvasRenderingContext2D,x:number,y:number,scale:number,t:
  if(!reduced){c.save();c.globalAlpha=.14;R(c,-114,-34,22,20,'#dce8d5');c.restore();}
  const spin=reduced?0:Math.sin(t*18);
  // Aerodynamic cabin: roof, rounded nose, side belly, underside and highlights.
+ // Roof and nose bevels create an oblique, dimensional hull silhouette.
+ poly(c,[[-45,-23],[-39,-34],[-25,-42],[14,-45],[35,-39],[49,-31],[58,-20],[62,-10],[59,-1],[48,6],[23,10],[-27,9],[-44,3],[-50,-8]],'#303130');
+ poly(c,[[-39,-34],[-25,-42],[14,-45],[35,-39],[29,-35],[-26,-36]],'#f07c5e');
+ poly(c,[[35,-39],[49,-31],[58,-20],[62,-10],[59,-1],[48,6],[46,0],[54,-8],[51,-19],[43,-28],[29,-35]],'#81352e');
  poly(c,[[-45,-23],[-38,-33],[-27,-40],[13,-42],[34,-37],[48,-29],[56,-19],[59,-8],[54,0],[44,5],[21,8],[-28,7],[-44,1],[-48,-8]],'#3d2929');
  poly(c,[[-43,-23],[-36,-32],[-25,-37],[13,-39],[33,-34],[46,-27],[53,-18],[55,-8],[50,-2],[40,1],[-29,2],[-43,-4]],'#a52f2c');
  poly(c,[[-40,-24],[-34,-32],[-24,-35],[13,-37],[32,-32],[42,-27],[-38,-20]],'#e45a47');
@@ -61,7 +67,7 @@ function helicopter(c:CanvasRenderingContext2D,x:number,y:number,scale:number,t:
    R(c,-28,-30,Math.round(door*15),27,'#c84b3b');R(c,-26,-28,Math.max(1,Math.round(door*15)-4),10,'#5b9296');
  } else {
    R(c,-25,-29,30,14,'#2a515a');R(c,-23,-27,26,10,'#7cb7b2');R(c,-21,-26,12,2,'#d2e8d7');R(c,-17,-19,15,1,'#a0d1c8');
-   if(crew&&w){c.save();c.beginPath();c.rect(-23,-27,26,10);c.clip();const passenger=getFrame({who:'wira',avatar:w.avatar,dir:'right',pose:'stand',frame:0,blink:false,holding:false,newShoes:w.player.hasNewShoes,flutter:0,breath:0,mouth:false,glance:0,sway:0});c.drawImage(passenger,-17,-29,20,27);c.restore();}
+   if(crew&&w){c.save();c.beginPath();c.rect(-23,-27,26,10);c.clip();const passenger=getFrame({who:'wira',avatar:w.avatar,dir:'right',pose:'stand',frame:0,blink:false,holding:false,newShoes:w.player.hasNewShoes,flutter:0,breath:0,mouth:false,glance:0,sway:0});c.drawImage(passenger,-29,-37,40,53.333);c.restore();}
    R(c,-25,-15,30,1,'#eac9a3');R(c,-25,-29,1,25,'#f08e72');
    R(c,-24,-9,27,4,'#f0dfc7');R(c,-14,-12,5,10,'#f0dfc7');
    R(c,-27,-32,1,29,'#f3a183');R(c,5,-31,1,28,'#722d29');R(c,-22,-3,24,1,'#e27458');
@@ -80,7 +86,7 @@ function helicopter(c:CanvasRenderingContext2D,x:number,y:number,scale:number,t:
  poly(c,[[13,-34],[30,-30],[44,-22],[48,-16],[13,-16]],'#294750');
  poly(c,[[16,-32],[29,-28],[40,-22],[42,-19],[16,-19]],'#72afb0');
  R(c,18,-30,9,2,'#d0e6d1');R(c,31,-24,7,1,'#b6ded2');
- if(crew&&w){c.save();c.beginPath();c.moveTo(16,-32);c.lineTo(29,-28);c.lineTo(42,-19);c.lineTo(16,-19);c.closePath();c.clip();const pilot=getFrame({who:'uwais',dir:'right',pose:'stand',frame:0,blink:false,holding:false,newShoes:false,flutter:0,breath:0,mouth:false,glance:0,sway:0});c.drawImage(pilot,18,-31,19,26);c.restore();}
+ if(crew&&w){c.save();c.beginPath();c.moveTo(16,-32);c.lineTo(29,-28);c.lineTo(42,-19);c.lineTo(16,-19);c.closePath();c.clip();const pilot=getFrame({who:'uwais',dir:'right',pose:'stand',frame:0,blink:false,holding:false,newShoes:false,flutter:0,breath:0,mouth:false,glance:0,sway:0});c.drawImage(pilot,3,-40,40,53.333);c.restore();}
  R(c,39,-15,11,1,'#fbe5c0');R(c,-38,-7,4,1,'#ffdfb1');R(c,35,-7,4,1,'#ffdfb1');
  // Glazing dividers and mirrored sky edge, leaving the pilot visible.
  poly(c,[[15,-33],[29,-30],[43,-22],[45,-19],[39,-22],[28,-28],[15,-30]],'#a7d3c9');
@@ -98,9 +104,14 @@ function helicopter(c:CanvasRenderingContext2D,x:number,y:number,scale:number,t:
  R(c,-span,-48,span-9,2,'#3b4948');R(c,0,-48,span,2,'#dfdfc8');R(c,-span+7,-49,Math.max(4,span-20),1,'#eee9d3');R(c,13,-49,Math.max(4,span-22),1,'#687875');
  c.restore();
 }
-function person(c:CanvasRenderingContext2D,who:'uwais'|'wira',x:number,y:number,walking:boolean,age:number,w:GameWorld,dir:'left'|'right',alpha=1) {
+function person(c:CanvasRenderingContext2D,who:'uwais'|'wira',x:number,y:number,walking:boolean,age:number,w:GameWorld,dir:'left'|'right',portal=0) {
  const frame=getFrame({who,avatar:who==='wira'?w.avatar:undefined,dir,pose:walking?'walk':'stand',frame:walking?Math.floor(age*9)%8:0,blink:false,holding:false,newShoes:who==='wira'&&w.player.hasNewShoes,flutter:0,breath:0,mouth:false,glance:0,sway:0});
- c.save();c.globalAlpha=clamp(alpha);R(c,x-13,y-3,27,4,'#263e39');c.drawImage(frame,Math.round(x-36),Math.round(y-90),72,96);c.restore();
+ c.save();
+ // Doorway mask tightens only as the actor steps over the sill; the sprite is
+ // never shrunk or faded, so head and body retain their normal world size.
+ if(portal>0){const margin=(1-clamp(portal))*110;c.beginPath();c.rect(601-margin,405-margin,67+2*margin,66+2*margin);c.clip();}
+ if(portal<.2){c.save();c.globalAlpha=.24*(1-portal*5);R(c,x-13,y-3,27,5,'#263e39');c.restore();}
+ c.drawImage(frame,Math.round(x-36),Math.round(y-90),72,96);c.restore();
 }
 
 export function renderRinjaniRescue(c:CanvasRenderingContext2D,w:GameWorld,v:Viewport) {
@@ -111,7 +122,8 @@ export function renderRinjaniRescue(c:CanvasRenderingContext2D,w:GameWorld,v:Vie
    const px=start.x+(destination-start.x)*walkingIn,py=start.y+(482-start.y)*walkingIn;
    // The camera frames the street; both actors are explicitly layered around the door.
    const cityWorld={...w,cinematicHidePlayer:true,rinjaniAnnouncementOpen:false};
-   const cityView={...v,x:735,y:458,scale:Math.max(.55,Math.min(width/850,height/550))};
+   const cameraMove=ease((age-15)/4);
+   const cityView={...v,x:735+cameraMove*55,y:458-cameraMove*42,scale:Math.max(.1,Math.min(width/850,height/550))*(1+cameraMove*.08)};
    renderLombok(c,cityWorld,cityView);
    c.setTransform(cityView.scale,0,0,cityView.scale,Math.round(width/2-cityView.x*cityView.scale),Math.round(height/2-cityView.y*cityView.scale));
    const lift=ease((age-15)/2), depart=ease((age-16.2)/2.8), altitude=(1-approach)*235+lift*195;
@@ -124,19 +136,34 @@ export function renderRinjaniRescue(c:CanvasRenderingContext2D,w:GameWorld,v:Vie
      for(let i=0;i<18;i++){const phase=(age*.75+i/18)%1,side=i%2?1:-1;const xx=hx+side*(35+phase*115),yy=486-(i%4)*3-phase*14;c.save();c.globalAlpha=strength*(1-phase)*.35;R(c,xx,yy,5+(i%3)*4,2,i%2?'#e1d7b6':'#9aab97');c.restore();}
    }
    helicopter(c,hx,hy,1.8,age,reduced,door,age>=14.4,depart*.035,w);
-   // Uwais steps out, invites the player, turns and enters before the player.
-   const out=ease((age-5.2)/1.55), uwaisIn=ease((age-8.25)/2.35);
-   if(age>=5.05 && age<10.65)person(c,'uwais',625+160*out-160*uwaisIn,482,!reduced && (age<6.75||age>8.25),age,w,age>8.25?'left':'right',age<5.45?out:1-ease((uwaisIn-.82)/.18));
-   const playerIn=ease((age-10.7)/2.9),playerX=px+(625-px)*playerIn;
-   if(age<13.65)person(c,'wira',playerX,py+(482-py)*playerIn,!reduced && (age<6.1||age>10.7),age,w,age>=6.1?'left':start.x>destination?'left':'right',1-ease((playerIn-.82)/.18));
+   // Walk to the doorway, step onto the skid, then pass behind its frame.
+   // Reversing the same trajectory gives Uwais a grounded exit.
+   const out=ease((age-5.05)/1.7), uwaisIn=ease((age-8.25)/2.35);
+   const drawBoard=(who:'uwais'|'wira',fromX:number,fromY:number,amount:number,dir:'left'|'right')=>{
+     const walk=ease(amount/.72),step=ease((amount-.72)/.28);
+     const x=fromX+(625-fromX)*walk,y=fromY+(464-fromY)*step;
+     if(amount<.998)person(c,who,x,y,!reduced && (amount>0.01),age,w,dir,step);
+   };
+   if(age>=5.05 && age<10.65){
+     if(age<6.75)drawBoard('uwais',785,482,1-out,'right');
+     else if(age<=8.25)person(c,'uwais',785,482,false,age,w,'right');
+     else drawBoard('uwais',785,482,uwaisIn,'left');
+   }
+   const playerIn=ease((age-10.7)/2.9);
+   if(age<10.7)person(c,'wira',px,py,!reduced&&age<6.1,age,w,age>=6.1?'left':start.x>destination?'left':'right');
+   else if(age<13.65)drawBoard('wira',px,py,playerIn,'left');
    c.setTransform(1,0,0,1,0,0);
+   // Discreet cinema mattes frame the action without covering dialogue controls.
+   const matte=Math.min(14,Math.round(height*.025));
+   R(c,0,0,width,matte,'#172923');R(c,0,height-matte,width,matte,'#172923');
    if(age>RESCUE_FLIGHT_TIME-.65){c.save();c.globalAlpha=ease((age-(RESCUE_FLIGHT_TIME-.65))/.65);R(c,0,0,width,height,'#283d40');c.restore();}
  } else {
    // A consistent side view: the aircraft faces the direction of travel while
    // distant ridges drift slowly and the nearer fields move past more quickly.
    const u=clamp((age-RESCUE_FLIGHT_TIME)/(RESCUE_DURATION-RESCUE_FLIGHT_TIME));
    c.setTransform(1,0,0,1,0,0);c.imageSmoothingEnabled=false;
-   R(c,0,0,width,height,'#203334');
+   // Extend the world beyond the cinematic frame on tall screens, not black bars.
+   R(c,0,0,width,height,'#91b8b7');R(c,0,height*.66,width,height*.34,'#718f60');
    const k=Math.max(.01,Math.min(width/700,height/400));c.save();c.translate((width-700*k)/2,(height-400*k)/2);c.scale(k,k);c.beginPath();c.rect(0,0,700,400);c.clip();
    R(c,0,0,700,400,'#91b8b7');R(c,0,120,700,105,'#ddc7a4');
    const travel=reduced?0:age-RESCUE_FLIGHT_TIME;
@@ -196,9 +223,19 @@ export function renderRinjaniRescue(c:CanvasRenderingContext2D,w:GameWorld,v:Vie
      R(c,-5,-20,70,2,'#553b32');R(c,-1,-18,2,18,'#715440');R(c,56,-18,2,19,'#715440');
      R(c,-5,0,70,2,'#e5cf9e');R(c,0,2,59,2,'#7c755e');c.restore();
    }
+   // Perspective terrace edges converge behind the aircraft; alternating
+   // field planes and nearer shadows create depth without stretching sprites.
+   poly(c,[[0,318],[210,292],[299,292],[148,340],[0,350]],'#759861');
+   poly(c,[[700,318],[527,293],[461,293],[575,340],[700,350]],'#668c5c');
+   for(let i=0;i<4;i++){
+     const y=307+i*15;poly(c,[[0,y+9],[280,y-9],[290,y-8],[0,y+12]],i%2?'#95aa71':'#507b59');
+     poly(c,[[700,y+7],[491,y-8],[480,y-8],[700,y+10]],i%2?'#91a773':'#507857');
+   }
    // Palms and roadside foliage retain the same pixel-art visual language as Lombok.
    for(let i=0;i<14;i++){const x=((i*93-travel*22)%1300+1300)%1300-80,y=320+(i%3)*18;R(c,x-2,y-29,5,29,'#755b45');R(c,x-1,y-27,2,25,'#b08a5b');poly(c,[[x,y-30],[x-16,y-39],[x-24,y-35],[x-13,y-34],[x-2,y-28]],'#315d45');poly(c,[[x,y-30],[x+12,y-42],[x+22,y-39],[x+14,y-36],[x+4,y-28]],'#3c7049');R(c,x-5,y-36,12,4,'#638e53');}
    R(c,0,368,700,12,'#57785a');for(let i=0;i<24;i++){const x=((i*47-travel*35)%800+800)%800;R(c,x,369,18,3,i%2?'#92aa69':'#436b4d');}
+   // A light atmospheric band separates distant landscape from the aircraft.
+   c.save();c.globalAlpha=.13;R(c,0,217,700,24,'#f4dfb7');c.restore();
    // The whole aircraft travels toward the mountain; engine/rotor motion is independent.
    const flyIn=ease((age-RESCUE_FLIGHT_TIME)/3);
    helicopter(c,205+flyIn*58+u*34,254+(reduced?0:Math.sin(age*1.4)*1.5),1.35,age,reduced,0,true,.015,w);
