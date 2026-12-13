@@ -48,6 +48,7 @@ export interface GameWorld {
   rinjaniRescueAge?:number|null;
   rinjaniRescueDone?:boolean;
   rinjaniRescueDialogueShown?:boolean;
+  rinjaniRescueDialogueStep?:number;
   rinjaniRescueStart?:Point;
   rinjaniEvacuationAge?:number;
   rinjaniAnnouncementOpen?:boolean;

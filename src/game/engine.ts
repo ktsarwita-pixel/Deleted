@@ -26,6 +26,12 @@ export const UWAIS_DIALOGUE: DialogueMessage[] = [
   { speaker:'UWAIS', role:'Pengunjung dari Lombok', portrait:'uwais', text:'Aku akan bertemu denganmu di Pulau Lombok nanti, Wira. Sampai jumpa di sana!' },
   { speaker:'Wira', role:'Warga Desa Rantau', portrait:'wira', text:'Sampai jumpa di Lombok, Uwais! Aku menantikan perjalanan kita berikutnya.' },
 ];
+export const RESCUE_DIALOGUE: DialogueMessage[] = [
+  {speaker:'UWAIS',role:'Teman dari Lombok',portrait:'uwais',text:'Wira! Rinjani terbakar. Tim di sana butuh bantuan kita. Helikopter sudah siap.'},
+  {speaker:'Wira',role:'Warga Desa Rantau',portrait:'wira',text:'Bagaimana dengan warga di sini?'},
+  {speaker:'UWAIS',role:'Teman dari Lombok',portrait:'uwais',text:'Warga sedang mengungsi ke pelabuhan. Kita akan membantu tim di lereng. Ayo, naik!'},
+  {speaker:'Wira',role:'Warga Desa Rantau',portrait:'wira',text:'Baik. Semoga semua sampai di tempat aman.'},
+];
 const SAVE_KEY = 'karhutla-wira-v3';
 export const WALK_SPEED = 225;
 const initialPlayer = (): PlayerState => ({ x: 435, y: 365, dir: 'down', isMoving: false, animFrame: 0, rupiah: 12000, bucketType: 'none', ownsNormalBucket: false, ownsBigBucket: false, hasNewShoes: false, waterUnits: 0, maxWaterUnits: 0, totalWaterPoured: 0 });
@@ -98,7 +104,7 @@ export class GameEngine {
   private save() {
     try {
       localStorage.setItem(SAVE_KEY, JSON.stringify({
-        version: 3, scene: this.world.scene, badEnding:this.world.panel==='bad_ending', rinjaniRescueDone:!!this.world.rinjaniRescueDone, rinjaniRescueActive:this.world.rinjaniRescueAge!=null, rinjaniRescueAge:this.world.rinjaniRescueAge, rinjaniRescueDialogueShown:!!this.world.rinjaniRescueDialogueShown, rinjaniRescueAwaitingDialogue:!!this.world.dialogue, rinjaniRescueStart:this.world.rinjaniRescueStart, rinjaniEvacuationAge:this.world.rinjaniEvacuationAge??0, rinjaniEvacuation:!!this.world.rinjaniEvacuation, tutorialSeen: this.world.tutorialSeen ?? [], player: this.world.player, discovered: this.world.discovered,
+        version: 3, scene: this.world.scene, badEnding:this.world.panel==='bad_ending', rinjaniRescueDone:!!this.world.rinjaniRescueDone, rinjaniRescueActive:this.world.rinjaniRescueAge!=null, rinjaniRescueAge:this.world.rinjaniRescueAge, rinjaniRescueDialogueShown:!!this.world.rinjaniRescueDialogueShown, rinjaniRescueDialogueStep:this.world.rinjaniRescueDialogueStep??0, rinjaniRescueAwaitingDialogue:!!this.world.dialogue, rinjaniRescueStart:this.world.rinjaniRescueStart, rinjaniEvacuationAge:this.world.rinjaniEvacuationAge??0, rinjaniEvacuation:!!this.world.rinjaniEvacuation, tutorialSeen: this.world.tutorialSeen ?? [], player: this.world.player, discovered: this.world.discovered,
         cutscene: this.world.cutscene, extinguished: this.world.fires.filter(f => f.intensity === 0).map(f => f.id),
         collected: this.world.collectibles.filter(c => c.collected).map(c => c.id), muted: this.world.muted,
         reducedMotion: this.world.reducedMotion, baliSignReplaced: !!this.world.baliSignReplaced, baliCrewHired: !!this.world.baliCrewHired, baliRoadRepaired: !!this.world.baliRoadRepaired, uwaisMet: !!this.world.uwaisMet, uwaisPosition: this.world.uwaisPosition, lombokShopOpened: !!this.world.lombokShopOpened, strawberryInventory: this.world.strawberryInventory ?? 0, strawberryShopStock: this.world.strawberryShopStock ?? 0, strawberryPicked: this.world.strawberryPicked ?? [], strawberrySold: this.world.strawberrySold ?? 0, strawberryRevenue: this.world.strawberryRevenue ?? 0, strawberryLastSale: this.world.strawberryLastSale ?? 0,
@@ -130,7 +136,7 @@ export class GameEngine {
         this.world.rinjaniRescueAge=Number.isFinite(data.rinjaniRescueAge)?Math.max(0,Math.min(RESCUE_DURATION,data.rinjaniRescueAge)):RESCUE_DURATION;
         this.world.rinjaniRescueDialogueShown=!!data.rinjaniRescueDialogueShown;
         if(Number.isFinite(data.rinjaniRescueStart?.x)&&Number.isFinite(data.rinjaniRescueStart?.y))this.world.rinjaniRescueStart=data.rinjaniRescueStart;
-        if(this.world.rinjaniRescueAge===RESCUE_DIALOGUE_TIME && this.world.rinjaniRescueDialogueShown && data.rinjaniRescueAwaitingDialogue!==false) this.world.dialogue={speaker:'UWAIS',role:'Pemadam kebakaran',portrait:'uwais',text:'Ayo, Wira! Kita pergi ke Gunung Rinjani!'};
+        if(this.world.rinjaniRescueAge===RESCUE_DIALOGUE_TIME && this.world.rinjaniRescueDialogueShown && data.rinjaniRescueAwaitingDialogue!==false) {this.world.rinjaniRescueDialogueStep=Number.isInteger(data.rinjaniRescueDialogueStep)?Math.max(0,Math.min(RESCUE_DIALOGUE.length-1,data.rinjaniRescueDialogueStep)):0;this.world.dialogue=RESCUE_DIALOGUE[this.world.rinjaniRescueDialogueStep];}
       }
       this.world.discovered = !!data.discovered;
       this.world.baliSignReplaced = !!data.baliSignReplaced;
@@ -297,7 +303,7 @@ export class GameEngine {
         w.rinjaniRescueAge=Math.min(RESCUE_DURATION,w.rinjaniRescueAge+dt);
         if(!w.rinjaniRescueDialogueShown && w.rinjaniRescueAge>=RESCUE_DIALOGUE_TIME) {
           w.rinjaniRescueAge=RESCUE_DIALOGUE_TIME;w.rinjaniRescueDialogueShown=true;
-          w.dialogue={speaker:'UWAIS',role:'Pemadam kebakaran',portrait:'uwais',text:'Ayo, Wira! Kita pergi ke Gunung Rinjani!'};this.publish(true);
+          w.rinjaniRescueDialogueStep=0;w.dialogue=RESCUE_DIALOGUE[0];this.publish(true);
         } else if(w.rinjaniRescueAge>=RESCUE_DURATION){w.rinjaniRescueDone=true;this.publish(true);}
       }
       return;
@@ -553,7 +559,11 @@ export class GameEngine {
     this.updateCamera(1, true); this.publish(true);
   }
   advanceDialogue = () => {
-    if (this.world.uwaisScene != null) {
+    if (this.world.rinjaniRescueAge === RESCUE_DIALOGUE_TIME && this.world.dialogue) {
+      const next=(this.world.rinjaniRescueDialogueStep??0)+1;
+      this.world.rinjaniRescueDialogueStep=next;
+      this.world.dialogue=next<RESCUE_DIALOGUE.length?RESCUE_DIALOGUE[next]:null;
+    } else if (this.world.uwaisScene != null) {
       const next = this.world.uwaisScene + 1;
       if (next >= UWAIS_DIALOGUE.length) { this.world.uwaisScene = UWAIS_DIALOGUE.length; this.world.uwaisSceneAge = 0; this.world.dialogue = null; }
       else { this.world.uwaisScene = next; this.world.dialogue = UWAIS_DIALOGUE[next]; }
