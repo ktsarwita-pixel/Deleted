@@ -1,6 +1,6 @@
 import { RINJANI_FIRES, RINJANI_LAKE } from '../game/rinjaniMission';
 import { R, poly, text, getBackground } from './backgrounds';
-import { getFrame } from './sprites';
+import { drawCharacter, getFrame } from './sprites';
 import { renderLombok } from './lombokHarbor';
 import type { GameWorld, Viewport } from '../game/model';
 
@@ -373,17 +373,24 @@ export function renderRinjaniDream(c:CanvasRenderingContext2D,w:GameWorld,v:View
  c.setTransform(1,0,0,1,0,0);c.imageSmoothingEnabled=false;R(c,0,0,width,height,'#000000');
  if(age>=DREAM_BLACK_START&&age<DREAM_BLACK_END)return; // A full four seconds of black.
  if(age>=DREAM_BLACK_END){
-   const wake=age-DREAM_BLACK_END,k=Math.max(.01,Math.min(width/500,height/380));c.save();c.translate(width/2-255*k,height/2-285*k);c.scale(k,k);
-   c.drawImage(getBackground('house'),-200,0);
-   const frame=getFrame({who:'wira',avatar:w.avatar,dir:'down',pose:'stand',frame:0,blink:false,holding:false,newShoes:w.player.hasNewShoes,flutter:0,breath:0,mouth:false,glance:0,sway:0});
-   if(wake<2.1){
-     // The character sits up from beneath the existing quilt, on the real bed.
-     const sit=ease((wake-.35)/1.2);c.save();c.beginPath();c.rect(149,210,63,44+sit*23);c.clip();c.drawImage(frame,153,211-sit*15,57,76);c.restore();
-     R(c,145,254+sit*10,96,10,'#dfbe78');R(c,145,263+sit*10,96,4,'#b34734');
-   } else {
-     const rise=ease((wake-2.1)/1.4),x=181+rise*104,y=301+rise*64;
-     c.drawImage(frame,x-24,y-64,48,64);
-   }
+   const wake=age-DREAM_BLACK_END;
+   // Use the normal house camera by the end, so the sprite does not jump in
+   // size or position when control returns to the player.
+   const close=Math.max(.01,Math.min(width/500,height/380));
+   const fit=Math.min(width/840,height/570),normal=Math.max(width>=600?.65:.72,fit),zoomOut=ease((wake-1.8)/2.1);
+   const k=close+(normal-close)*zoomOut,halfW=width/normal/2,halfH=height/normal/2;
+   const bound=(n:number,half:number,total:number)=>total<=half*2?total/2:Math.max(half,Math.min(total-half,n));
+   const cx=255+(bound(285,halfW,880)-255)*zoomOut,cy=285+(bound(340,halfH,620)-285)*zoomOut;
+   c.save();c.translate(width/2-cx*k,height/2-cy*k);c.scale(k,k);
+   const background=getBackground('house');c.drawImage(background,-200,0);
+   const sit=ease((wake-.35)/1.2),rise=ease((wake-2.1)/1.4);
+   const x=181+rise*104,y=300-sit*8+ease((wake-2.85)/.65)*73;
+   // Identical 72×96 world sprite and foot anchor to ordinary gameplay;
+   // the real quilt and footboard occlude the lower body while getting up.
+   const walking=wake>2.1&&wake<3.5&&!still;
+   drawCharacter(c,x,y,{who:'wira',avatar:w.avatar,dir:'down',pose:walking?'walk':'stand',frame:walking?Math.floor(wake*8)%8:0,blink:false,holding:false,newShoes:w.player.hasNewShoes,flutter:0,breath:0,mouth:false,glance:0,sway:0});
+   c.drawImage(background,345,254,96,92,145,254,96,92);
+   c.drawImage(background,337,343,112,28,137,343,112,28);
    c.restore();
    c.save();c.globalAlpha=1-ease(wake/1.25);R(c,0,0,width,height,'#000000');c.restore();return;
  }
